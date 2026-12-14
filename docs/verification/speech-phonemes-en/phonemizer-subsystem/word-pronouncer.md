@@ -302,6 +302,18 @@ and the primary one in the last element). The 150 golden sentences and the 115 o
 phrase, so no sentence, Kokoro or Piper golden changes (the compound golden and the pipeline row `j26` gain the new
 pins).
 
+##### Compounds that end in an -ing participle
+
+**Test**: `RenderingSubsystem_Compounds_IngParticiple_IsSpokenAsSeparateWordsByKokoroOnly` (see *RenderingSubsystem
+Verification*)
+
+`reality-bending` and `reality-manipulating` (unlisted compounds of known words that end in the participle of a known
+verb) keep the one-word pronunciation, `R IY2 AE1 L AH0 T IY2 B EH2 N D IH0 NG`, and carry the stress each element has
+as a word for a voice that speaks them apart; `mind-numbing` is the same shape. Counter-examples that must stay one word
+in the Kokoro text: `long-term` and `well-known` (no participle), `sea-thing` (`thing` is no participle: the stem `th`
+is no word), `up-and-coming` (a function word inside), `A-list` (a letter first), `re-entering` (a prefix first). The
+150 golden sentences, the compound golden and the pipeline rows contain no such compound, so no golden changes.
+
 ##### Diacritics, compounds and non-words
 
 **Tests**: `WordPronouncer_Pronounce_DiacriticsCompoundsAndNonWords_FollowTheDocumentedRules`,

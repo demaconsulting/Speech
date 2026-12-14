@@ -38,6 +38,16 @@ other 147 rows are unchanged): `s006` (`The year 1999 was long ago.`) `nˈIntˈi
 became `fˌɔɹtˈinθ nˌIntˈin`; the token ids moved only for the stress mark (`ˈ` 156 to `ˌ` 157) and, in `s013`, the
 schwa (83) that became `ˌɪ` (157, 102).
 
+##### Compounds spoken as separate words
+
+**Test**: `RenderingSubsystem_Compounds_IngParticiple_IsSpokenAsSeparateWordsByKokoroOnly`
+
+`reality-bending properties` is `ɹiˈæləɾi bˈɛndɪŋ pɹˈɑpəɹɾiz` (the two elements with their own primary stress and the
+flap of `reality` kept, where the one-word rendering was `ɹiˈælətˌibˌɛndɪŋ`), `reality-manipulating` is
+`ɹiˈæləɾi mənˈɪpjəlˌAɾɪŋ` and `mind-numbing` is `mˈInd nˈʌmɪŋ`. Piper's rendering of the same compound is unchanged, and
+`long-term`, `well-known`, `sea-thing`, `up-and-coming`, `A-list` and `re-entering` render as one word as before. No
+golden row changes.
+
 ##### Invalid arguments
 
 **Test**: `MisakiRenderer_Render_InvalidArguments_AreRejected`

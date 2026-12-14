@@ -16,7 +16,10 @@ for that voice.
 **Key Methods**:
 
 - **Render(text)**: the phoneme string of a whole text, as for `EspeakIpaRenderer`, with the misaki rules; the later
-  primary stresses of a hyphenated compound are demoted to secondary (only the first part keeps its stress). A weak form
+  primary stresses of a hyphenated compound are demoted to secondary (only the first part keeps its stress), except a
+  compound that the pronouncer marked as separate words (an unlisted compound of known words that ends in an `-ing`
+  participle, `reality-bending`): it is written as its elements separated by a space (`RenderApart`), each element
+  rendered alone with the stress it has as a word, so no rule reaches across the joint (`ɹiˈæləɾi bˈɛndɪŋ`). A weak form
   that is a single bare full vowel (`I`) gets a secondary stress mark (`ˌI`, as misaki writes it): the model swallows
   a lone unmarked diphthong symbol after a pause (`Honestly, I couldn't`). A host IPA
   override is translated into Kokoro's symbols (`aɪ aʊ eɪ oʊ ɔɪ tʃ dʒ` to `I W A O Y ʧ ʤ`, `ɝ ɜː` to `ɜɹ`, `ɚ` to `əɹ`,

@@ -27,3 +27,18 @@ sections:
                 tests:
                   - MisakiRenderer_Render_Sentences_RenderTheReviewedPhonemeStrings
                   - MisakiRenderer_Render_InvalidArguments_AreRejected
+
+              - id: SpeechPhonemesEn-Rendering-MisakiRenderer-SeparateWordCompounds
+                title: >-
+                  The MisakiRenderer class shall render a hyphenated compound that the pronouncer marked as
+                  separate words (an unlisted compound of known words that ends in an -ing participle) as its
+                  elements separated by a space, each element on its own with the stress it has as a word and no
+                  sound rule reaching across the joint, and shall render every other compound as one word with
+                  one primary stress.
+                justification: |
+                  Kokoro was trained on text in which reality-bending is two words, and the compound's one-word
+                  stress made the voice run them together ("reality" lost its ending and "bending" its own
+                  stress). The Piper voice keeps the one-word rendering, so the separate rendering is a property of
+                  the Kokoro renderer only, and every compound the pronouncer did not mark is unchanged.
+                tests:
+                  - RenderingSubsystem_Compounds_IngParticiple_IsSpokenAsSeparateWordsByKokoroOnly

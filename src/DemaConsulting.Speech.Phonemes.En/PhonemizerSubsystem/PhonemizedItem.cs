@@ -27,9 +27,11 @@ public sealed class PhonemizedItem
     /// <param name="ipaOverride">A host-supplied IPA pronunciation for the word, if any.</param>
     /// <param name="elementStarts">The indexes of the first phone of each element after the first of a hyphenated compound pronounced part by part, or <see langword="null"/>.</param>
     /// <param name="partOfSpeech">The part of speech the text analysis tagged the word with (a Universal Dependencies tag), or <see langword="null"/>.</param>
-    internal PhonemizedItem(PhonemizedItemKind kind, string text, Pronunciation? pronunciation, PronunciationSource source, string? readingId = null, string? ipaOverride = null, IReadOnlyList<int>? elementStarts = null, string? partOfSpeech = null)
+    /// <param name="apart">The phones of a compound that a voice speaks as separate words (see <see cref="Apart"/>), or <see langword="null"/>.</param>
+    internal PhonemizedItem(PhonemizedItemKind kind, string text, Pronunciation? pronunciation, PronunciationSource source, string? readingId = null, string? ipaOverride = null, IReadOnlyList<int>? elementStarts = null, string? partOfSpeech = null, Pronunciation? apart = null)
     {
         PartOfSpeech = partOfSpeech;
+        Apart = apart;
         Kind = kind;
         Text = text;
         Pronunciation = pronunciation ?? Pronunciation.Empty;
@@ -105,12 +107,20 @@ public sealed class PhonemizedItem
     internal int CompoundBreak => ElementStarts.Count > 0 ? ElementStarts[0] : -1;
 
     /// <summary>
+    ///     Gets the phones of a hyphenated compound that a voice may speak as separate words (an unlisted compound of known
+    ///     words that ends in an <i>-ing</i> participle: <c>reality-bending</c>), every element with the stress it has as a
+    ///     word, or <see langword="null"/> for any other word. It has the length of <see cref="Pronunciation"/> and its elements
+    ///     start at <see cref="ElementStarts"/>; the pronunciation itself keeps the stress of one compound word.
+    /// </summary>
+    internal Pronunciation? Apart { get; }
+
+    /// <summary>
     ///     Gets a copy of this item with a part of speech.
     /// </summary>
     /// <param name="partOfSpeech">The part of speech, or <see langword="null"/>.</param>
     /// <returns>The copy; every other property is unchanged.</returns>
     internal PhonemizedItem WithPartOfSpeech(string? partOfSpeech) =>
-        new(Kind, Text, Pronunciation, Source, ReadingId, IpaOverride, ElementStarts, partOfSpeech);
+        new(Kind, Text, Pronunciation, Source, ReadingId, IpaOverride, ElementStarts, partOfSpeech, Apart);
 
     /// <summary>
     ///     Returns a readable form: the word and its phones, or the punctuation mark.

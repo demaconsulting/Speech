@@ -61,7 +61,9 @@ sections:
               Kokoro, the unstressed i that ends a prefix or the first element of a compound before the
               stressed syllable written lax in the espeak-style text (the voice reads the tense i as the end of
               a word), the stress of
-              hyphenated compounds (the first part primary and each later part secondary, in both models), the
+              hyphenated compounds (the first part primary and each later part secondary, in both models, except
+              that Kokoro speaks an unlisted compound of known words that ends in an -ing participle as separate
+              words, each with its own primary stress), the
               elements of a prefixed or compound word joined without a space or a pause mark, the n of a
               compound's element kept an n before the velar stop that starts the next element (vine-clad),
               words
@@ -84,6 +86,7 @@ sections:
             children:
               - SpeechPhonemesEn-Rendering-EspeakIpaRenderer-IpaRendering
               - SpeechPhonemesEn-Rendering-MisakiRenderer-MisakiRendering
+              - SpeechPhonemesEn-Rendering-MisakiRenderer-SeparateWordCompounds
               - SpeechPhonemesEn-Rendering-PhonemeStream-Layout
             tests:
               - RenderingSubsystem_Layout_WordsAndClausePunctuation_FollowTheModelConventions
@@ -93,6 +96,7 @@ sections:
               - RenderingSubsystem_Layout_HyphenBetweenTwoReplacements_IsAPauseInBothVoices
               - RenderingSubsystem_Analyzed_IdentifiersLettersAndInches_AreSpokenAsWords
               - RenderingSubsystem_Compounds_StressTheFirstPartAndSecondTheLaterOnes
+              - RenderingSubsystem_Compounds_IngParticiple_IsSpokenAsSeparateWordsByKokoroOnly
               - RenderingSubsystem_Compounds_Golden_StressAndRColoringStayWithinTheirElements
               - RenderingSubsystem_SoundRules_RColoredVowels_FollowTheEspeakConventions
               - RenderingSubsystem_SoundRules_FlapLinkingRAndStress_FollowTheModelConventions

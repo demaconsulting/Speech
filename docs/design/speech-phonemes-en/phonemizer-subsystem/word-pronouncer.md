@@ -7,11 +7,12 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
 
 - `WordPronouncer`: immutable, holding the `CmuLexicon`, the `ReadingPronunciations`, the two `LexiconCorrections`
   tables (the corrections and the additions) and the `LetterToSound` converter it was built with; thread-safe
-- `PronouncedWord(Pronunciation, Source, ElementStarts)`: the answer; `ElementStarts` lists, for a hyphenated compound
-  that was pronounced part by part, the index of the first phone of every element after the first (`state-of-the-art` is
-  `[4, 6, 8]`), otherwise it is `null`. The derived `CompoundBreak` is the first of them (the start of the second
-  element), or -1 for a word that is not such a compound. A renderer reads the element starts to keep a sound rule
-  inside one element (the vowel-before-`r` rules, the stress of a compound) and does not apply it across a hyphen
+- `PronouncedWord(Pronunciation, Source, ElementStarts, Apart)`: the answer; `ElementStarts` lists, for a hyphenated
+  compound that was pronounced part by part, the index of the first phone of every element after the first
+  (`state-of-the-art` is `[4, 6, 8]`), otherwise it is `null`. The derived `CompoundBreak` is the first of them (the
+  start of the second element), or -1 for a word that is not such a compound. A renderer reads the element starts to
+  keep a sound rule inside one element (the vowel-before-`r` rules, the stress of a compound) and does not apply it
+  across a hyphen
 - Tables: the productive prefixes with their sounds (`counter`, `under`, `super`, `inter`, `multi`, `semi`, `anti`,
   `over`, `non`, `out`, `sub`, `dis`, `mis`, `pre`, `un`, `re`), the small function words that are unstressed in a later
   part of a compound, the reduced forms of `to` and `of` inside a compound, and the British-spelling rules (pattern and
@@ -137,7 +138,16 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   one syllable (`biomass`, `microchip`). A word the dictionary lacks that is a combining form and a dictionary word
   keeping its stress by the same test is pronounced the same way (`biomechanical`; `Morphology`).
   `PronouncedWord.ElementStarts` lists where each element after the first starts, so that a renderer can keep a sound
-  rule inside one element
+  rule inside one element. **Separate words**: an unlisted compound (the dictionary has no closed spelling) whose every
+  element is a word of three or more letters that the dictionary or the morphology knows (no prefix, combining form,
+  letter, function word or letter-to-sound guess) and whose last element is an `-ing` participle of five or more letters
+  (`IsParticiple`: the stem, the stem with a final `e` or the stem with a doubled consonant undone is a lexicon word, so
+  `bending`, `manipulating` and `running` are participles and `thing` and `spring` are not) also carries
+  `PronouncedWord.Apart`, the phones of all elements as they are before the compound stress demotes a later primary
+  stress (`reality-bending`: `R IY2 AE1 L AH0 T IY2 B EH1 N D IH0 NG`). The pronunciation itself is unchanged (it keeps
+  the stress of one word, which Piper renders), and a renderer for a voice that speaks the elements as words uses
+  `Apart` and `ElementStarts`; the narrow predicate keeps every other compound (`long-term`, `well-known`, `ice-cream`,
+  `A-list`) as it was
 - **Letter(c)**, **Digit(c)**: a letter by its name (source `Spelled`) and a digit by the dictionary word for it (source
   `Digits`)
 

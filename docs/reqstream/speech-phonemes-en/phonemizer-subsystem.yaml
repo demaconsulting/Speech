@@ -105,6 +105,7 @@ sections:
             children:
               - SpeechPhonemesEn-Phonemizer-WordTokenizer-Tokens
               - SpeechPhonemesEn-Phonemizer-WordPronouncer-Priority
+              - SpeechPhonemesEn-Phonemizer-WordPronouncer-ParticipleCompounds
             tests:
               - PhonemizerSubsystem_Phonemize_Punctuation_PassesThrough
               - PhonemizerSubsystem_Phonemize_ContractionsPossessivesAndCompounds_AreOneWord

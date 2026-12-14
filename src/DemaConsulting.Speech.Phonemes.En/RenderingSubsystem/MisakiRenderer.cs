@@ -186,8 +186,35 @@ public sealed class MisakiRenderer
             return ToMisaki(weak);
         }
 
+        // A compound of known words that ends in an -ing participle (reality-bending) is spoken as separate words, each with the stress it has alone
+        if (item.Apart is { } apart && item.ElementStarts.Count > 0 && apart.Count == item.Pronunciation.Count)
+        {
+            return RenderApart(apart, item.ElementStarts);
+        }
+
         // The pronunciation of a hyphenated compound has its stress already: one primary stress, a secondary one on a later element
         return MisakiWordRules.Render(item.Pronunciation.Phones, demoted);
+    }
+
+    /// <summary>
+    ///     Renders a compound as separate words: every element on its own, so each has its own primary stress and no sound rule reaches across the joint.
+    /// </summary>
+    /// <param name="phones">The phones of all elements, each with the stress it has as a word.</param>
+    /// <param name="starts">The index of the first phone of each element after the first.</param>
+    /// <returns>The symbols of the elements, separated by a space.</returns>
+    private static string RenderApart(Pronunciation phones, IReadOnlyList<int> starts)
+    {
+        var all = phones.Phones;
+        var words = new string[starts.Count + 1];
+        var from = 0;
+        for (var i = 0; i < words.Length; i++)
+        {
+            var to = i < starts.Count ? starts[i] : all.Length;
+            words[i] = MisakiWordRules.Render(all[from..to]);
+            from = to;
+        }
+
+        return string.Join(' ', words);
     }
 
     /// <summary>

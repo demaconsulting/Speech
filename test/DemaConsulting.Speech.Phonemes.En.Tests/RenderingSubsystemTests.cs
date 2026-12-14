@@ -567,6 +567,33 @@ public sealed class RenderingSubsystemTests
     }
 
     /// <summary>
+    ///     Proves an unlisted compound of known words that ends in an <i>-ing</i> participle is spoken by Kokoro as separate words, each
+    ///     with its own primary stress (<i>reality-bending</i>), while Piper keeps the stress of one compound word, and every other
+    ///     compound (a noun last element, a function word, a letter or a prefix) is still one word in Kokoro.
+    /// </summary>
+    [Fact]
+    public void RenderingSubsystem_Compounds_IngParticiple_IsSpokenAsSeparateWordsByKokoroOnly()
+    {
+        // Arrange
+        var bending = Phonemizer.Phonemize("reality-bending properties");
+        var manipulating = Phonemizer.Phonemize("reality-manipulating");
+        var numbing = Phonemizer.Phonemize("mind-numbing");
+        var others = Phonemizer.Phonemize("a long-term plan with well-known sea-thing and up-and-coming, A-list, re-entering");
+
+        // Assert: each element has its own primary stress and no sound rule crosses the joint
+        Assert.Equal("ɹiˈæləɾi bˈɛndɪŋ pɹˈɑpəɹɾiz", new MisakiRenderer().Render(bending));
+        Assert.Equal("ɹiˈæləɾi mənˈɪpjəlˌAɾɪŋ", new MisakiRenderer().Render(manipulating));
+        Assert.Equal("mˈInd nˈʌmɪŋ", new MisakiRenderer().Render(numbing));
+
+        // Assert: Piper is unchanged, one compound word with a single primary stress
+        Assert.Equal("R IY2 AE1 L AH0 T IY2 B EH2 N D IH0 NG", bending.Items[0].Arpabet);
+        Assert.Equal("ɹˌiːˈælᵻtˌiːbˌɛndɪŋ pɹˈɑːpɚɾiz", new EspeakIpaRenderer().Render(bending));
+
+        // Assert: any other compound is one word, with one primary stress, in Kokoro
+        Assert.Equal("ə lˈɔŋtˌɜɹm plˈæn wˈɪð wˈɛlnˌOn sˈi θˈɪŋ ənd ˈʌpᵊndkˌʌmɪŋ, ˈAlˌɪst, ɹiˈɛntəɹɪŋ", new MisakiRenderer().Render(others));
+    }
+
+    /// <summary>
     ///     Proves the vowels before r follow the espeak-ng en-us conventions the Piper voices were trained on: the
     ///     vowel of NEAR is a lax i (<i>here</i> is <c>hˈɪɹ</c>, never <c>hˈiːɹ</c>, which the voice hears as <i>he</i>),
     ///     the diphthongs before r end in a schwa (<c>aɪɚ</c>, <c>aʊɚ</c>) with the linking r before a vowel, the

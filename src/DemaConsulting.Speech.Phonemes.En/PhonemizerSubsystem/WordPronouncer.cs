@@ -12,7 +12,8 @@ namespace DemaConsulting.Speech.Phonemes.En.PhonemizerSubsystem;
 /// <param name="Pronunciation">The ARPAbet pronunciation.</param>
 /// <param name="Source">The source.</param>
 /// <param name="ElementStarts">The index of the first phone of each element after the first of a hyphenated compound pronounced part by part, or <see langword="null"/> for any other word.</param>
-internal sealed record PronouncedWord(Pronunciation Pronunciation, PronunciationSource Source, IReadOnlyList<int>? ElementStarts = null)
+/// <param name="Apart">The phones of a compound that is spoken as separate words, each element with the stress it has as a word (the primary stress of a later element is not demoted), or <see langword="null"/> for any other word; it is the same length as the pronunciation and its elements start at <paramref name="ElementStarts"/>.</param>
+internal sealed record PronouncedWord(Pronunciation Pronunciation, PronunciationSource Source, IReadOnlyList<int>? ElementStarts = null, Pronunciation? Apart = null)
 {
     /// <summary>Gets the index of the first phone of the second part of a compound pronounced part by part, or -1 for any other word.</summary>
     public int CompoundBreak => ElementStarts is { Count: > 0 } ? ElementStarts[0] : -1;
@@ -44,6 +45,12 @@ internal sealed class WordPronouncer
 {
     /// <summary>The shortest remainder after a prefix for the split to be trusted.</summary>
     private const int MinPrefixedRemainder = 4;
+
+    /// <summary>The fewest letters of every element of a compound that a voice speaks as separate words (a shorter element is a letter, a particle or a function word).</summary>
+    private const int MinApartElement = 3;
+
+    /// <summary>The fewest letters of the <i>-ing</i> participle that ends such a compound.</summary>
+    private const int MinParticipleLength = 5;
 
     /// <summary>The spelling of the prefix <i>co</i> (<i>codriver</i>), which is not one of <see cref="Prefixes"/> because the dictionary's stress for it is a toss-up and it is applied after the British spellings.</summary>
     private const string CoLetters = "co";
@@ -1079,6 +1086,7 @@ internal sealed class WordPronouncer
         var result = Pronunciation.Empty;
         var source = PronunciationSource.Lexicon;
         var starts = new List<int>();
+        var plainWords = parts.Length > 1;
         for (var i = 0; i < parts.Length; i++)
         {
             var part = parts[i];
@@ -1099,6 +1107,9 @@ internal sealed class WordPronouncer
             }
             var pronounced = prefixForm is null ? PronounceSimple(part, null, capitalized && i == 0) : new PronouncedWord(prefixForm, PronunciationSource.Lexicon);
             source = (PronunciationSource)Math.Max((int)source, (int)pronounced.Source);
+
+            // An element is a plain word when it is no prefix, combining form, letter or function word and the dictionary or the morphology knows it
+            plainWords &= prefixForm is null && part.Length >= MinApartElement && pronounced.Source <= PronunciationSource.Morphology && !UnstressedCompoundParts.Contains(part) && !ShortCompoundWords.Contains(part);
             var phones = pronounced.Pronunciation.Phones;
             if (i > 0 && UnstressedCompoundParts.Contains(part))
             {
@@ -1117,7 +1128,26 @@ internal sealed class WordPronouncer
         // A single letter as the first element (e-mail) is spoken by its name with its own stress, so the closed spelling's pattern does not apply
         var closedSpelling = parts[0].Length == 1 ? Array.Empty<Pronunciation>() : listed;
         var stressedPhones = frenchPhrase && starts.Count == 2 ? FrenchPhraseStress(result, starts[1]) : CompoundStress(result, starts, closedSpelling);
-        return new PronouncedWord(stressedPhones, source, starts);
+
+        // An unlisted compound of known words that ends in an -ing participle (reality-bending) is two words to a voice that stresses each: keep the stress each element has
+        var apart = plainWords && !frenchPhrase && listed.Count == 0 && IsParticiple(parts[^1]) ? result : null;
+        return new PronouncedWord(stressedPhones, source, starts, apart);
+    }
+
+    /// <summary>
+    ///     Tells whether a word is the <i>-ing</i> participle of a known verb (<c>bending</c>, <c>manipulating</c>, <c>running</c>), not a noun that merely ends in the letters (<c>thing</c>, <c>spring</c>).
+    /// </summary>
+    /// <param name="word">The normalized word.</param>
+    /// <returns><see langword="true"/> when the word has at least <see cref="MinParticipleLength"/> letters, ends in <c>ing</c> and the lexicon has its stem, with the final <c>e</c> restored or a doubled consonant undone.</returns>
+    private bool IsParticiple(string word)
+    {
+        if (word.Length < MinParticipleLength || !word.EndsWith("ing", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var stem = word[..^3];
+        return _lexicon.Contains(stem) || _lexicon.Contains(stem + "e") || (stem[^1] == stem[^2] && _lexicon.Contains(stem[..^1]));
     }
 
     /// <summary>

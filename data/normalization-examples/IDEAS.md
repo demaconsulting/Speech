@@ -1424,7 +1424,8 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
 5. A prefix, letter-digit, letter-letter, kebab-id or dangling hyphen -> silent (I-57); a capital letter beside a word
    (`Class-A`, `S-wave`) or after an unlisted capital run of two to four letters (`GRU-P's`) is spoken as the letter
    apart and the hyphen is silent, unless the token is a letter compound of L-03 that keeps its hyphen (`T-shirt`,
-   `X-ray`; R52).
+   `X-ray`; R52). A compound of two ordinary words stays unchanged here (item 6): the word pronouncer reads each of its
+   parts as a word with its own stress where the compound ends in an `-ing` participle (R52).
 6. Default -> unchanged (a compound word).
 
 ### T-12 Marks, brackets and symbols
