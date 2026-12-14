@@ -187,6 +187,7 @@ public sealed class WordGroupsTests
     [InlineData("The actual S-wave strengths.", 2, "S")]
     [InlineData("A Class-A regimen.", 1, "A")]
     [InlineData("All of GRU-P's attempts failed.", 2, "G R U P's")]
+    [InlineData("All of GRU-P deemed it fit.", 2, "G R U P")]
     [InlineData("Switch to Plan-B now.", 2, "B")]
     public void WordGroups_HyphensRules_LetterNextToAWord_IsSpelledApartAsAnInitialism(string text, int index, string spoken)
     {

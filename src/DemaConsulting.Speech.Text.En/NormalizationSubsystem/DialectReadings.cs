@@ -119,7 +119,7 @@ internal static class DialectReadings
         var shoutedKnown = false;
         for (var i = 0; i < parts.Length; i++)
         {
-            if (spoken[i] is not null || !IsLoneCapital(parts[i]))
+            if (!IsUnset(spoken, parts, i) || !IsLoneCapital(parts[i]))
             {
                 continue;
             }
@@ -132,7 +132,7 @@ internal static class DialectReadings
                 }
 
                 // A capital run that is spelled already (FBI-P's) takes the letter with it
-                if (spoken[k] is not null)
+                if (!IsUnset(spoken, parts, k))
                 {
                     if (WordReadings.IsUpperLetters(parts[k]))
                     {
@@ -174,6 +174,13 @@ internal static class DialectReadings
             }
         }
     }
+
+    /// <summary>
+    ///     Tells whether part <paramref name="i"/> has no spoken form of its own yet; a capital group that only the silent hyphen of two capital groups (GRU-P) kept as written is
+    ///     still open to being spelled.
+    /// </summary>
+    private static bool IsUnset(string?[] spoken, string[] parts, int i) =>
+        spoken[i] is null || (spoken[i] == parts[i] && WordReadings.IsUpperLetters(parts[i]));
 
     /// <summary>Tells whether an adjacent part of part <paramref name="i"/> already has a spoken form.</summary>
     private static bool IsBesideChangedPart(string?[] spoken, int i) =>

@@ -85,10 +85,10 @@ spaced dash after a magnitude is left.
 
 A capital letter beside a plain word is the letter, spoken apart as a spelled span with the hyphen silent (`Division-P`
 "P", `S-wave` "S", `Class-A` "A", `Plan-B` "B"), an unlisted capital run before a lone letter is spelled with it
-(`GRU-P's` "G R U P's"), and every span is an `Initialism`. A listed compound keeps its hyphen and has no span
-(`T-shirt`, `X-rays` with the plural), and so does a camel-case name beside a letter (`LibriTTS-R`); a range of two
-letters still says "to" (`A-Z`). The lookup of the list matches `T-shirt` in any case and `X-rays` and `A-list's` with
-an ending, and does not match `S-wave` or `Class-A`. The examples corpus
+(`GRU-P's` "G R U P's", `GRU-P` "G R U P"), and every span is an `Initialism`. A listed compound keeps its hyphen and
+has no span (`T-shirt`, `X-rays` with the plural), and so does a camel-case name beside a letter (`LibriTTS-R`); a range
+of two letters still says "to" (`A-Z`). The lookup of the list matches `T-shirt` in any case and `X-rays` and `A-list's`
+with an ending, and does not match `S-wave` or `Class-A`. The examples corpus
 (`NormalizationExamples_Normalize_EveryRow_...`) holds the sentences of the proofreader flags and their
 counter-examples.
 

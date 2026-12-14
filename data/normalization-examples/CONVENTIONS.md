@@ -793,19 +793,21 @@ Their numbers are stable and never reused.
 
 - **Decision**: In a hyphenated token each part is read on its own, by its own kind (classify the token first). A
   capital letter beside a word (`Division-P`, `S-wave`, `Class-A`) is the letter, spoken apart; an unlisted capital run
-  of two to four letters before a lone capital letter (`GRU-P's`) is a designation and is spelled, the possessive
-  staying on the last letter. The hyphen is silent. An established compound of a letter and a word keeps its hyphen and
-  is left to the word pronouncer: they are on a curated list (list L-03, kind `hyphen`: `T-shirt`, `X-ray`, `A-list`,
-  `U-turn`, `V-neck`, `D-Day`). A compound of two ordinary words is also read word by word, each with its own stress,
-  by the word pronouncer (not by the normalizer, which leaves it as written): the owner's examples are
-  `reality-manipulating` and `reality-bending`; the rule is narrow, an unlisted compound of known words whose last
-  element is an `-ing` participle (`mind-numbing`), because a general rule would change established readings such as
-  `long-term` and `ice-cream`. Number ranges, dates and identifiers such as `SCP-5001-A` keep their own rules.
+  of two to four letters before a lone capital letter (`GRU-P's`, also without the possessive: `GRU-P`) is a designation
+  and is spelled, the possessive staying on the last letter. The hyphen is silent. An established compound of a letter
+  and a word keeps its hyphen and is left to the word pronouncer: they are on a curated list (list L-03, kind `hyphen`:
+  `T-shirt`, `X-ray`, `A-list`, `U-turn`, `V-neck`, `D-Day`). A compound of two ordinary words is also read word by
+  word, each with its own stress, by the word pronouncer (not by the normalizer, which leaves it as written): the
+  owner's examples are `reality-manipulating` and `reality-bending`; the rule is narrow, an unlisted compound of known
+  words whose last element is an `-ing` participle (`mind-numbing`), because a general rule would change established
+  readings such as `long-term` and `ice-cream`. Number ranges, dates and identifiers such as `SCP-5001-A` keep their own
+  rules.
 - **Examples**:
   - Division-P members → Division P members
   - actual S-wave strengths → actual S wave strengths
   - a Class-A regimen → a Class A regimen
   - GRU-P's attempts → G R U P's attempts
+  - the Foundation and GRU-P deemed → the Foundation and G R U P deemed
   - a T-shirt → a T-shirt
   - reality-bending properties → reality-bending properties (the normalizer; the voice reads two words)
 
