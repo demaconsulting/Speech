@@ -1,8 +1,9 @@
 ### SpeechModelDownloader
 
 **Purpose**: Orchestrate a single model's download end to end: fetching its declared file(s)
-through an `IModelDownloadClient`, verifying each against its declared SHA-256 checksum, and
-handing a fully verified result to `SpeechModelStore` for atomic install.
+through an `IModelDownloadClient`, verifying each against its declared SHA-256 checksum,
+and handing a fully verified result to `SpeechModelStore` to be installed as a new side-by-side bundle and switched
+to - or, for a model that is already current, doing nothing at all.
 
 **Data Model**: A private `ConcurrentDictionary<string, SemaphoreSlim>` keyed by model id,
 resolving (via `GetOrAdd`) a separate per-model-id lock for each distinct model id ever
@@ -54,35 +55,52 @@ underlying exception, populated for every non-`Installed` outcome.
   normalizes exactly one separating slash (exactly one trailing slash of `mirror.BaseUri` is trimmed, never more), and
   percent-escapes `modelId` and each `RelativeInstallPath` segment individually (so a subdirectory such as
   `tokens/vocab.txt` still resolves as two escaped segments, not one single escaped string containing a literal slash).
-- **DownloadAsync(modelId, descriptor, progress?, cancellationToken)**: Acquires this model id's own lock (queueing only
-  behind another in-flight download of the *same* model id - a download of a different model id proceeds immediately in
-  parallel). Immediately after acquiring that lock - and before touching the network or the staging directory at all -
-  checks `SpeechModelStore.IsInstalled(modelId)`: if the model is already installed, opportunistically calls
-  `SpeechModelStore.CleanUpLeftoversAsync(modelId, cancellationToken)` (a cheap, best-effort directory
-  enumeration/delete with no network or hashing involved, so it does not compromise the no-op contract below; the sweep
-  observes the caller's token before it starts), reports an `Info` diagnostic ("Model '{id}' is already installed;
-  DownloadAsync is a no-op.") and returns `SpeechModelDownloadResult(SpeechModelDownloadOutcome.Installed)` immediately,
-  with no fetch, verification, or network work performed at all - the only staging-directory activity is the cheap
-  opportunistic leftover sweep. This fast-path check is deliberately placed *inside* the per-model-id lock (never before
-  acquiring it) so it stays race-safe against a concurrent first-time install of the same model id: two callers racing
-  to install the same not-yet-installed id still serialize on the lock as before, and only a caller that genuinely
-  observes the model already installed (whether it always was, or became so while queued behind another caller's
-  install) takes the fast path - it can never observe a half-installed state. This makes `DownloadAsync` for an
-  already-installed model id a true no-op, safe for a host to call unconditionally on every launch; once a model is
-  installed there is no way through this public API to force a re-verification/repair of it (a host that wants to force
-  a fresh install must first uninstall the model). When the model is not yet installed, proceeds to sweep leftovers
-  (`CleanUpLeftoversAsync`, which never throws for ordinary storage conditions) and then begin staging via
-  `SpeechModelStore.BeginStaging`. A local file-system failure creating the staging directory (`IOException` or
-  `UnauthorizedAccessException`) is reported as an `IoFailure` result with an `Error` diagnostic, like every other disk
-  failure. The downloader then resolves each file's staged path through `SpeechModelDownloadFile.ResolveStagedPath` (the
-  same helper an install hook uses, so both agree on the path regardless of the separator the declared
-  `RelativeInstallPath` used), fetches each declared file in order (rewriting each file's progress reports with its true
-  `FileIndex`/`FileCount` via an internal, order-preserving `RelayProgress` adapter), verifies its SHA-256 checksum,
-  and - only once every file verifies - hands the staging directory to `SpeechModelStore.CompleteInstall`. A checksum
-  mismatch, transport failure, or cancellation abandons the staging directory via `SpeechModelStore.AbandonStaging` and
-  leaves any prior successful install of the same model untouched. This overload never invokes any model's
-  `InstallAsync` hook (it has no `ISpeechModel` reference to call it on) - its signature and behavior are completely
-  unchanged by the addition of the overload below.
+- **DownloadAsync(modelId, descriptor, progress?, cancellationToken)**: Acquires this model id's own in-process lock
+  (queueing only behind another in-flight download of the *same* model id in this instance - a download of a different
+  model id proceeds immediately in parallel), then runs the shared sequence below against the descriptor with no install
+  hook. This overload never invokes any model's `InstallAsync` hook (it has no `ISpeechModel` reference to call it on) -
+  its signature and behavior are completely unchanged by the addition of the overload below.
+
+  **Shared sequence** (private `DownloadWhileLockedAsync`, in order):
+
+  1. **Lock-free fast path** (`TryFastPathAsync`): when the model is installed (`SpeechModelStore.IsInstalled`), is
+     *not* outdated against the descriptor's pins (`SpeechModelStore.IsOutdated`, which is `false` for a pinned bundle)
+     and no new bundle is being forced, the call opportunistically runs the store's non-blocking
+     `CleanUpLeftoversAsync(modelId, cancellationToken)` (skipped when another process holds the model's lock; no
+     network or hashing), reports an `Info` diagnostic ("Model '{id}' is already installed; DownloadAsync is a no-op.")
+     and returns `Installed` immediately. This keeps `DownloadAsync` a true no-op that is safe to call unconditionally
+     on every launch, and it never waits for, or disturbs, another process.
+  2. **Cross-process lock**: otherwise the call acquires the model's `ModelStoreLock` through
+     `SpeechModelStore.AcquireLockAsync` (bounded wait, 30 s by default). A lock that stays busy, or a lock file that
+     cannot be used, is reported as an `IoFailure` result carrying the store's `SpeechModelStoreException` ("... is
+     being installed or modified by another process or instance ...") with an `Error` diagnostic, without downloading
+     anything or touching the model. The fast path is checked again under the lock: another process may have finished
+     the same install while this call waited. A `SpeechModelStoreException` escaping any step of the sequence (including
+     an active-bundle pointer that stays locked by another program after the store's bounded read retry, which must
+     never be mistaken for "not installed" and re-downloaded) is turned into the same `IoFailure` result by the
+     private `DownloadWhileLockedAsync` wrapper around `DownloadWhileLockedCoreAsync`.
+  3. **Sweep and adopt** (`InstallLockedAsync`): when the model is installed (it is outdated, or a variant is being
+     added) an `Info` diagnostic says it "is out of date or being extended; installing the new bundle beside the current
+     one". `SweepStaging` removes abandoned `.tmp/*` directories (the lock holder is the only writer). The bundle folder
+     the descriptor maps to (`SpeechModelStore.GetBundleFolderName(descriptor.Files, variant)`) is inspected: a
+     **complete bundle with the same pins** (a crash after the move and before the pointer flip, a retained previous
+     bundle, or a lost pointer) is simply activated, pruned and reported `Installed` with no download; a complete bundle
+     of that name with **different pins** (a published bundle name reused for different bytes, which the append-only
+     release policy forbids) is reported as a `Failed` result carrying an `InvalidOperationException` and the installed
+     bundle stays active.
+  4. **Stage, fetch, verify**: otherwise the call begins staging via `SpeechModelStore.BeginStaging`. A local
+     file-system failure creating the staging directory (`IOException` or `UnauthorizedAccessException`) is reported as
+     an `IoFailure` result with an `Error` diagnostic, like every other disk failure. The downloader resolves each
+     file's staged path through `SpeechModelDownloadFile.ResolveStagedPath` (the same helper an install hook uses, so
+     both agree on the path regardless of the separator the declared `RelativeInstallPath` used), fetches each declared
+     file in order (rewriting each file's progress reports with its true `FileIndex`/`FileCount` via an internal,
+     order-preserving `RelayProgress` adapter), verifies its SHA-256 checksum, and - only once every file verifies -
+     runs the install hook (if any) and hands the staging directory to `SpeechModelStore.CompleteInstall` together with
+     the descriptor's files and the variant, which commits the bundle, flips the pointer and prunes. A checksum
+     mismatch, transport failure, install-hook failure or cancellation abandons the staging directory via
+     `SpeechModelStore.AbandonStaging`; because nothing the previous bundle depends on was touched before the flip, the
+     old bundle stays active and usable after **any** failure, including being offline. `.partial/` is removed after a
+     successful install. The lock is released when the call ends.
 - **DownloadAsync(model, progress?, cancellationToken)**: An additive overload taking an
   `ISpeechModel` instead of a bare `modelId`/`descriptor` pair. Acquires the same per-model-id
   lock (keyed by `model.Id`) as the overload above, then runs the identical fetch/verify sequence
@@ -94,13 +112,15 @@ underlying exception, populated for every non-`Installed` outcome.
   genuinely installed even when a model expands or shrinks during unpacking. `SpeechModelCatalog`
   uses this overload exclusively, so every catalog-driven download genuinely runs the model's
   install hook.
-- **DownloadAsync(modelId, descriptor, installHook, progress?, cancellationToken)** (internal): The
-  model-agnostic form of the overload above. Both overloads share one private core that
-  takes an optional `Func<string, CancellationToken, Task>` hook; the `ISpeechModel` overload passes
-  `model.InstallAsync`. It exists so a payload that is not an `ISpeechModel` - the reference-voice
-  pack - gets the identical verified, mirror-aware, atomic download plus its own extraction step. A hook
-  failure is classified exactly as a model hook failure is (`InvalidDataException` is `Failed`,
-  `IOException` is `IoFailure`) and installs nothing.
+- **DownloadAsync(modelId, descriptor, installHook, progress?, cancellationToken, variant?, forceNewBundle?)**
+  (internal): The model-agnostic form of the overload above. Both overloads share one private core that takes an
+  optional `Func<string, CancellationToken, Task>` hook; the `ISpeechModel` overload passes `model.InstallAsync`. It
+  exists so a payload that is not an `ISpeechModel` - the reference-voice pack - gets the identical verified,
+  mirror-aware, side-by-side download plus its own extraction step. A hook failure is classified exactly as a model hook
+  failure is (`InvalidDataException` is `Failed`, `IOException` is `IoFailure`) and installs nothing. `variant` names a
+  variant of the same files that installs into its own bundle folder, and `forceNewBundle` skips the no-op fast path so
+  a variant of an installed download (the emotions variant of an installed voices-only pack) is added beside it; the
+  previously active bundle stays usable until the pointer flips.
 
 - **Dispose()**: Marks the downloader disposed (later `DownloadAsync` calls throw
   `ObjectDisposedException`), disposes every per-model-id lock, and disposes the download client only
@@ -144,27 +164,24 @@ underlying exception, populated for every non-`Installed` outcome.
   A tampered archive is therefore `ChecksumMismatch`, and an extraction failure is the install-hook `Failed`
   classification with nothing installed.
 
-**Error Handling**: Every `DownloadAsync` overload throws `ArgumentNullException` for a null
-descriptor or model, `ArgumentException` for a null, empty or invalid model id (validated through
-`SpeechModelStore.GetModelDirectory` before the call is queued, so it fails fast without touching the
-network or the disk), and `ObjectDisposedException` once the
-downloader has been disposed. A checksum mismatch returns `SpeechModelDownloadOutcome.ChecksumMismatch` with
-`Error` populated with a descriptive `InvalidOperationException` naming the model id and the
-offending file's relative install path. Any other exception - raised either by the transport fetch
-or by a model's own `InstallAsync` hook - is first checked by a guarded
-`catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)` clause that
-rethrows a genuine *caller* cancellation completely unchanged, never folding it into a result; only
-once that guard has ruled out caller cancellation is every other exception passed to a dedicated private
-`ClassifyFailure(exception)` helper (exercised through `DownloadAsync`), which maps it to the most specific
-outcome it recognizes: `HttpError` for an `HttpRequestException` with a non-null `StatusCode` (a
-real HTTP response was received, e.g. 404/403/5xx); `NetworkBlocked` for an `HttpRequestException`
-wrapping an `AuthenticationException` (a TLS/certificate failure - the shape produced by
-TLS-interception middleboxes) or a `SocketException` (DNS failure, connection refused, host
-unreachable), or for a private `HttpFetchTimeoutException` (an internal HTTP request timeout -
-see below); `IoFailure` for an `IOException` or `UnauthorizedAccessException` (disk full,
-permission denied, path too long); and `Failed` as the final generic fallback for anything else,
-with the original exception always attached. Classification itself never throws - an unrecognized
-exception type simply falls through to `Failed`.
+**Error Handling**: Every `DownloadAsync` overload throws `ArgumentNullException` for a null descriptor or model,
+`ArgumentException` for a null, empty or invalid model id (validated through `SpeechModelStore.GetModelDirectory` before
+the call is queued, so it fails fast without touching the network or the disk), and `ObjectDisposedException` once the
+downloader has been disposed. A checksum mismatch returns `SpeechModelDownloadOutcome.ChecksumMismatch` with `Error`
+populated with a descriptive `InvalidOperationException` naming the model id and the offending file's relative install
+path. Any other exception - raised either by the transport fetch or by a model's own `InstallAsync` hook - is first
+checked by a guarded `catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)` clause that
+rethrows a genuine *caller* cancellation completely unchanged, never folding it into a result; only once that guard has
+ruled out caller cancellation is every other exception passed to a dedicated private `ClassifyFailure(exception)` helper
+(exercised through `DownloadAsync`), which maps it to the most specific outcome it recognizes: `HttpError` for an
+`HttpRequestException` with a non-null `StatusCode` (a real HTTP response was received, e.g. 404/403/5xx);
+`NetworkBlocked` for an `HttpRequestException` wrapping an `AuthenticationException` (a TLS/certificate failure - the
+shape produced by TLS-interception middleboxes) or a `SocketException` (DNS failure, connection refused, host
+unreachable), or for a private `HttpFetchTimeoutException` (an internal HTTP request timeout - see below); `IoFailure`
+for an `IOException`, `UnauthorizedAccessException` or `SpeechModelStoreException` (disk full, permission denied, path
+too long, the model's writer lock staying busy, the pointer that could not be replaced); and `Failed` as the final
+generic fallback for anything else, with the original exception always attached. Classification itself never throws - an
+unrecognized exception type simply falls through to `Failed`.
 
 `FetchFileAsync` wraps a `TaskCanceledException` thrown by the download client's `DownloadAsync` (or, on the
 resumable path, `DownloadFromOffsetAsync`)
@@ -188,14 +205,16 @@ always populated for any non-`Installed` outcome, never left `null` for a caller
 special-case. Nothing is ever marked `Installed` for a corrupted, partial, checksum-mismatched, or
 install-hook-failed download; an install-hook failure is classified through this same
 `ClassifyFailure` logic exactly like a transport failure - the staging directory is discarded via
-`SpeechModelStore.AbandonStaging` and any prior successful install of the same model is left
-completely untouched. Staging-directory cleanup on these failure paths
-(`AbandonStaging`/leftover-directory removal via `CleanUpLeftovers`) is best-effort: a process
+`SpeechModelStore.AbandonStaging` and any prior successful install of the same model stays active and
+completely untouched (an upgrade never modifies the old bundle). Staging-directory cleanup on these failure paths
+(`AbandonStaging`/leftover-directory removal via `SweepStaging`) is best-effort: a process
 crash or forced termination between a failed fetch and cleanup running can still leave an orphaned
-staging directory behind; this is an accepted, documented limitation rather than a defect, since a
-normal (non-crashed) failure path always cleans up.
+staging directory behind; the next install sweeps it under the model's lock, so this is harmless rather than a defect.
+A crash after the bundle was moved into place but before the pointer flipped leaves the old bundle active and the new
+one complete; the next call adopts it without downloading.
 
-**Dependencies**: `SpeechModelStore`, `IModelDownloadClient`, `HttpModelDownloadClient` (default),
+**Dependencies**: `SpeechModelStore` (staging, commit/activate/prune, lock, bundle inspection),
+`ModelStoreLock` (through the store), `IModelDownloadClient`, `HttpModelDownloadClient` (default),
 `SpeechModelDownloadDescriptor`, `SpeechModelDownloadProgress`, `ISpeechDiagnostics`,
 `ISpeechModel` (only for the `DownloadAsync(model, ...)` overload), `SpeechModelDownloaderOptions`,
 `DownloadMirror`.

@@ -232,18 +232,21 @@ output.
 Kokoro as one bundle, `kokoro-en-v1.0-int8-b2.zip` (about 108 MB), from the project's `models` release on GitHub: the
 voice files of the `onnx-community/Kokoro-82M-v1.0-ONNX` repository unchanged and its model graph in a documented,
 pinned derivation (one added optional input and output, same weights; see "Model downloads, mirrors and firewalled
-environments" in Usage), with the Apache-2.0 license, a notice and a `README.txt`. An existing Kokoro installation
-from the earlier bundle `kokoro-en-v1.0-int8-b1` keeps working with its old graph; run
-`speech-cli download kokoro-onnx-v1_0-en --force` to replace it with the current one (it carries the fix for the noise
-burst at the end of very short lines). The Piper voice is fetched the same way, as
-`piper-en-us-libritts-r-medium-20261122-fp32-b1.zip` (about
-79 MB): the voice's three unchanged files from `rhasspy/piper-voices` (the graph, its configuration and its model card)
-with the CC BY 4.0 license, a notice with the full attribution and a `README.txt`. Each download is verified by SHA-256,
-and every file extracted from a bundle is verified against its own pin. A download mirror serves the bundles at
+environments" in Usage), with the Apache-2.0 license, a notice and a `README.txt`. An existing Kokoro installation from
+the earlier bundle `kokoro-en-v1.0-int8-b1` keeps working with its old graph; the library recognizes that the model now
+pins the newer bundle (`SpeechModelDescriptor.IsUpdateAvailable`), and a plain download - `DownloadAsync` or
+`speech-cli download kokoro-onnx-v1_0-en`, no `--force` needed - installs the current bundle beside the old one and
+switches to it (it carries the fix for the noise burst at the end of very short lines), keeping the old bundle until a
+later cleanup; see "Model updates, retention and the on-disk layout" in Usage. The Piper voice is fetched the same way,
+as `piper-en-us-libritts-r-medium-20261122-fp32-b1.zip` (about 79 MB): the voice's three unchanged files from
+`rhasspy/piper-voices` (the graph, its configuration and its model card) with the CC BY 4.0 license, a notice with the
+full attribution and a `README.txt`. Each download is verified by SHA-256, and every file extracted from a bundle is
+verified against its own pin. A download mirror serves the bundles at
 `<mirror>/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b2.zip` and
 `<mirror>/piper-onnx-libritts-r-en-us-medium/piper-en-us-libritts-r-medium-20261122-fp32-b1.zip` (see "Model downloads,
 mirrors and firewalled environments" in Usage). A Piper voice installed by an earlier version, from its earlier
-packaging, keeps working; downloading it again replaces it with the bundle's files.
+packaging, keeps working; because it lacks the bundle's metadata the library reports an update for it, and downloading
+it again installs the bundle beside it and switches to it.
 
 **Licenses and attribution.** Kokoro is Apache-2.0. The Piper voice is **CC BY 4.0**, as its model card declares, an
 attribution license: credit the LibriTTS-R corpus (Koizumi et al., 2023; CC BY 4.0; OpenSLR resource 141,
@@ -294,26 +297,25 @@ await voices.InstallPackAsync(ReferenceVoicePack.VoiceZero10.Id);
 // Your own .wav/.flac clips go in voices.UserDirectory (voices.EnsureUserDirectory() creates it).
 ```
 
-The download is the whole upstream archive, verified against its published SHA-256 and fetched
-through the same mirror-aware downloader as models (with a mirror configured the path is
-`{mirror}/voice-zero-1.0/voice-zero-1.0.zip`); only the voice clips, the license files and (by default) the
-emotion clips are kept: about
-44 MiB for the 154 base voices, plus about 528 MiB for the emotion variants (13 moods per voice: anger,
-calm, confused, enthused, excited, frustrated, happy, neutral, sad, shout, surprised, tired, worried).
-Pass `includeEmotions: false` to skip them; installing again with emotions over a voices-only install
-downloads the pack again, keeping the previous install aside until the new one is in place (a failed or
-canceled re-download restores it). Concurrent installs of the same pack run one after another.
-`ReferenceVoiceLibrary.UninstallPackAsync` waits for an in-flight install or uninstall of that pack
-(honoring its `CancellationToken`) and then removes the pack, so it never races the install. Each pack voice's
-`ReferenceVoiceInfo.MoodClips` maps the lower-case mood name to that speaker's emotion clip (or is
-`null`; look a mood up with `TryGetMoodClip`, which ignores case and surrounding whitespace); the moods are variants
-of the voice, not extra voices. Voices are stored under
-`<models root>/reference-voices/`: the pack in
-`voice-zero-1.0/current/voices/` and your own clips in `user/`. The voice list merges explicit
-`ReferenceVoices`, then `ReferenceVoiceDirectory`, then `user/`, then the pack, and the first voice
-with a given id wins, so your own clip overrides a pack voice of the same name. The voice list is
-read when the catalog is built, so rebuild it after installing a pack. Cloning a real person's voice
-requires that person's consent (`ReferenceVoiceLibrary.ConsentNotice`).
+The download is the whole upstream archive, verified against its published SHA-256 and fetched through the same
+mirror-aware downloader as models (with a mirror configured the path is `{mirror}/voice-zero-1.0/voice-zero-1.0.zip`);
+only the voice clips, the license files and (by default) the emotion clips are kept: about 44 MiB for the 154 base
+voices, plus about 528 MiB for the emotion variants (13 moods per voice: anger, calm, confused, enthused, excited,
+frustrated, happy, neutral, sad, shout, surprised, tired, worried). Pass `includeEmotions: false` to skip them;
+installing again with emotions over a voices-only install downloads the pack again and installs it beside the
+voices-only one, switching to the new install once it is complete (the voices already in use stay in place, and a failed
+or canceled re-download leaves them active; the old folder is kept as the previous version until a later cleanup).
+Concurrent installs of the same pack run one after another. `ReferenceVoiceLibrary.UninstallPackAsync` waits for an
+in-flight install or uninstall of that pack (honoring its `CancellationToken`) and then removes the pack, so it never
+races the install. Each pack voice's `ReferenceVoiceInfo.MoodClips` maps the lower-case mood name to that speaker's
+emotion clip (or is `null`; look a mood up with `TryGetMoodClip`, which ignores case and surrounding whitespace); the
+moods are variants of the voice, not extra voices. Voices are stored under `<models root>/reference-voices/`: the pack
+in `voice-zero-1.0/bundles/<bundle>/voices/` (the folder named by the pack's `active-bundle.json`; use
+`ReferenceVoiceLibrary.GetPackDirectory` rather than building the path) and your own clips in `user/`. The voice list
+merges explicit `ReferenceVoices`, then `ReferenceVoiceDirectory`, then `user/`, then the pack, and the first voice with
+a given id wins, so your own clip overrides a pack voice of the same name. The voice list is read when the catalog is
+built, so rebuild it after installing a pack. Cloning a real person's voice requires that person's consent
+(`ReferenceVoiceLibrary.ConsentNotice`).
 
 ### Model files and generation
 

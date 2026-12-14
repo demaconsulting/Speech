@@ -39,10 +39,14 @@ end via `FakeRecognitionModel(useZipArchivePayload: true)` through the store's r
 directory. `SpeechModelCatalogTests.cs` additionally proves the catalog's own `DownloadAsync` call
 path (not just the downloader in isolation) genuinely runs a zip-archive model's install hook.
 The already-installed fast path is proven both directly (a `Substitute.For<IModelDownloadClient>`
-that must never be invoked) and indirectly (a second `DownloadAsync` call for an
-already-installed model id, supplying a descriptor that would fail checksum verification or a
-model whose `InstallAsync` hook would throw, confirming the fast path short-circuits before
-either would ever run).
+that must never be invoked) and indirectly (a second `DownloadAsync` call, with the same pins, for an
+already-installed model id, supplying a model whose `InstallAsync` hook would throw, confirming the fast path
+short-circuits before it would ever run). A call whose pins differ is an upgrade: the upgrade scenarios build an
+installed older version through a first downloader (or a hand-built 0.3.x install), then run a second downloader over
+the same store with a fake client that serves, tampers with, refuses (offline), cancels or crashes the new download,
+and assert that the old bundle stays active and usable in every failure case. Crash recovery is simulated by running
+only the first install steps through the store's internal primitives. Lock contention uses a second store instance with
+a short wait.
 
 #### Test Environment
 
@@ -51,52 +55,47 @@ either would ever run).
 
 #### Acceptance Criteria
 
-Tests pass when a valid payload installs the model and reports monotonically increasing,
-correctly-indexed progress; a checksum mismatch installs nothing, reports `ChecksumMismatch`,
-and populates `Error` with a descriptive exception; a second `DownloadAsync` call for an
-already-installed model id returns `Installed` immediately without ever invoking the download
-client, reporting an `Info` diagnostic, regardless of what descriptor or model it is supplied
-(including one whose checksum would mismatch, or whose `InstallAsync` hook would throw), leaving
-the prior successful install completely untouched; cancellation mid-download throws
-`OperationCanceledException` and installs nothing (leaving no staging files behind); disposing the
-downloader while a download using a caller-supplied client is in flight does not fail that download
-(a downloader-owned client is released by dispose and gives no such guarantee; hosts cancel and await
-outstanding downloads first); a credentialed mirror combined with a caller-supplied client is rejected at
-construction, while a credentialed loopback mirror with the downloader's own client sends the mirror's
-`Authorization` header and installs the model; two concurrent download requests for different
-model ids both complete successfully having genuinely run concurrently; two concurrent download
-requests for the same, not-yet-installed model id serialize (the second never reaches the client
-until the first completes), with the second then observing the already-installed fast path once
-it acquires the lock in turn; the `ISpeechModel`-aware overload invokes `InstallAsync` on the
-verified staged files before `current/` exists; a zip-archive model's `current/` directory ends
-up containing the archive's extracted entry rather than the archive itself, whether reached
-through the downloader directly or through `SpeechModelCatalog.DownloadAsync`; and an
-`InstallAsync` failure of a listed or unlisted exception type on a fresh (not-yet-installed)
-model reports `Failed` with `Error` populated and installs nothing; an install-hook delegate that
-throws `InvalidDataException` reports `Failed`, one that throws `IOException` reports
-`IoFailure`, and caller cancellation inside the hook propagates, each installing nothing; a
-multi-file descriptor reports each file's own `FileIndex` and the shared `FileCount`. With no mirror configured,
-`ResolveEffectiveUri` returns a file's own declared `Uri` unchanged (including across
-trailing-slash and URL-unsafe-character variations in the no-mirror case, where those values are
-simply never consulted) and `DownloadAsync` forwards the original URI unchanged to the download
-client; with a mirror configured, `ResolveEffectiveUri` resolves exactly one separating slash
-regardless of `BaseUri`'s own trailing slash, preserves every subdirectory segment of a
-multi-segment `RelativeInstallPath`, and percent-escapes URL-unsafe characters in both `modelId`
-and path segments, and `DownloadAsync` forwards the resolved effective URI to the download client
-(`IModelDownloadClient` has no authentication parameter, so the mirror's own credential, if any,
-is never forwarded through this seam - see `speech-model-downloader-options.md`). Each new failure
-classification path is exercised and reports its documented, distinct outcome:
-`HttpRequestException` with a `StatusCode` reports `HttpError`; `HttpRequestException` wrapping an
-`AuthenticationException` or a `SocketException` reports `NetworkBlocked`; a
-`TaskCanceledException` not caused by the caller's own token reports `NetworkBlocked` only when
-thrown by the concrete `HttpModelDownloadClient` with an `InnerException` of `TimeoutException`
-(the documented `HttpClient.Timeout` signal) - the same-shaped exception from a host-injected
-`IModelDownloadClient`, or from `HttpModelDownloadClient` without that inner-exception marker (for
-example a caller-supplied `HttpClient` whose own handler cancels for an unrelated reason), reports
-the generic `Failed` fallback instead; `IOException` and `UnauthorizedAccessException` both report
-`IoFailure`; and an unmatched exception type still reports `Failed` - while a genuinely
-caller-canceled token still propagates as `OperationCanceledException` completely unchanged, never
-reclassified as `NetworkBlocked`.
+Tests pass when a valid payload installs the model and reports monotonically increasing, correctly-indexed progress; a
+checksum mismatch installs nothing, reports `ChecksumMismatch`, and populates `Error` with a descriptive exception; a
+second `DownloadAsync` call for a model id that is already installed from the same pins returns `Installed` immediately
+without ever invoking the download client, reporting an `Info` diagnostic, regardless of the model (including one whose
+`InstallAsync` hook would throw), leaving the prior successful install completely untouched; a call whose pins differ
+installs the new files beside the old ones and switches to them, runs the install hook, reports an `Info` diagnostic,
+and after any failure (checksum mismatch, offline, hook failure, pointer failure, cancellation, a reused bundle name)
+leaves the old bundle active; a bundle published but not yet activated is adopted without downloading; a pinned install
+is never upgraded; a writer whose lock stays busy reports `IoFailure` with a clear message and downloads nothing, and
+two instances installing the same model download it once; cancellation mid-download throws `OperationCanceledException`
+and installs nothing (leaving no staging files behind); disposing the downloader while a download using a
+caller-supplied client is in flight does not fail that download (a downloader-owned client is released by dispose and
+gives no such guarantee; hosts cancel and await outstanding downloads first); a credentialed mirror combined with a
+caller-supplied client is rejected at construction, while a credentialed loopback mirror with the downloader's own
+client sends the mirror's `Authorization` header and installs the model; two concurrent download requests for different
+model ids both complete successfully having genuinely run concurrently; two concurrent download requests for the same,
+not-yet-installed model id serialize (the second never reaches the client until the first completes), with the second
+then observing the already-installed fast path once it acquires the lock in turn; the `ISpeechModel`-aware overload
+invokes `InstallAsync` on the verified staged files before `current/` exists; a zip-archive model's `current/` directory
+ends up containing the archive's extracted entry rather than the archive itself, whether reached through the downloader
+directly or through `SpeechModelCatalog.DownloadAsync`; and an `InstallAsync` failure of a listed or unlisted exception
+type on a fresh (not-yet-installed) model reports `Failed` with `Error` populated and installs nothing; an install-hook
+delegate that throws `InvalidDataException` reports `Failed`, one that throws `IOException` reports `IoFailure`, and
+caller cancellation inside the hook propagates, each installing nothing; a multi-file descriptor reports each file's own
+`FileIndex` and the shared `FileCount`. With no mirror configured, `ResolveEffectiveUri` returns a file's own declared
+`Uri` unchanged (including across trailing-slash and URL-unsafe-character variations in the no-mirror case, where those
+values are simply never consulted) and `DownloadAsync` forwards the original URI unchanged to the download client; with
+a mirror configured, `ResolveEffectiveUri` resolves exactly one separating slash regardless of `BaseUri`'s own trailing
+slash, preserves every subdirectory segment of a multi-segment `RelativeInstallPath`, and percent-escapes URL-unsafe
+characters in both `modelId` and path segments, and `DownloadAsync` forwards the resolved effective URI to the download
+client (`IModelDownloadClient` has no authentication parameter, so the mirror's own credential, if any, is never
+forwarded through this seam - see `speech-model-downloader-options.md`). Each new failure classification path is
+exercised and reports its documented, distinct outcome: `HttpRequestException` with a `StatusCode` reports `HttpError`;
+`HttpRequestException` wrapping an `AuthenticationException` or a `SocketException` reports `NetworkBlocked`; a
+`TaskCanceledException` not caused by the caller's own token reports `NetworkBlocked` only when thrown by the concrete
+`HttpModelDownloadClient` with an `InnerException` of `TimeoutException` (the documented `HttpClient.Timeout` signal) -
+the same-shaped exception from a host-injected `IModelDownloadClient`, or from `HttpModelDownloadClient` without that
+inner-exception marker (for example a caller-supplied `HttpClient` whose own handler cancels for an unrelated reason),
+reports the generic `Failed` fallback instead; `IOException` and `UnauthorizedAccessException` both report `IoFailure`;
+and an unmatched exception type still reports `Failed` - while a genuinely caller-canceled token still propagates as
+`OperationCanceledException` completely unchanged, never reclassified as `NetworkBlocked`.
 
 #### Test Scenarios
 
@@ -129,19 +128,19 @@ staging directory is created.
 **Scenario**: A model is installed and a leftover staging directory exists; a second call returns `Installed` and
 removes the leftover.
 
-##### Download: Second Call After Prior Success Takes Fast Path and Leaves Prior Install Intact
+##### Download: Second Call With Unchanged Pins Takes the Fast Path
 
-**Test**: `SpeechModelDownloader_DownloadAsync_SecondCallAfterPriorSuccess_TakesFastPathAndLeavesPriorInstallIntact`
+**Test**: `SpeechModelDownloader_DownloadAsync_InstalledAndPinsUnchanged_StillNoOp`
 
-**Scenario**: A second call whose descriptor has a wrong checksum still returns `Installed` (the fast path never
-inspects it) and the first install's bytes are unchanged.
+**Scenario**: A second call with an equal descriptor and a client that must never be invoked returns `Installed`,
+and the first install's bytes are unchanged. (A second call whose pins *differ* is an upgrade; see below.)
 
 ##### Download: Canceled Mid-Download Throws and Installs Nothing
 
 **Test**: `SpeechModelDownloader_DownloadAsync_CanceledMidDownload_ThrowsAndInstallsNothing`
 
 **Scenario**: The client cancels the caller's token after two chunks; `OperationCanceledException` propagates,
-the model is not installed, and no staging files remain under the store root.
+the model is not installed, and no files remain under the store root except the writer's empty `.lock` file.
 
 ##### Download: Two Concurrent Requests For Different Models Run Concurrently
 
@@ -229,10 +228,10 @@ installed, and the content it leaves behind is what gets installed.
 
 **Test**: `SpeechModelDownloader_DownloadAsync_WithModel_InstallAsyncThrowsUnlistedExceptionType_ReportsFailed`
 
-##### Download: Model-Aware Overload's Second Call After Prior Success Takes Fast Path and Never Invokes InstallAsync
+##### Download: Model-Aware Overload's Second Call With Unchanged Pins Takes Fast Path and Never Invokes InstallAsync
 
 **Test**:
-`SpeechModelDownloader_DownloadAsync_WithModel_SecondCallAfterPriorSuccess_TakesFastPathAndNeverInvokesInstallHook`
+`SpeechModelDownloader_DownloadAsync_WithModel_SecondCallWithUnchangedPins_TakesFastPathAndNeverInvokesInstallHook`
 
 ##### Catalog: Zip-Archive Model Installs Extracted Content and Reports Downloaded
 
@@ -357,11 +356,11 @@ A zip with one changed byte fails its pin: the outcome is `ChecksumMismatch` and
 
 ##### Bundle: Extraction Failure Installs Nothing And Keeps Earlier Content
 
-**Test**: `SpeechModelDownloader_DownloadAsync_BundleExtractionFails_LeavesNoCurrentAndKeepsPriorInstall`
+**Test**: `SpeechModelDownloader_DownloadAsync_BundleExtractionFails_LeavesNothingInstalledAndKeepsPriorInstall`
 
 A correctly pinned zip holding a tampered vendor file reports `Failed` with `InvalidDataException`; for a fresh
-model no `current/` exists and no staging is left behind; for a repair over earlier content (manifest removed),
-`current/` still holds exactly the earlier file.
+model nothing is installed and no `bundles/` folder or staging is left behind; for an install whose recorded pins
+differ, the earlier bundle is still active and holds exactly the earlier file.
 
 ##### Bundle: Mirror Path Is Model Id And Zip Name
 
@@ -416,3 +415,76 @@ A stale partial file of another pin is removed together with `.partial/` once th
 **Test**: `SpeechModelDownloader_DownloadAsync_HostSuppliedClient_CreatesNoPartials`
 
 A failing host-supplied `IModelDownloadClient` reports `IoFailure` and no `.partial/` directory is created.
+
+##### Upgrade: Outdated Install Is Upgraded Side By Side Without Force
+
+**Test**: `SpeechModelDownloader_DownloadAsync_InstalledButOutdated_UpgradesWithoutForceAndKeepsOldBundle`
+
+A first version is installed; a descriptor pinning a different checksum at the same path makes the client be called
+once, the new bytes become active, the old bundle keeps its old bytes as the previous bundle, and the install is no
+longer outdated.
+
+##### Upgrade: A 0.3.x Bundle b1 Install Upgrades to b2 Beside It
+
+**Test**: `SpeechModelDownloader_DownloadAsync_LegacyCurrentB1_UpgradesToB2SideBySideLegacyUntouched`
+
+A hand-built legacy install (a `current/` folder with `licenses/...-b1` and a manifest without pins) is detected as
+outdated against a b2 bundle; a plain download installs b2 into `bundles/...-b2`, the installed bundle names become
+`b2`, the legacy folder and manifest are byte-identical afterwards, and the legacy install is recorded as previous.
+
+##### Upgrade: Diagnostics and the Install Hook
+
+**Tests**: `SpeechModelDownloader_DownloadAsync_OutdatedUpgrade_ReportsInfoDiagnostic`,
+`SpeechModelDownloader_DownloadAsync_OutdatedUpgradeRunsInstallHook`
+
+##### Upgrade Failures Keep the Old Bundle Active
+
+**Tests**: `SpeechModelDownloader_DownloadAsync_OutdatedUpgradeChecksumMismatch_KeepsOldActive`,
+`SpeechModelDownloader_DownloadAsync_OutdatedUpgradeOffline_ReportsNetworkBlockedAndKeepsOldActive`,
+`SpeechModelDownloader_DownloadAsync_OutdatedUpgradeInstallHookFails_KeepsOldBundleAndManifest`,
+`SpeechModelDownloader_DownloadAsync_OutdatedUpgradeCanceled_ThrowsAndKeepsOldActive`,
+`SpeechModelDownloader_DownloadAsync_PointerFlipFails_OldInstallStillActiveAndReportsIoFailure`,
+`SpeechModelDownloader_DownloadAsync_BundleNameReusedWithDifferentPins_FailsAndKeepsInstalled`
+
+Each failure (a tampered download, a blocked network, a failing install step, a cancellation, a pointer that cannot be
+replaced, a published bundle name reused for different bytes) is reported or propagated as documented, and the old
+bundle is still installed, active, readable and (except for the reused-name case) still outdated, with no bundle folder
+for the new pins and no staging directory left behind.
+
+##### Crash Recovery: A Committed But Inactive Bundle Is Adopted
+
+**Tests**: `SpeechModelDownloader_DownloadAsync_BundleCommittedButNotActivated_AdoptsWithoutDownloading`,
+`SpeechModelDownloader_DownloadAsync_StagingLeftBehind_IsSweptAndInstallSucceeds`
+
+The first simulates a crash after the bundle was moved into place and before the pointer flipped (the old bundle is
+still active); a downloader whose client throws if called then makes the new bundle active without downloading, with
+the old bundle recorded as previous. The second shows an abandoned staging directory is swept by the next install.
+
+##### Pinning: A Pinned Install Is Never Upgraded
+
+**Test**: `SpeechModelDownloader_DownloadAsync_WhilePinned_IsNoOpAndKeepsPinnedBundle`
+
+##### Variants: A Forced Variant Installs Beside the Plain Install
+
+**Test**: `SpeechModelDownloader_DownloadAsync_VariantWithForceNewBundle_InstallsSideBySide`
+
+Without force a variant request over a current install is a no-op; with force the variant installs as a second bundle,
+becomes active and records the plain bundle as previous (the mechanism the reference-voice emotions upgrade uses).
+
+##### Locking: Busy Lock Reports IoFailure; Two Instances Download Once
+
+**Tests**: `SpeechModelDownloader_DownloadAsync_LockHeldByOtherStore_ReturnsIoFailureWithClearMessage`,
+`SpeechModelDownloader_DownloadAsync_TwoStoreInstancesSameModel_SecondWaitsThenFindsInstalled`
+
+With another store instance holding the model's lock and a short wait, the call returns `IoFailure` carrying a
+`SpeechModelStoreException` that names another process, the client is never called and the model is not installed. Two
+`DownloadAsync` calls on two independent downloader instances over independent stores installing the same model
+concurrently both report `Installed` and the clients together are called once.
+
+##### Locked Pointer Reports IoFailure
+
+**Test**: `SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading`
+
+A model is installed, its `active-bundle.json` is then held open exclusively and a downloader over a store with no
+read retries is asked to download it again: the result is `IoFailure` carrying the store's
+`SpeechModelStoreException` (not an escaping exception, and not "not installed"), and the client is never called.

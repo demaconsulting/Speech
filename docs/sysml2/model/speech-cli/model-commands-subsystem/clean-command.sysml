@@ -6,8 +6,9 @@ package SpeechCli_CleanCommand {
     private import SpeechCli_ICliModelCatalog::*;
 
     part def CleanCommand {
-        doc /* Implements clean: removes any partial/stale download artifacts for a model, never failing for a model
-             * with nothing to clean up. */
+        doc /* Implements clean: removes any partial/stale download artifacts and unused bundles for a model (and, with
+             * --previous, the previous bundle too, never the active one), never failing for a model with nothing to clean
+             * up. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Cli/Commands/ModelCommandsSubsystem/CleanCommand.cs");

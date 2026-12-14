@@ -14,7 +14,8 @@ clean-error paths against the built tool.
 
 #### Acceptance Criteria
 
-The command is verified when a known model's identity and every parameter kind are printed, numbers use
+The command is verified when a known model's identity and every parameter kind are printed, an installed model's
+bundle names (and the current bundle only for an out-of-date model) are printed, numbers use
 the invariant culture, and an unknown id, a missing id and an extra argument are each an
 `ArgumentException`.
 
@@ -25,6 +26,34 @@ the invariant culture, and an unknown id, a missing id and an extra argument are
 **Scenario**: A known model id is given.
 
 **Expected**: Id, display name, role, state, license and audio-tag support are printed.
+
+##### ModelInfoCommand_Run_UpdateAvailable_PrintsInstalledAndCurrentBundle
+
+**Scenario**: The model is `Downloaded` with an update available, installed bundle `bundle-b1`, current bundle
+`bundle-b2`.
+
+**Expected**: `State: Downloaded (update available)`, `Installed Bundle: bundle-b1` and
+`Current Bundle: bundle-b2` are printed.
+
+##### ModelInfoCommand_Run_InstalledUpToDate_PrintsInstalledBundleOnly
+
+**Scenario**: The model is `Downloaded` with no update available.
+
+**Expected**: `State: Downloaded` and the `Installed Bundle:` line are printed; no `update available` text and no
+`Current Bundle:` line.
+
+##### ModelInfoCommand_Run_NotInstalled_PrintsNoBundleLines
+
+**Scenario**: The model is `NotDownloaded`.
+
+**Expected**: Neither an `Installed Bundle:` nor a `Current Bundle:` line is printed.
+
+##### ModelInfoCommand_Run_LegacyInstallWithoutBundleNames_PrintsNoBundleLines
+
+**Scenario**: The model is `Downloaded` from a legacy install that records no bundle names and has no update
+available.
+
+**Expected**: `State: Downloaded` is printed with no `update available` text and neither bundle line.
 
 ##### ModelInfoCommand_Run_NumericParameter_PrintsBounds
 

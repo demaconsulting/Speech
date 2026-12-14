@@ -6,8 +6,8 @@ package SpeechProofreader_ModelSlotViewModel {
     private import SpeechProofreader_ProofreadSession::*;
 
     part def ModelSlotViewModel {
-        doc /* One model slot: the dropdown of registered synthesis models with their install state, the selected
-             * model and its settings. */
+        doc /* One model slot: the dropdown of registered synthesis models with their install state (and an update
+             * available note), the selected model and its settings. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("tools/DemaConsulting.Speech.Proofreader/Settings/ModelSlotViewModel.cs");

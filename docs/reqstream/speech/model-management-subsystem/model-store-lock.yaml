@@ -1,0 +1,68 @@
+---
+# Software Unit Requirements for ModelStoreLock
+#
+# These requirements describe the observable behavior of the ModelStoreLock unit, decomposing the
+# parent ModelManagementSubsystem requirements. The lock mechanism (an exclusive open of the model's
+# lock file, released by the operating system when the holder ends) is a design decision documented
+# in docs/design/speech/model-management-subsystem/model-store-lock.md.
+
+sections:
+  - title: Speech Requirements
+    sections:
+      - title: ModelManagementSubsystem Requirements
+        sections:
+          - title: ModelStoreLock Requirements
+            requirements:
+              - id: Speech-Models-ModelStoreLock-ExclusiveAcrossInstances
+                title: >-
+                  The ModelStoreLock class shall allow only one holder at a time of a given model's
+                  lock, whether the holders are in one process or several, while holders of
+                  different models' locks do not affect one another.
+                justification: |
+                  Two writers of one model (two store instances, or two processes of one application)
+                  must never interleave their steps, but a download of one model must never wait for
+                  another model.
+                tests:
+                  - ModelStoreLock_Acquire_HeldByOtherLease_TimesOutWithSpeechModelStoreException
+                  - ModelStoreLock_TryAcquireAndZeroWait_MakeSingleAttempt
+                  - ModelStoreLock_TwoStoreInstances_ContendPerModelAndReadersNeedNoLock
+
+              - id: Speech-Models-ModelStoreLock-BoundedWaitClearError
+                title: >-
+                  The ModelStoreLock class shall wait only a bounded time for a lock another holder
+                  has, and then fail with a SpeechModelStoreException that says the model is being
+                  installed or modified by another process; a lock file that cannot be created or
+                  opened for a permanent reason shall fail at once with the same exception type.
+                justification: |
+                  An application must get an actionable error rather than a hang when another
+                  process is busy with a model, and must not wait out a timeout for a problem that
+                  waiting cannot fix.
+                tests:
+                  - ModelStoreLock_Acquire_HeldByOtherLease_TimesOutWithSpeechModelStoreException
+                  - ModelStoreLock_AcquireAsync_HeldByOtherLease_TimesOutWithSpeechModelStoreException
+                  - ModelStoreLock_Acquire_LockPathIsDirectory_FailsFastWithSpeechModelStoreException
+
+              - id: Speech-Models-ModelStoreLock-CancellationHonored
+                title: >-
+                  The ModelStoreLock class shall stop waiting for a lock, without taking it, when the
+                  caller cancels, and shall not touch the lock file for an already canceled caller.
+                justification: |
+                  A user who cancels an install must not be kept waiting for another process's
+                  operation, and a canceled caller must leave no trace on disk.
+                tests:
+                  - ModelStoreLock_Acquire_CanceledToken_ThrowsOperationCanceledExceptionWithoutTouchingFile
+                  - ModelStoreLock_AcquireAsync_CanceledWhileWaiting_ThrowsOperationCanceledException
+
+              - id: Speech-Models-ModelStoreLock-ReleasedOnDispose
+                title: >-
+                  The ModelStoreLock class shall release a lock when its holder is disposed (more than
+                  once is harmless) so that a waiting holder is granted it, and shall keep the lock
+                  file in place, empty, for later holders.
+                justification: |
+                  A finished or failed operation must hand the model to the next writer immediately,
+                  and the lock must never need cleanup or recovery after a crash because the
+                  operating system releases it with the holder.
+                tests:
+                  - ModelStoreLock_Dispose_ReleasesLockForNextAcquire
+                  - ModelStoreLock_AcquireAsync_ReleasedWhileWaiting_IsGranted
+                  - ModelStoreLock_Acquire_NoFileYet_CreatesEmptyLockFileAndKeepsItAfterRelease

@@ -5,8 +5,12 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     <see cref="SpeechModelCatalog"/>.
 /// </summary>
 /// <remarks>
-///     Per this library's "model states are a fixed, small set" decision, there is no
-///     "update available" state in this iteration - model versioning is an explicit non-goal.
+///     Per this library's "model states are a fixed, small set" decision, there are exactly these four states and
+///     no "update available" state: a model installed from older pins than its descriptor now declares (see
+///     <see cref="SpeechModelStore.IsOutdated"/>) is still installed and loadable, so it reports
+///     <see cref="Downloaded"/>, and <see cref="SpeechModelDescriptor.IsUpdateAvailable"/> (or
+///     <see cref="SpeechModelCatalog.IsUpdateAvailable"/>) is an orthogonal flag on that state, never a fifth value
+///     that a host gating on <see cref="Downloaded"/> would misread as "not loadable".
 ///     <see cref="SpeechModelStore"/> itself only distinguishes installed/not-installed (via
 ///     <see cref="SpeechModelStore.IsInstalled"/>); <see cref="SpeechModelCatalog"/> layers
 ///     <see cref="Downloading"/> and <see cref="FailedOrCorrupt"/> on top by also tracking

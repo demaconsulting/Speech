@@ -24,8 +24,8 @@ using DemaConsulting.Speech.ModelManagementSubsystem;
 namespace DemaConsulting.Speech.Cli.Commands.ModelCommandsSubsystem;
 
 /// <summary>
-///     Implements the <c>uninstall</c> subcommand: removes one model's installed content,
-///     manifest, and any leftover scratch directories.
+///     Implements the <c>uninstall</c> subcommand: removes one model's installed content (every
+///     bundle, including the retained previous one), manifest, and any leftover scratch directories.
 /// </summary>
 /// <remarks>
 ///     Per <see cref="SpeechModelStore.UninstallAsync"/>'s own documented behavior, uninstalling a

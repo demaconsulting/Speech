@@ -43,6 +43,7 @@ input-files:
   - docs/verification/speech/audio-subsystem/port-audio/port-audio-supporting-types.md
   - docs/verification/speech/model-management-subsystem.md
   - docs/verification/speech/model-management-subsystem/speech-model-store.md
+  - docs/verification/speech/model-management-subsystem/model-store-lock.md
   - docs/verification/speech/model-management-subsystem/speech-model-store-options.md
   - docs/verification/speech/model-management-subsystem/reference-voice-pack.md
   - docs/verification/speech/model-management-subsystem/reference-voice-pack-installer.md

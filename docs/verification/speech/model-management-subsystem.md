@@ -3,12 +3,14 @@
 ### Verification Approach
 
 The ModelManagementSubsystem is verified through deterministic unit tests against a fake
-`IModelDownloadClient` for `SpeechModelStore`'s replace/install-state logic and
+`IModelDownloadClient` for `SpeechModelStore`'s side-by-side install, activation and install-state logic (with
+`ModelStoreLock`'s cross-instance exclusion) and
 `SpeechModelDownloader`'s fetch/verification/failure-state orchestration, plus a real
 end-to-end test of `HttpModelDownloadClient` against an in-process `WireMock.Net`-stubbed HTTP
 server. This proves both the pure orchestration logic (fast,
 deterministic, no network) and the one real network-facing implementation (genuinely downloads
-over HTTP) without requiring any external network access.
+over HTTP) without requiring any external network access. Two store and downloader instances over one scratch root
+stand in for two processes.
 
 ### Test Environment
 
@@ -28,7 +30,7 @@ over HTTP) without requiring any external network access.
 ### Unit Verification Documents
 
 See each unit's own verification document for its detailed test scenarios:
-`speech-model-store.md`, `speech-model-store-options.md`, `speech-model-store-exception.md`,
+`speech-model-store.md`, `model-store-lock.md`, `speech-model-store-options.md`, `speech-model-store-exception.md`,
 `speech-model-downloader.md`, `speech-model-downloader-options.md`, `download-mirror.md`,
 `speech-model-download-file.md`,
 `speech-model-download-descriptor.md`, `speech-model-download-progress.md`,
@@ -47,7 +49,7 @@ exercise the units together through the fake download client (no network).
 
 **Stimulus**: `SpeechModelDownloader.DownloadAsync` for a descriptor served by the fake client.
 
-**Expected**: Content is staged, verified and switched into `current/`; a checksum mismatch
+**Expected**: Content is staged, verified, published as its own bundle and switched to; a checksum mismatch
 installs nothing; a canceled download installs nothing.
 
 **Tests**: `SpeechModelDownloaderTests.cs` -
@@ -56,12 +58,12 @@ installs nothing; a canceled download installs nothing.
 
 #### Repeat install is a fast path
 
-**Stimulus**: A second `DownloadAsync` for an installed model id.
+**Stimulus**: A second `DownloadAsync` for an installed model id whose pins are unchanged.
 
 **Expected**: `Installed` is returned without fetching or staging; the prior install is intact.
 
 **Tests**: `SpeechModelDownloader_DownloadAsync_AlreadyInstalled_ReturnsInstalledWithoutFetchingOrStaging`,
-`SpeechModelDownloader_DownloadAsync_SecondCallAfterPriorSuccess_TakesFastPathAndLeavesPriorInstallIntact`
+`SpeechModelDownloader_DownloadAsync_InstalledAndPinsUnchanged_StillNoOp`
 
 #### Mirror redirection
 
@@ -100,16 +102,117 @@ client); different-id calls run concurrently with no pool limit.
 **Tests**: `SpeechModelStore_Uninstall_LiveStagingDirectory_IsLeftAlone`,
 `SpeechModelStore_Uninstall_ReplacedDirectories_AreRemoved`
 
-#### Failed replacement preserves the prior install
+#### Failed install or upgrade preserves the prior install
 
-**Stimulus**: `SpeechModelStore.CompleteInstall` over an existing install where switching the staged
-content into place fails.
+**Stimulus**: `SpeechModelStore.CompleteInstall` over an existing install where publishing the staged
+content, or switching the pointer, fails.
 
-**Expected**: The prior install is restored and still reads as installed; a momentary not-installed
-state during the switch is permitted but never persists after a failure.
+**Expected**: The prior install is still the active bundle, still reads as installed and is unmodified; there is
+no state in which it is absent.
 
-**Tests**: `SpeechModelStore_CompleteInstall_ExistingCurrent_ReplacesContentAndCleansUpOldDirectory`,
-`SpeechModelStore_CompleteInstall_SecondMoveFails_RollsBackPreviousInstall`
+**Tests**: `SpeechModelStore_CompleteInstall_SecondInstall_ActivatesNewContentAndKeepsPrevious`,
+`SpeechModelStore_CompleteInstall_MoveFails_KeepsPreviousBundleActive`,
+`SpeechModelStore_CompleteInstall_PointerWriteFails_ThrowsAndKeepsPreviousActive`
+
+#### Outdated installs are detected and upgraded side by side
+
+**Stimulus**: An installed model (made by this library or by an earlier version) whose download descriptor now pins
+different files; enumerate the catalog, then download.
+
+**Expected**: The model enumerates as `Downloaded` with an update available; a download that fails (offline, tampered,
+cancelled) leaves the old bundle active; a successful download installs the new bundle beside the old one and
+switches to it, the old install is kept as the previous bundle and an earlier version's `current/` is untouched.
+
+**Tests**: `SpeechModelStore_IsOutdated_RecordedPins_DetectsChangedAddedAndRemovedFiles`,
+`SpeechModelStore_IsOutdated_LegacyInstall_UsesBundleLicenseProbe`,
+`SpeechModelDownloader_DownloadAsync_InstalledButOutdated_UpgradesWithoutForceAndKeepsOldBundle`,
+`SpeechModelDownloader_DownloadAsync_LegacyCurrentB1_UpgradesToB2SideBySideLegacyUntouched`,
+`SpeechModelDownloader_DownloadAsync_OutdatedUpgradeOffline_ReportsNetworkBlockedAndKeepsOldActive`,
+`SpeechModelCatalog_Enumerate_InstalledWithChangedPins_ReportsDownloadedWithUpdateAvailable`,
+`SpeechModelCatalog_GetState_UpgradeInFlight_ReportsDownloadedAndUpdateAvailable`
+
+#### Crashes leave a usable install
+
+**Stimulus**: An install interrupted while staging, after publishing but before activating, or by a failing pointer
+replacement.
+
+**Expected**: The previous bundle (or no install) is what readers see; the next install sweeps abandoned staging and
+adopts a published bundle without downloading again.
+
+**Tests**: `SpeechModelStore_CompleteInstall_StagingLeftBehind_ExistingActive_StaysActiveAndUsable`,
+`SpeechModelStore_CommitBundle_WithoutActivate_ActiveStillOldBundleAndNewMatchesPins`,
+`SpeechModelDownloader_DownloadAsync_BundleCommittedButNotActivated_AdoptsWithoutDownloading`
+
+#### 0.3.x installs keep working in place
+
+**Stimulus**: A hand-built 0.3.x install (`current/` plus its manifest) queried, then upgraded.
+
+**Expected**: Queries write nothing; the upgrade leaves the legacy files byte-identical and records them as the
+previous bundle.
+
+**Tests**: `SpeechModelStore_ResolveActive_LegacyCurrent_ResolvesWithoutWritingAnything`,
+`SpeechModelStore_CompleteInstall_OverLegacy_LegacyUntouchedAndBecomesPrevious`
+
+#### Retention skips a bundle it finds in use (best effort)
+
+**Stimulus**: Three generations installed with a file of the oldest bundle held open, then released.
+
+**Expected**: Only the active and previous bundles remain, except that a bundle with an open file is skipped intact
+and removed by a later cleanup. The probe is best effort: the test relies on exclusive-open semantics (Windows sharing
+modes, .NET file locking on Unix) and does not claim to protect a program that holds no such handle.
+
+**Tests**: `SpeechModelStore_PruneBundles_KeepsActiveAndPreviousOnly`,
+`SpeechModelStore_PruneBundles_FileInUse_SkipsCandidateThenDeletesAfterRelease`,
+`SpeechModelStore_RollBack_SwapsActiveAndPrevious_PinsAndOutdatedFalse`
+
+#### Clean reclaims unused bundles, optionally the previous one, and stale pointer temporaries
+
+**Stimulus**: A cleanup (plain and asking for the previous bundle too) over models with an active and a previous
+bundle, a legacy previous bundle, a previous bundle in use, a committed but never activated bundle and a stray
+temporary pointer file; an already-active pinned bundle activated again.
+
+**Expected**: The plain cleanup keeps the previous bundle; the cleanup that includes it removes it (never the active
+bundle, never a bundle in use); a never-activated bundle is removed while another is active; a stray pointer
+temporary is removed under the lock only; activating the active pinned bundle clears the pin.
+
+**Tests**: `SpeechModelStore_CleanUpLeftovers_IncludePrevious_RemovesPreviousKeepsActive`,
+`SpeechModelStore_CleanUpLeftoversAsync_IncludePrevious_RemovesPreviousKeepsActive`,
+`SpeechModelStore_CleanUpLeftovers_IncludePrevious_LegacyIsTreatedLikeAnyOtherBundle`,
+`SpeechModelStore_CleanUpLeftovers_IncludePrevious_PreviousInUse_SkipsThenRemovesAfterRelease`,
+`SpeechModelStore_CleanUpLeftovers_CommittedButNeverActivatedBundle_IsRemovedWhileAnotherIsActive`,
+`SpeechModelStore_ActivateBundle_LeftoverPointerTemporary_IsRemovedByNextFlip`,
+`SpeechModelStore_CleanUpLeftovers_LeftoverPointerTemporary_IsRemovedOnlyUnderTheLock`,
+`SpeechModelStore_ActivateBundle_AlreadyActive_ClearsPinAndOtherwiseWritesNothing`
+
+#### A present pointer is never mistaken for an absent one
+
+**Stimulus**: The active-bundle pointer is held open exclusively for a moment, held for every retry, missing at the
+first look, or genuinely absent; a reader polls while the pointer is flipped; a download is requested while the
+pointer stays locked.
+
+**Expected**: A transient lock or gap is retried and the pointer is used; a pointer that stays locked raises a clear
+`SpeechModelStoreException` (never the legacy install or "not installed") and a download reports `IoFailure` without
+calling the client; a genuinely absent pointer is absent after one confirming wait; a polling reader only ever sees
+complete bundles.
+
+**Tests**: `SpeechModelStore_ResolveActive_PointerTransientlyLocked_ReadsPointerAfterRetry`,
+`SpeechModelStore_ResolveActive_PointerNotFoundThenAppears_ReadsPointer`,
+`SpeechModelStore_ResolveActive_PointerPersistentlyLocked_ThrowsClearExceptionAndIsNeverAbsent`,
+`SpeechModelStore_ResolveActive_PointerGenuinelyAbsent_IsAbsentAfterOneConfirmingWait`,
+`SpeechModelStore_ActivateBundle_ConcurrentReader_NeverSeesPartialOrMissingPointer`,
+`SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading`
+
+#### Writers of one model are serialized across instances
+
+**Stimulus**: A second store or downloader instance acts on a model whose writer lock another instance holds.
+
+**Expected**: A bounded wait ends in a clear error (`IoFailure` for a download); nothing is downloaded or removed;
+readers are unaffected; two instances installing the same model download it once.
+
+**Tests**: `ModelStoreLock_Acquire_HeldByOtherLease_TimesOutWithSpeechModelStoreException`,
+`SpeechModelStore_Uninstall_LockHeldByOtherStore_ThrowsClearErrorWhileReadersStillWork`,
+`SpeechModelDownloader_DownloadAsync_LockHeldByOtherStore_ReturnsIoFailureWithClearMessage`,
+`SpeechModelDownloader_DownloadAsync_TwoStoreInstancesSameModel_SecondWaitsThenFindsInstalled`
 
 #### Reference voice pack install, upgrade and uninstall
 
@@ -117,12 +220,14 @@ state during the switch is permitted but never persists after a failure.
 voices-only to emotions, then `UninstallPackAsync`, including while an install is in flight.
 
 **Expected**: Only allow-listed entries are installed; a failed or canceled upgrade keeps the previous
-install; uninstall keeps the user folder and, while an install is in flight, waits for it and then removes
+install; a pack whose active-bundle pointer stays locked makes the install return `IoFailure` instead of throwing;
+uninstall keeps the user folder and, while an install is in flight, waits for it and then removes
 the pack (or throws `OperationCanceledException` if canceled while waiting).
 
 **Tests**: `ReferenceVoiceLibrary_InstallPack_Success_InstallsVoicesAndUpdatesState`,
 `ReferenceVoiceLibrary_InstallPack_UpgradeFromVoicesOnly_AddsEmotions`,
 `ReferenceVoiceLibrary_InstallPack_FailedUpgrade_KeepsPreviousInstall`,
+`ReferenceVoiceLibrary_InstallPack_PointerPersistentlyLocked_ReturnsIoFailure`,
 `ReferenceVoiceLibrary_UninstallPackAsync_RemovesPackKeepsUserFolder`,
 `ReferenceVoiceLibrary_UninstallPackAsync_WhileInstalling_WaitsThenRemoves`,
 `ReferenceVoiceLibrary_UninstallPackAsync_CanceledWhileWaiting_LeavesInstallIntact`,
@@ -185,17 +290,18 @@ catalog instance.
 **Tests**: `SpeechModelCatalog_AddModels_Called_AppearsInEnumerate`,
 `SpeechModelCatalog_AddModels_ChainedCall_ReturnsSameInstance`
 
-#### Store reports installed only with `current/` and a valid manifest
+#### Store reports installed only with a complete active bundle
 
-**Stimulus**: `SpeechModelStore.IsInstalled` for no install, `current/` without a manifest, and a
-malformed, empty or unreadable manifest.
+**Stimulus**: `SpeechModelStore.IsInstalled` for no install, a bundle folder or `current/` without its completeness
+record, a malformed, empty or unreadable manifest, and a damaged or hostile pointer.
 
-**Expected**: `false` in every case, never an exception.
+**Expected**: `false` (or the 0.3.x install when there is one) in every case, never an exception.
 
 **Tests**: `SpeechModelStore_IsInstalled_NoInstall_ReturnsFalse`,
 `SpeechModelStore_IsInstalled_CurrentWithoutManifest_ReturnsFalse`,
 `SpeechModelStore_IsInstalled_ManifestIsMalformedJson_ReturnsFalse`,
-`SpeechModelStore_CompleteInstall_ManifestWriteFails_ThrowsAndReadsAsNotInstalled`
+`SpeechModelStore_ResolveActive_PointerNamesBundleWithoutMarker_ReadsAsNotInstalled`,
+`SpeechModelStore_ResolveActive_TamperedOrUnknownPointer_FallsBackToLegacyOrNotInstalled`
 
 #### Storage root is configurable
 
@@ -210,13 +316,18 @@ empty or whitespace-only override means "no override" and the default root is us
 
 #### Failed uninstall is signaled and never reads as installed
 
-**Stimulus**: Uninstall while a file handle is open in `current/`, or with an undeletable manifest.
+**Stimulus**: Uninstall while a file handle is open in `current/` or in either bundle of a side-by-side install, with an
+undeletable manifest, or with the previous bundle's manifest undeletable.
 
-**Expected**: `SpeechModelStoreException` is thrown; after a failed uninstall that removed the
-manifest the model reads as not installed (Windows-only open-handle scenario).
+**Expected**: `SpeechModelStoreException` is thrown; after a failed uninstall that removed the markers the model reads
+as not installed and resolves no remaining (older) bundle (Windows-only open-handle scenarios); when the previous
+bundle's manifest cannot be deleted nothing that outranks it was removed, so the model still resolves to the same active
+install, and a repeated uninstall finishes the removal.
 
 **Tests**: `SpeechModelStore_Uninstall_OpenFileHandleInCurrent_ThrowsSpeechModelStoreException`,
-`SpeechModelStore_Uninstall_ManifestDeleteFails_ThrowsSpeechModelStoreException`
+`SpeechModelStore_Uninstall_ManifestDeleteFails_ThrowsSpeechModelStoreException`,
+`SpeechModelStore_Uninstall_SideBySideBundleFileInUse_ReadsNotInstalledAndRepeatFinishes`,
+`SpeechModelStore_Uninstall_PreviousBundleMarkerLocked_KeepsActiveInstallResolvable`
 
 #### Download descriptors validate themselves
 
@@ -346,9 +457,16 @@ Each subsystem requirement is verified at its own level by the tests named in
 `docs/reqstream/speech/model-management-subsystem.yaml`; the list maps requirement groups to the
 scenarios above, and every unit requirement is covered by the unit verification documents.
 
-- `Speech-Models-AtomicInstall`, `-InstallStateQuery`, `-Uninstall`, `-LeftoverCleanup`: Download, verify and install;
-  Failed replacement preserves the prior install; Store reports installed only with `current/` and a valid manifest;
-  Failed uninstall is signaled; Uninstall leaves live staging alone
+- `Speech-Models-AtomicInstall`, `-AtomicInstallFailureSafety`, `-InstallStateQuery`, `-Uninstall`, `-LeftoverCleanup`:
+  Download, verify and install; Failed install or upgrade preserves the prior install; Crashes leave a usable install;
+  Store reports installed only with a complete active bundle; Failed uninstall is signaled; Uninstall leaves live
+  staging alone
+- `Speech-Models-LegacyInstallCompatibility`: 0.3.x installs keep working in place
+- `Speech-Models-BundleRetention`: Retention skips a bundle it finds in use (best effort); Clean reclaims unused
+  bundles, optionally the previous one, and stale pointer temporaries
+- `Speech-Models-PointerReadRobustness`: A present pointer is never mistaken for an absent one
+- `Speech-Models-CrossProcessWriterSerialization`: Writers of one model are serialized across instances
+- `Speech-Models-OutdatedInstallUpgrade`: Outdated installs are detected and upgraded side by side
 - `Speech-Models-ConfigurableRoot`: Storage root is configurable
 - `Speech-Models-DownloadOrchestration`, `-PerModelDownloadSerialization`, `-CrossModelDownloadConcurrency`,
   `-HonestFailureStates`, `-PriorInstallProtected`: Download, verify and install; Repeat install is a fast path;
@@ -375,11 +493,13 @@ scenarios above, and every unit requirement is covered by the unit verification 
 
 A ModelManagementSubsystem test run passes when all of the following hold:
 
-- `SpeechModelStore` never reports a model installed unless both `current/` and a valid manifest are
-  present, and a failed replacement leaves the prior install usable.
-- A second `DownloadAsync` call for an already-installed model id returns `Installed` immediately
-  without any network or staging activity, leaving a prior successful install completely untouched
-  regardless of what the second call supplies.
+- `SpeechModelStore` never reports a model installed unless its active bundle is complete (a valid pointer naming a
+  bundle with its completeness record, or an intact 0.3.x install), a failed or interrupted install or upgrade leaves
+  the prior install active and usable, and a 0.3.x install is never moved, rewritten or deleted by an upgrade.
+- A second `DownloadAsync` call for an already-installed model id with unchanged pins returns `Installed` immediately
+  without any network or staging activity, leaving a prior successful install completely untouched; a call with
+  changed pins installs the new files beside the old and switches to them, and keeps the old install active after any
+  failure.
 - A canceled download discards its staging directory and propagates `OperationCanceledException`
   completely unchanged, never reclassified as a failure outcome.
 - A download/install failure is classified into `HttpError`, `NetworkBlocked`, `IoFailure`, or the

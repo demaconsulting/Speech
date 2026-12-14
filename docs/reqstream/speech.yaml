@@ -161,14 +161,38 @@ sections:
         tags: [system]
         justification: |
           The download-while-in-use concern requires that an in-use model is untouched until
-          a verified replacement is fully staged, then swapped in atomically.
+          a verified replacement is fully installed beside it, then switched to in a single step.
+          Removing superseded bundles afterwards is best effort: it skips a bundle it finds in
+          use, but readers only ever resolve the active or the fallback bundle, which it keeps.
         children:
           - Speech-Models-AtomicInstall
           - Speech-Models-AtomicInstallFailureSafety
           - Speech-Models-LeftoverCleanup
+          - Speech-Models-BundleRetention
+          - Speech-Models-CrossProcessWriterSerialization
+          - Speech-Models-PointerReadRobustness
+          - Speech-Models-PowerLossRecovery
         tests:
-          - SpeechModelStore_CompleteInstall_ExistingCurrent_ReplacesContentAndCleansUpOldDirectory
+          - SpeechModelStore_CompleteInstall_SecondInstall_ActivatesNewContentAndKeepsPrevious
           - SpeechModelStore_CompleteInstall_FirstInstall_CreatesCurrentAndManifest
+
+      - id: Speech-Models-OutdatedModelUpgrade
+        title: >-
+          The library shall let a host see that an installed speech model is out of date because
+          the model's published files changed, keep that model usable until the update has
+          succeeded, update it when it is downloaded again without disturbing the working install,
+          and keep models installed by an earlier library version working.
+        tags: [system]
+        justification: |
+          A model published under a stable id can be revised (a new Kokoro bundle). Without this,
+          users stay on stale files with no signal and only a manual forced re-download repairs them,
+          while an update that breaks offline use, an in-use model or an existing user's download
+          would be worse than the stale files.
+        children:
+          - Speech-Models-OutdatedInstallUpgrade
+          - Speech-Models-LegacyInstallCompatibility
+        tests:
+          - Speech_SystemIntegration_OutdatedModel_StaysLoadableAndUpgradesSideBySideOnDownload
 
       - id: Speech-Models-CorruptDownloadRejection
         title: >-

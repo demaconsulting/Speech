@@ -36,6 +36,39 @@ public sealed class VendorFileSourceTests
         Assert.Empty(handler.Requests);
     }
 
+    /// <summary>Validates that an installed copy in the model's active side-by-side bundle (named by the pointer) is used.</summary>
+    [Fact]
+    public async Task VendorFileSource_ResolveAsync_ActiveBundleNamedByPointer_UsesActiveBundleCopy()
+    {
+        // Arrange: a store in the side-by-side layout - two bundle folders, the pointer naming the second - and no legacy folder
+        using var directory = new TemporaryDirectory();
+        var modelDirectory = directory.Combine("store", TestBundles.ModelId);
+        foreach (var (bundle, weights) in new[] { ("kokoro-test-int8-b1", "stale weights"u8.ToArray()), ("kokoro-test-int8-b2", TestBundles.WeightsBytes) })
+        {
+            Directory.CreateDirectory(Path.Combine(modelDirectory, "bundles", bundle, "onnx"));
+            await File.WriteAllBytesAsync(Path.Combine(modelDirectory, "bundles", bundle, "onnx", "weights.bin"), weights, TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(
+                Path.Combine(modelDirectory, "bundles", bundle, ".bundle-manifest.json"),
+                """{"schemaVersion":1,"bundles":[],"files":[],"totalSizeBytes":1,"installedAtUtc":"2026-01-01T00:00:00Z"}""",
+                TestContext.Current.CancellationToken);
+        }
+
+        await File.WriteAllTextAsync(
+            Path.Combine(modelDirectory, "active-bundle.json"),
+            """{"schemaVersion":1,"active":"bundles/kokoro-test-int8-b2","previous":"bundles/kokoro-test-int8-b1","pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""",
+            TestContext.Current.CancellationToken);
+        using var handler = new FakeHttpMessageHandler();
+        var source = new VendorFileSource(directory.Combine("store"), directory.Combine("cache"), new HttpClient(handler, false));
+
+        // Act
+        var resolved = await source.ResolveAsync(Weights, [TestBundles.ModelId], TestContext.Current.CancellationToken);
+
+        // Assert: the active bundle's copy is the one verified and used, and nothing is downloaded
+        Assert.Equal(VendorFileOrigin.SourceStore, resolved.Origin);
+        Assert.Equal(Path.Combine(modelDirectory, "bundles", "kokoro-test-int8-b2", "onnx", "weights.bin"), resolved.LocalPath);
+        Assert.Empty(handler.Requests);
+    }
+
     /// <summary>Validates that each model id is tried in turn when the first has no installed copy.</summary>
     [Fact]
     public async Task VendorFileSource_ResolveAsync_FileOnlyUnderSecondModelId_UsesSecondModelCopy()
@@ -53,6 +86,40 @@ public sealed class VendorFileSourceTests
         // Assert: the alternate model's copy is used
         Assert.Equal(VendorFileOrigin.SourceStore, resolved.Origin);
         Assert.Contains(TestBundles.AlternateModelId, resolved.LocalPath, StringComparison.Ordinal);
+        Assert.Empty(handler.Requests);
+    }
+
+    /// <summary>
+    ///     Validates that a source-store model whose active-bundle pointer stays locked is an unavailable source: the
+    ///     next model id's installed copy is used, then the cache, instead of the locked pointer stopping the resolution.
+    /// </summary>
+    [Fact]
+    public async Task VendorFileSource_ResolveAsync_PointerLocked_FallsBackToNextModelThenCache()
+    {
+        // Arrange: the first model has a pointer held open exclusively; only the alternate model has an installed copy
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteStore(directory.Combine("store"), TestBundles.ModelId);
+        TestBundles.WriteStore(directory.Combine("store"), TestBundles.AlternateModelId);
+        Directory.CreateDirectory(directory.Combine("cache"));
+        await File.WriteAllBytesAsync(directory.Combine("cache", Weights.Sha256Checksum), TestBundles.WeightsBytes, TestContext.Current.CancellationToken);
+        var pointerPath = directory.Combine("store", TestBundles.ModelId, "active-bundle.json");
+        await File.WriteAllTextAsync(
+            pointerPath,
+            """{"schemaVersion":1,"active":"current","pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""",
+            TestContext.Current.CancellationToken);
+        using var handler = new FakeHttpMessageHandler();
+        var source = new VendorFileSource(directory.Combine("store"), directory.Combine("cache"), new HttpClient(handler, false));
+        using var held = new FileStream(pointerPath, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        // Act: resolve with the locked model first, then with only the locked model
+        var withFallbackModel = await source.ResolveAsync(
+            Weights, [TestBundles.ModelId, TestBundles.AlternateModelId], TestContext.Current.CancellationToken);
+        var onlyLockedModel = await source.ResolveAsync(Weights, [TestBundles.ModelId], TestContext.Current.CancellationToken);
+
+        // Assert: the alternate model's copy, then the cache copy; nothing is downloaded and nothing throws
+        Assert.Equal(VendorFileOrigin.SourceStore, withFallbackModel.Origin);
+        Assert.Contains(TestBundles.AlternateModelId, withFallbackModel.LocalPath, StringComparison.Ordinal);
+        Assert.Equal(VendorFileOrigin.Cache, onlyLockedModel.Origin);
         Assert.Empty(handler.Requests);
     }
 

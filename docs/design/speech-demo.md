@@ -157,7 +157,9 @@ N/A - SpeechDemo provides no safety-critical functionality requiring risk contro
    is built per reported model
 3. **Download**: The selected row enters the downloading state, the library's download progress
    is reflected on that row, and the library's reported outcome decides the row's final state
-4. **Output**: Rows show installed, downloading, not-downloaded, or failed with an explanation;
+4. **Output**: Rows show installed (with an `Update` action when the library reports an update available for the
+   installed model), downloading, not-downloaded, or failed with an explanation;
+   a failed or canceled update keeps the model shown as installed;
    an entirely empty catalog shows the explanatory message instead of a blank list
 
 **Model settings path:**

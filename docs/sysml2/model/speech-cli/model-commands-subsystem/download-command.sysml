@@ -8,8 +8,8 @@ package SpeechCli_DownloadCommand {
 
     part def DownloadCommand {
         doc /* Implements download: downloads one or more models sequentially, reports live progress, isolates
-             * per-model failures, honors --force, and stops the whole batch (rather than continuing) on a genuine
-             * Ctrl+C cancellation. */
+             * per-model failures, upgrades an installed model that has an update available without --force, honors
+             * --force, and stops the whole batch (rather than continuing) on a genuine Ctrl+C cancellation. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Cli/Commands/ModelCommandsSubsystem/DownloadCommand.cs");

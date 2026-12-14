@@ -105,16 +105,21 @@ voices only, and the progress overload includes emotions.
 
 ##### Emotion Upgrade
 
-**Purpose**: Upgrading a voices-only install adds emotions; a failed or canceled upgrade, and an
-abandoned backup, keep or restore the previous install.
+**Purpose**: Upgrading a voices-only install adds emotions as a new side-by-side bundle; a failed or canceled upgrade
+keeps the previous install active, an open voice file never blocks the upgrade, and a backup abandoned by an
+interrupted 0.3.x upgrade is still restored.
 
 **Tests**: `ReferenceVoiceLibrary_InstallPack_UpgradeFromVoicesOnly_AddsEmotions`,
 `ReferenceVoiceLibrary_InstallPack_VoicesOnlyOverEmotionInstall_NeverDowngrades`,
 `ReferenceVoiceLibrary_InstallPack_FailedUpgrade_KeepsPreviousInstall`,
 `ReferenceVoiceLibrary_InstallPack_CanceledUpgrade_KeepsPreviousInstall`,
 `ReferenceVoiceLibrary_InstallPack_AbandonedBackup_IsRestored`,
-`ReferenceVoiceLibrary_InstallPack_UpgradeWithLockedCurrent_ThrowsAndKeepsInstall` (Windows only; an open
-handle blocks the rename)
+`ReferenceVoiceLibrary_InstallPack_UpgradeWithOpenVoiceFile_SucceedsBesideOldBundle` (a file of the voices-only
+install is held open with `FileShare.Read`; the upgrade still succeeds, the old folder and file remain, and the active
+folder is a different one),
+`ReferenceVoiceLibrary_InstallPack_PointerPersistentlyLocked_ReturnsIoFailure` (the installed pack's active-bundle
+pointer is held open with `FileShare.None` for the whole retry; the install returns `IoFailure` with the store's
+`SpeechModelStoreException`, requests nothing and leaves the pack installed)
 
 ##### Install Serialization
 

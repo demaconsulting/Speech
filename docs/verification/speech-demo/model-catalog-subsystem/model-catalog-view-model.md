@@ -29,7 +29,9 @@ The unit passes when all of the following hold:
   rows and reporting an error when the re-read faults.
 - It refuses a refresh while a model download or pack install is in flight.
 - Every download outcome is reported as a row state with an honest explanation rather than as an
-  application error, and an installed model is never re-downloaded.
+  application error, and an installed, up-to-date model is never re-downloaded.
+- An installed model with an update available can be updated by downloading it again; a failed, faulted or canceled
+  update leaves the row installed with the update still offered.
 - An empty catalog is explained rather than shown blank.
 - The mirror-settings fields apply a valid mirror (or revert to each model's public URI on a
   blank URL), treat blank credential fields as absent, never echo credentials, re-read the
@@ -163,9 +165,44 @@ guarantees a canceled download installs nothing.
 
 ##### ModelCatalogViewModel_DownloadAsync_AlreadyInstalledModel_DoesNotDownload
 
-**Scenario**: A download is requested for an already-installed model.
+**Scenario**: A download is requested for an already-installed model that has no update available.
 
 **Expected**: No download is started, so working installed content is never disturbed.
+
+##### ModelCatalogViewModel_DownloadAsync_UpdateAvailableModel_DownloadsAndClearsFlag
+
+**Scenario**: A download (update) is requested for an installed model with an update available and the library
+reports `Installed`.
+
+**Expected**: The seam is asked to download once, and the row ends `Downloaded` with no update available, no
+failure message and no further download offered.
+
+##### ModelCatalogViewModel_DownloadAsync_UpdateFails_RestoresInstalledWithUpdateAvailableAndMessage
+
+**Scenario**: The update of an installed model ends with a non-installed outcome (`NetworkBlocked`).
+
+**Expected**: The row is back to `Downloaded` with the update still available (and offered), and its message says
+the installed version is unchanged and still usable; it is not marked failed.
+
+##### ModelCatalogViewModel_DownloadAsync_UpdateSeamThrows_RestoresInstalledWithUpdateAvailable
+
+**Scenario**: The seam throws while an installed model is being updated.
+
+**Expected**: The row is back to `Downloaded` with the update still available and the exception message shown.
+
+##### ModelCatalogViewModel_DownloadAsync_UpdateCanceled_RestoresInstalledWithUpdateAvailable
+
+**Scenario**: The update of an installed model is canceled.
+
+**Expected**: The row is back to `Downloaded` with the update still available and a cancellation note, never
+`NotDownloaded`.
+
+##### ModelCatalogViewModel_RefreshAsync_UpdateAvailableDescriptor_FlagsRow
+
+**Scenario**: The catalog first reports an up-to-date install and, on refresh, the same model with an update
+available.
+
+**Expected**: The rebuilt row carries the update-available flag.
 
 ##### ModelCatalogViewModel_DownloadAsync_AlreadyDownloadingModel_DoesNotDownload
 

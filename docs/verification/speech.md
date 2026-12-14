@@ -124,13 +124,13 @@ session's stop completes. The recognizer is a deterministic test double, so this
 pipeline (no lost onset, no lost tail), not recognition accuracy for short words, which is a known
 model limitation documented in the user guide.
 
-### Integration: Model Download Verifies and Atomically Installs the Model
+### Integration: Model Download Verifies and Installs the Model Side by Side
 
 **Test**: `Speech_SystemIntegration_ModelDownload_VerifiesAndAtomicallyInstallsModel`
 
 Verifies `SpeechModelDownloader` end to end over a scratch store root and a fake download client
 serving a known payload: a declared file is fetched, its SHA-256 checksum is verified, and it is
-atomically installed and reported installed rather than left partial or corrupted.
+installed as a complete bundle, activated and reported installed rather than left partial or corrupted.
 
 ### Integration: Model Catalog Enumerates and Tracks Download State
 
@@ -138,7 +138,18 @@ atomically installed and reported installed rather than left partial or corrupte
 
 Verifies `SpeechModelCatalog` end to end over a scratch store root, one known fake model, and a
 fake download client: `Enumerate()` reports the model's install state, and the state transitions
-to `SpeechModelState.Downloaded` once `DownloadAsync` verifies and atomically installs the model.
+to `SpeechModelState.Downloaded` once `DownloadAsync` verifies and installs the model.
+
+### Integration: Outdated Model Stays Loadable and Upgrades Side by Side
+
+**Test**: `Speech_SystemIntegration_OutdatedModel_StaysLoadableAndUpgradesSideBySideOnDownload`
+
+Verifies `Speech-Models-OutdatedModelUpgrade` over a scratch store root, a model installed from an older payload
+and a catalog whose model pins a newer one. Enumeration reports the model `Downloaded` with an update available (so it
+stays loadable); a download that cannot obtain the pinned bytes fails and leaves the old files active; a download that
+succeeds makes the new payload active in a new bundle beside the old one (the old files stay on disk as the previous
+bundle) and the update is no longer reported. Crash recovery, 0.3.x migration, retention and cross-process locking are
+verified at unit and subsystem level.
 
 ### Integration: Bundled Model Installs Its Verified Vendor Files
 

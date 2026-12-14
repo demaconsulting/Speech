@@ -20,7 +20,14 @@ The application opens with four panels, one of which embeds a fifth:
   no device of that kind is connected, rather than showing a blank list.
 - **Model Catalog**: lists the models `SpeechModelCatalog` knows about, each with its
   installation state (not downloaded, downloading, installed, or failed or corrupt), and offers a
-  download action that reports progress and reports failure with an explanation. A
+  download action that reports progress and reports failure with an explanation. An installed model whose
+  published files have changed since it was installed is shown as "Installed (update available)" and its button
+  reads **Update**; the update installs the new bundle beside the old one, so the old install stays usable while the
+  update downloads (and is kept as the previous bundle afterwards, see *Model updates, retention and the on-disk
+  layout* in the usage guide), and a failed or canceled update returns
+  the row to installed with a note that the installed version is unchanged. A model whose install state cannot be
+  read (another program keeps its pointer file locked) is shown as "Unavailable" with the reason and no download
+  button, without affecting the other rows; **Refresh catalog** picks it up again once the lock is gone. A
   **Reference voices** section lists the optional reference voice pack for the Chatterbox Turbo
   voice-cloning model (`voice-zero-1.0`, about 570 MiB download, about 572 MiB installed with emotion variants or about
   44 MiB without - an **Include emotion variants** checkbox chooses, **Add emotions** upgrades a

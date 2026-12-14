@@ -49,6 +49,7 @@ includes:
   - docs/reqstream/speech/audio-subsystem/flac-decoder.yaml
   - docs/reqstream/speech/model-management-subsystem.yaml
   - docs/reqstream/speech/model-management-subsystem/speech-model-store.yaml
+  - docs/reqstream/speech/model-management-subsystem/model-store-lock.yaml
   - docs/reqstream/speech/model-management-subsystem/speech-model-store-options.yaml
   - docs/reqstream/speech/model-management-subsystem/reference-voice-pack.yaml
   - docs/reqstream/speech/model-management-subsystem/reference-voice-pack-installer.yaml

@@ -328,4 +328,148 @@ public sealed class ModelInfoCommandTests
         // Act & Assert
         Assert.Throws<ArgumentNullException>(() => ModelInfoCommand.Run(context, null!));
     }
+
+    /// <summary>
+    ///     Test that a model with an update available shows the annotated state and both the
+    ///     installed and current bundle names.
+    /// </summary>
+    [Fact]
+    public void ModelInfoCommand_Run_UpdateAvailable_PrintsInstalledAndCurrentBundle()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog().WithModel(
+            new FakeSpeechModel("model-1"),
+            SpeechModelState.Downloaded,
+            isUpdateAvailable: true,
+            installedBundles: ["bundle-b1"],
+            currentBundles: ["bundle-b2"]);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["model-info", "model-1"]);
+
+            // Act
+            ModelInfoCommand.Run(context, catalog);
+
+            // Assert
+            var output = writer.ToString();
+            Assert.Contains("State: Downloaded (update available)", output);
+            Assert.Contains("Installed Bundle: bundle-b1", output);
+            Assert.Contains("Current Bundle: bundle-b2", output);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that an up-to-date installed model prints its installed bundle but no current-bundle line.
+    /// </summary>
+    [Fact]
+    public void ModelInfoCommand_Run_InstalledUpToDate_PrintsInstalledBundleOnly()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog().WithModel(
+            new FakeSpeechModel("model-1"),
+            SpeechModelState.Downloaded,
+            isUpdateAvailable: false,
+            installedBundles: ["bundle-b2"],
+            currentBundles: ["bundle-b2"]);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["model-info", "model-1"]);
+
+            // Act
+            ModelInfoCommand.Run(context, catalog);
+
+            // Assert
+            var output = writer.ToString();
+            Assert.Contains("State: Downloaded", output);
+            Assert.DoesNotContain("update available", output);
+            Assert.Contains("Installed Bundle: bundle-b2", output);
+            Assert.DoesNotContain("Current Bundle:", output);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that a model that is not installed prints neither bundle line.
+    /// </summary>
+    [Fact]
+    public void ModelInfoCommand_Run_NotInstalled_PrintsNoBundleLines()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog().WithModel(
+            new FakeSpeechModel("model-1"),
+            SpeechModelState.NotDownloaded,
+            isUpdateAvailable: false,
+            installedBundles: [],
+            currentBundles: ["bundle-b2"]);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["model-info", "model-1"]);
+
+            // Act
+            ModelInfoCommand.Run(context, catalog);
+
+            // Assert
+            var output = writer.ToString();
+            Assert.Contains("State: NotDownloaded", output);
+            Assert.DoesNotContain("Installed Bundle:", output);
+            Assert.DoesNotContain("Current Bundle:", output);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that a legacy install that records no bundle names (and has no update available)
+    ///     prints its state without any bundle line.
+    /// </summary>
+    [Fact]
+    public void ModelInfoCommand_Run_LegacyInstallWithoutBundleNames_PrintsNoBundleLines()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog().WithModel(
+            new FakeSpeechModel("model-1"),
+            SpeechModelState.Downloaded,
+            isUpdateAvailable: false,
+            installedBundles: [],
+            currentBundles: []);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["model-info", "model-1"]);
+
+            // Act
+            ModelInfoCommand.Run(context, catalog);
+
+            // Assert
+            var output = writer.ToString();
+            Assert.Contains("State: Downloaded", output);
+            Assert.DoesNotContain("update available", output);
+            Assert.DoesNotContain("Installed Bundle:", output);
+            Assert.DoesNotContain("Current Bundle:", output);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
 }

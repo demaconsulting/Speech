@@ -11,7 +11,8 @@ package SpeechCli_ListModelsCommand {
 
     part def ListModelsCommand {
         doc /* Implements list-models: filters the catalog by --role/--state and prints an aligned table or, with
-             * --format json, a JSON array. */
+             * --format json, a JSON array; marks an installed model that has an update available and a model whose
+             * install state could not be read as unavailable with its reason. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Cli/Commands/ModelCommandsSubsystem/ListModelsCommand.cs");

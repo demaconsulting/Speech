@@ -43,7 +43,8 @@ var descriptor = catalog.Enumerate().First(d => d.Role == SpeechModelRole.Recogn
 var model = (IRecognitionModel)descriptor.Model;
 
 // 3. Ensure the chosen model is downloaded before first use. Safe to call unconditionally on
-//    every launch - it's a cheap no-op once installed (see above for details).
+//    every launch - it's a cheap no-op once installed and current (see above for details); an
+//    installed model whose published files changed is upgraded side by side by the same call.
 await catalog.DownloadAsync(model.Id);
 
 // 4. Create a capture device matching the model's own required audio format.

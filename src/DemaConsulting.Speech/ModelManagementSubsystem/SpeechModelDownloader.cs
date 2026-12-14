@@ -15,13 +15,20 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     Per this library's "download integrity and progress" decision, downloads of different
 ///     models run fully concurrently with no pool limit, since each model is staged and installed
 ///     under its own isolated subtree in <see cref="SpeechModelStore"/>. A per-model-id lock
-///     serializes only two concurrent <c>DownloadAsync</c> calls for the *same* model id - the
-///     minimal guard needed to avoid racing the store's directory-move-based install
-///     swap for that model - so a second concurrent call for the same model id queues behind the
+///     serializes only two concurrent <c>DownloadAsync</c> calls for the *same* model id in this instance, and the
+///     store's cross-process writer lock (taken with a bounded wait; a timeout is reported as
+///     <see cref="SpeechModelDownloadOutcome.IoFailure"/>) serializes writers of the same model across instances and
+///     processes, so a second concurrent call for the same model id queues behind the
 ///     first while calls for different model ids proceed in parallel. A corrupted, partial, or
 ///     checksum-mismatched download is never handed to the store's install step, so a prior
 ///     successful install of the same model (if any) is left completely untouched and still
-///     reports installed - a failed repair attempt never regresses an already-working model.
+///     reports installed - a failed repair or upgrade attempt never regresses an already-working model.
+///     A model that is already installed from the descriptor's current pins makes a call a cheap, lock-free no-op;
+///     one installed from older pins (a bundle revision bump under the same model id, see
+///     <see cref="SpeechModelStore.IsOutdated"/>) is upgraded <em>side by side</em>: the new bundle is downloaded and
+///     verified into fresh staging, published as its own bundle folder and only then made active by an atomic pointer
+///     flip, so the old files stay active and usable until the flip and after any failure (including being offline),
+///     and a bundle committed by an interrupted attempt is adopted without downloading again.
 ///     When the download client is the concrete <see cref="HttpModelDownloadClient"/> (the default), each file is
 ///     fetched into a resumable partial file kept in the store's <c>.partial/</c> directory, so a later call after a
 ///     network failure or cancellation continues from the bytes already received; the partial files are removed once
@@ -225,7 +232,7 @@ public sealed class SpeechModelDownloader : IDisposable
         await modelLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await DownloadWhileLockedAsync(modelId, descriptor, installHook: null, progress, cancellationToken)
+            return await DownloadWhileLockedAsync(modelId, descriptor, installHook: null, progress, variant: null, forceNewBundle: false, cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
@@ -242,7 +249,7 @@ public sealed class SpeechModelDownloader : IDisposable
     ///     The model to install, supplying both its <see cref="ISpeechModel.DownloadDescriptor"/>
     ///     (via <see cref="ISpeechModel.Id"/>/<see cref="ISpeechModel.DownloadDescriptor"/>) and
     ///     its own <see cref="ISpeechModel.InstallAsync"/> hook, invoked on the verified staged
-    ///     files before the staged files are moved into <c>current/</c>.
+    ///     files before the staged files are published as a bundle.
     /// </param>
     /// <param name="progress">
     ///     An optional progress sink invoked as each file transfers, with
@@ -297,7 +304,7 @@ public sealed class SpeechModelDownloader : IDisposable
         await modelLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await DownloadWhileLockedAsync(model.Id, model.DownloadDescriptor, model.InstallAsync, progress, cancellationToken)
+            return await DownloadWhileLockedAsync(model.Id, model.DownloadDescriptor, model.InstallAsync, progress, variant: null, forceNewBundle: false, cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
@@ -320,13 +327,24 @@ public sealed class SpeechModelDownloader : IDisposable
     /// </param>
     /// <param name="progress">An optional progress sink invoked as each file transfers.</param>
     /// <param name="cancellationToken">A token that, when canceled, aborts the in-progress download.</param>
+    /// <param name="variant">
+    ///     An optional variant of the same download (for example the reference-voice pack's emotion clips) that installs
+    ///     into its own side-by-side bundle folder, or <see langword="null"/>.
+    /// </param>
+    /// <param name="forceNewBundle">
+    ///     <see langword="true"/> to install even though the installed pins already match the descriptor, which is how a
+    ///     variant of an installed download (the same files, extracted differently) is added as a new bundle; the
+    ///     previously active bundle stays usable until the pointer flips.
+    /// </param>
     /// <returns>A <see cref="SpeechModelDownloadResult"/> describing the outcome.</returns>
     internal async Task<SpeechModelDownloadResult> DownloadAsync(
         string modelId,
         SpeechModelDownloadDescriptor descriptor,
         Func<string, CancellationToken, Task>? installHook,
         IProgress<SpeechModelDownloadProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? variant = null,
+        bool forceNewBundle = false)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -336,12 +354,50 @@ public sealed class SpeechModelDownloader : IDisposable
         await modelLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await DownloadWhileLockedAsync(modelId, descriptor, installHook, progress, cancellationToken)
+            return await DownloadWhileLockedAsync(modelId, descriptor, installHook, progress, variant, forceNewBundle, cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
         {
             ReleaseQuietly(modelLock);
+        }
+    }
+
+    /// <summary>
+    ///     Runs <see cref="DownloadWhileLockedCoreAsync"/> and reports a store failure as a result rather than an exception.
+    /// </summary>
+    /// <param name="modelId">The model identifier to install under in the store.</param>
+    /// <param name="descriptor">The ordered files to download and their expected checksums.</param>
+    /// <param name="installHook">The install hook, or <see langword="null"/> when no install hook runs at all.</param>
+    /// <param name="progress">An optional progress sink invoked as each file transfers.</param>
+    /// <param name="variant">An optional bundle variant, or <see langword="null"/>.</param>
+    /// <param name="forceNewBundle">Whether to install even when the installed pins already match the descriptor.</param>
+    /// <param name="cancellationToken">A token that, when canceled, aborts the in-progress download.</param>
+    /// <returns>
+    ///     The classified result; a <see cref="SpeechModelStoreException"/> (for example an active-bundle pointer that
+    ///     stays locked by another program) becomes <see cref="SpeechModelDownloadOutcome.IoFailure"/>.
+    /// </returns>
+    private async Task<SpeechModelDownloadResult> DownloadWhileLockedAsync(
+        string modelId,
+        SpeechModelDownloadDescriptor descriptor,
+        Func<string, CancellationToken, Task>? installHook,
+        IProgress<SpeechModelDownloadProgress>? progress,
+        string? variant,
+        bool forceNewBundle,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await DownloadWhileLockedCoreAsync(modelId, descriptor, installHook, progress, variant, forceNewBundle, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (SpeechModelStoreException ex)
+        {
+            _diagnostics.Report(
+                SpeechDiagnosticLevel.Error,
+                "ModelManagementSubsystem",
+                $"Failed to download model '{modelId}': {ex.Message}");
+            return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.IoFailure, ex);
         }
     }
 
@@ -357,36 +413,160 @@ public sealed class SpeechModelDownloader : IDisposable
     ///     <see langword="null"/> when no install hook runs at all.
     /// </param>
     /// <param name="progress">An optional progress sink invoked as each file transfers.</param>
+    /// <param name="variant">An optional bundle variant (see <see cref="SpeechModelStore.GetBundleFolderName"/>), or <see langword="null"/>.</param>
+    /// <param name="forceNewBundle">Whether to install even when the installed pins already match the descriptor.</param>
     /// <param name="cancellationToken">A token that, when canceled, aborts the in-progress download.</param>
-    private async Task<SpeechModelDownloadResult> DownloadWhileLockedAsync(
+    private async Task<SpeechModelDownloadResult> DownloadWhileLockedCoreAsync(
         string modelId,
         SpeechModelDownloadDescriptor descriptor,
         Func<string, CancellationToken, Task>? installHook,
         IProgress<SpeechModelDownloadProgress>? progress,
+        string? variant,
+        bool forceNewBundle,
         CancellationToken cancellationToken)
     {
-        // Already-installed fast path: checked as the very first statement while holding this
-        // model id's lock, so it stays race-safe with a concurrent first-time install of the
-        // same id (a second caller either observes the already-completed install here, or
-        // queues behind the first caller's in-flight install and observes it here once that
-        // caller releases the lock). Skips the network/staging directory entirely, keeping
-        // DownloadAsync a genuinely cheap no-op to call unconditionally on every launch. Still
-        // opportunistically retries leftover cleanup (a cheap directory enumeration/delete, no
-        // network or hashing) so a model that stays "already installed" across every future
-        // launch does not leak leftover staging/replaced directories indefinitely.
-        if (_store.IsInstalled(modelId))
+        // Already-installed fast path, taken without the cross-process writer lock so a launch that has nothing to do
+        // never waits for (or disturbs) another process. It applies only to an install that matches the descriptor's
+        // pins: an install made from older pins (a bundle revision bump under the same model id) falls through to the
+        // install sequence below, which leaves the active bundle untouched until the new one is verified and
+        // committed, so the old install stays usable until the pointer flips and after any failure. A pinned install is
+        // never reported outdated, so it stays here. Still opportunistically retries leftover cleanup (non-blocking:
+        // skipped when another process holds the lock) so a model that stays "already installed" across every future
+        // launch does not leak leftover staging directories or superseded bundles indefinitely.
+        if (await TryFastPathAsync(modelId, descriptor, forceNewBundle, cancellationToken).ConfigureAwait(false))
         {
-            await _store.CleanUpLeftoversAsync(modelId, cancellationToken).ConfigureAwait(false);
-            _diagnostics.Report(
-                SpeechDiagnosticLevel.Info,
-                "ModelManagementSubsystem",
-                $"Model '{modelId}' is already installed; DownloadAsync is a no-op.");
             return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.Installed);
         }
 
-        // Opportunistically retry cleanup of any leftovers from a prior interrupted attempt
-        // before starting a new one, per the store's non-blocking cleanup policy.
+        // Every write below happens under the model's cross-process writer lock, with a bounded wait: a second process
+        // installing the same model, or an uninstall, must finish first. A busy or unusable lock is an honest local
+        // failure, never a hang and never a reason to disturb the installed model.
+        ModelStoreLock lease;
+        try
+        {
+            lease = await _store.AcquireLockAsync(modelId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (SpeechModelStoreException ex)
+        {
+            _diagnostics.Report(
+                SpeechDiagnosticLevel.Error,
+                "ModelManagementSubsystem",
+                $"Failed to download model '{modelId}': {ex.Message}");
+            return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.IoFailure, ex);
+        }
+
+        using (lease)
+        {
+            // Another process may have finished the same install while this call waited for the lock
+            if (await TryFastPathAsync(modelId, descriptor, forceNewBundle, cancellationToken).ConfigureAwait(false))
+            {
+                return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.Installed);
+            }
+
+            return await InstallLockedAsync(modelId, descriptor, installHook, progress, variant, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    ///     Takes the already-installed shortcut when the installed model matches the descriptor.
+    /// </summary>
+    /// <param name="modelId">The model identifier.</param>
+    /// <param name="descriptor">The model's current download descriptor.</param>
+    /// <param name="forceNewBundle">When <see langword="true"/> the shortcut is never taken.</param>
+    /// <param name="cancellationToken">A token observed before the cleanup starts.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the model is installed from the descriptor's current pins (or pinned) and nothing
+    ///     needs to be downloaded; <see langword="false"/> otherwise.
+    /// </returns>
+    private async Task<bool> TryFastPathAsync(
+        string modelId,
+        SpeechModelDownloadDescriptor descriptor,
+        bool forceNewBundle,
+        CancellationToken cancellationToken)
+    {
+        if (forceNewBundle || !_store.IsInstalled(modelId) || _store.IsOutdated(modelId, descriptor))
+        {
+            return false;
+        }
+
         await _store.CleanUpLeftoversAsync(modelId, cancellationToken).ConfigureAwait(false);
+        _diagnostics.Report(
+            SpeechDiagnosticLevel.Info,
+            "ModelManagementSubsystem",
+            $"Model '{modelId}' is already installed; DownloadAsync is a no-op.");
+        return true;
+    }
+
+    /// <summary>
+    ///     Fetches, verifies and installs one model's bundle while the caller holds the model's cross-process writer lock:
+    ///     adopts an already committed bundle if there is one, otherwise stages, verifies, commits and activates a new one.
+    /// </summary>
+    /// <param name="modelId">The model identifier to install under in the store.</param>
+    /// <param name="descriptor">The ordered files to download and their expected checksums.</param>
+    /// <param name="installHook">The install hook run on the verified staged files, or <see langword="null"/>.</param>
+    /// <param name="progress">An optional progress sink invoked as each file transfers.</param>
+    /// <param name="variant">An optional bundle variant, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">A token that, when canceled, aborts the in-progress download.</param>
+    /// <returns>The classified result.</returns>
+    /// <remarks>
+    ///     Order of effects, so a crash at any point leaves the pointer naming a complete bundle (or none): abandoned
+    ///     staging is swept, then a bundle that an earlier attempt committed but never activated is adopted without
+    ///     downloading, else the files are downloaded into fresh staging, verified, passed through the install hook,
+    ///     published as a complete bundle folder and only then activated by the atomic pointer flip. Nothing before the
+    ///     flip changes what readers see, so a failure (including being offline) keeps the previous bundle active.
+    /// </remarks>
+    private async Task<SpeechModelDownloadResult> InstallLockedAsync(
+        string modelId,
+        SpeechModelDownloadDescriptor descriptor,
+        Func<string, CancellationToken, Task>? installHook,
+        IProgress<SpeechModelDownloadProgress>? progress,
+        string? variant,
+        CancellationToken cancellationToken)
+    {
+        if (_store.IsInstalled(modelId))
+        {
+            _diagnostics.Report(
+                SpeechDiagnosticLevel.Info,
+                "ModelManagementSubsystem",
+                $"Model '{modelId}' is out of date or being extended; installing the new bundle beside the current one.");
+        }
+
+        // The lock holder is the only writer, so every staging directory left behind is abandoned
+        _store.SweepStaging(modelId);
+
+        // Adopt a bundle an earlier, interrupted attempt already committed (a crash after the move and before the
+        // pointer flip), a retained previous bundle, or one whose pointer was lost: no download is needed
+        var folderName = SpeechModelStore.GetBundleFolderName(descriptor.Files, variant);
+        var slot = _store.InspectBundle(modelId, folderName, descriptor.Files);
+        if (slot == SpeechModelStore.BundleSlotState.DiffersFromPins)
+        {
+            // A published bundle name is append-only: the same name must never mean different bytes
+            var conflict = new InvalidOperationException(
+                $"Bundle folder '{folderName}' of model '{modelId}' is already installed from different files than the " +
+                "model now pins. Published bundle names must not be reused for different content.");
+            _diagnostics.Report(SpeechDiagnosticLevel.Error, "ModelManagementSubsystem", conflict.Message);
+            return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.Failed, conflict);
+        }
+
+        if (slot == SpeechModelStore.BundleSlotState.MatchesPins)
+        {
+            try
+            {
+                _store.ActivateBundle(modelId, folderName);
+                _store.PruneBundles(modelId);
+                _store.DeletePartialDirectory(modelId);
+                return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.Installed);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SpeechModelStoreException)
+            {
+                _diagnostics.Report(
+                    SpeechDiagnosticLevel.Error,
+                    "ModelManagementSubsystem",
+                    $"Failed to download model '{modelId}': {ex.Message}");
+                return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.IoFailure, ex);
+            }
+        }
 
         string operationId;
         string stagingDirectory;
@@ -452,7 +632,7 @@ public sealed class SpeechModelDownloader : IDisposable
             }
 
             // Every file verified - let the model unpack/process its own staged files (if it
-            // declares an install hook) before the current/ replace. The default
+            // declares an install hook) before the bundle is published. The default
             // ISpeechModel.InstallAsync implementation is a no-op, so this is always safe to
             // call even for a model that needs no post-download processing at all.
             if (installHook is not null)
@@ -466,9 +646,10 @@ public sealed class SpeechModelDownloader : IDisposable
                 totalSizeBytes = ComputeDirectorySizeBytes(stagingDirectory);
             }
 
-            // Hand off the fully verified (and, if applicable, installed) staging directory to
-            // the store for the current/ replace.
-            _store.CompleteInstall(modelId, operationId, stagingDirectory, totalSizeBytes);
+            // Hand off the fully verified (and, if applicable, installed) staging directory to the store: it publishes
+            // the bundle as a complete folder, flips the pointer to it and prunes superseded bundles. Until the flip the
+            // previously active bundle is untouched, so a failure up to here keeps it active and usable.
+            _store.CompleteInstall(modelId, operationId, stagingDirectory, totalSizeBytes, descriptor.Files, variant);
 
             // Every file is installed, so any interrupted-download bytes kept for resuming are now redundant
             _store.DeletePartialDirectory(modelId);
@@ -539,7 +720,9 @@ public sealed class SpeechModelDownloader : IDisposable
     ///     <see cref="HttpRequestException"/> with a non-<see langword="null"/>
     ///     <see cref="HttpRequestException.StatusCode"/> (a real HTTP response was received, for
     ///     example <c>404</c>/<c>403</c>/a <c>5xx</c> server error); <see cref="SpeechModelDownloadOutcome.IoFailure"/>
-    ///     for an <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> not
+    ///     for an <see cref="IOException"/>, <see cref="UnauthorizedAccessException"/> or
+    ///     <see cref="SpeechModelStoreException"/> (the store's own local failures: the model's writer lock stayed busy,
+    ///     or the pointer could not be replaced) not
     ///     otherwise matched above (disk full, permission denied, path too long); otherwise,
     ///     <see cref="SpeechModelDownloadOutcome.Failed"/> as the final, generic fallback for any
     ///     unmatched exception type - this classification never throws, and an unmatched
@@ -552,7 +735,7 @@ public sealed class SpeechModelDownloader : IDisposable
         HttpRequestException { InnerException: AuthenticationException or SocketException } =>
             SpeechModelDownloadOutcome.NetworkBlocked,
         HttpFetchTimeoutException => SpeechModelDownloadOutcome.NetworkBlocked,
-        IOException or UnauthorizedAccessException => SpeechModelDownloadOutcome.IoFailure,
+        IOException or UnauthorizedAccessException or SpeechModelStoreException => SpeechModelDownloadOutcome.IoFailure,
         _ => SpeechModelDownloadOutcome.Failed,
     };
 

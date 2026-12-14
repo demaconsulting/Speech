@@ -464,6 +464,10 @@ public sealed partial class ModelCatalogViewModel : ObservableObject
         // appears before the first byte arrives.
         model.FailureMessage = null;
         model.ProgressFraction = null;
+
+        // An update keeps its flag while it runs so a failed or canceled update can restore the
+        // still-installed, still-usable row instead of presenting the model as lost.
+        var isUpdate = model.State == SpeechModelState.Downloaded && model.IsUpdateAvailable;
         model.State = SpeechModelState.Downloading;
 
         var progress = new Progress<SpeechModelDownloadProgress>(
@@ -479,8 +483,14 @@ public sealed partial class ModelCatalogViewModel : ObservableObject
             // mismatch or transport failure is a normal result, not an exception.
             if (result.Outcome == SpeechModelDownloadOutcome.Installed)
             {
+                model.IsUpdateAvailable = false;
                 model.State = SpeechModelState.Downloaded;
                 model.ProgressFraction = 1.0;
+            }
+            else if (isUpdate)
+            {
+                // The old install is untouched by a failed update and remains usable.
+                RestoreInstalledAfterFailedUpdate(model, $"Update failed; the installed version is unchanged and still usable. {DescribeFailure(result)}");
             }
             else
             {
@@ -491,11 +501,18 @@ public sealed partial class ModelCatalogViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            // The user asked to stop; the library guarantees nothing was installed, so report the
-            // model as simply not downloaded rather than as failed.
-            model.State = SpeechModelState.NotDownloaded;
-            model.ProgressFraction = null;
-            model.FailureMessage = "Download canceled.";
+            if (isUpdate)
+            {
+                RestoreInstalledAfterFailedUpdate(model, "Update canceled; the installed version is unchanged and still usable.");
+            }
+            else
+            {
+                // The user asked to stop; the library guarantees nothing was installed, so report the
+                // model as simply not downloaded rather than as failed.
+                model.State = SpeechModelState.NotDownloaded;
+                model.ProgressFraction = null;
+                model.FailureMessage = "Download canceled.";
+            }
         }
 #pragma warning disable CA1031 // Presentation layer must not crash the application on any seam fault.
         // Intentionally broad: this command is a UI fault-isolation boundary, so an unexpected
@@ -503,10 +520,30 @@ public sealed partial class ModelCatalogViewModel : ObservableObject
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            model.State = SpeechModelState.FailedOrCorrupt;
-            model.ProgressFraction = null;
-            model.FailureMessage = exception.Message;
+            if (isUpdate)
+            {
+                RestoreInstalledAfterFailedUpdate(model, $"Update failed; the installed version is unchanged and still usable. {exception.Message}");
+            }
+            else
+            {
+                model.State = SpeechModelState.FailedOrCorrupt;
+                model.ProgressFraction = null;
+                model.FailureMessage = exception.Message;
+            }
         }
+    }
+
+    /// <summary>
+    ///     Returns a row whose update did not complete to its installed, update-available state.
+    /// </summary>
+    /// <param name="model">The row being updated.</param>
+    /// <param name="message">The explanation to show on the row.</param>
+    private static void RestoreInstalledAfterFailedUpdate(ModelListItemViewModel model, string message)
+    {
+        model.State = SpeechModelState.Downloaded;
+        model.IsUpdateAvailable = true;
+        model.ProgressFraction = null;
+        model.FailureMessage = message;
     }
 
     /// <summary>

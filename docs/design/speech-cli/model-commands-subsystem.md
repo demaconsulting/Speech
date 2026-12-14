@@ -40,6 +40,7 @@ The `ICliModelCatalog` members fall into four groups:
 | Group | Members |
 | --- | --- |
 | Model management | `Enumerate`, `DownloadAsync`, `UninstallAsync`, `CleanUpLeftoversAsync` |
+| Bundle names | `GetInstalledBundleNames`, `GetCurrentBundleNames` |
 | Format and engine | `GetPreferredAudioFormat`, `CreateSynthesizerEngineAsync`, `CreateRecognizerEngineAsync` |
 | Reference voices: browse | `VoicePacks`, `UserVoicesDirectory`, `EnumerateVoices`, `GetVoicePackState` |
 | Reference voices: manage | `VoicePackHasEmotionsAsync`, `InstallVoicePackAsync`, `UninstallVoicePackAsync` |

@@ -70,6 +70,18 @@ sections:
                 tests:
                   - SpeechModelCatalogAdapter_Enumerate_ReturnsCompiledInKnownModels
 
+              - id: SpeechCli-ModelCommands-UpdateAvailableEnumeration
+                title: >-
+                  The model catalog shall report an installed model whose current bundle changed as
+                  downloaded with an update available, and shall report the installed and the
+                  current bundle names of a model.
+                justification: |
+                  The list, info and download commands present the update state and bundle names
+                  exactly as the library catalog reports them.
+                tests:
+                  - SpeechModelCatalogAdapter_LegacyOlderBundleInstall_ReportsUpdateAndBundleNames
+                  - SpeechModelCatalogAdapter_BundleNames_NotInstalledOrUnknown_ReturnEmptyOrThrow
+
               - id: SpeechCli-ModelCommands-DownloadUnknownModelRefused
                 title: >-
                   The model catalog shall refuse to download a model id it does not know, with an

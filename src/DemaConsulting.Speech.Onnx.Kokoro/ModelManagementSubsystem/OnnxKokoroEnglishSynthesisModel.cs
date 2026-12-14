@@ -42,8 +42,10 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.ModelManagementSubsystem;
 ///     <see cref="BundleContents"/>. A configured download mirror serves the zip at
 ///     <c>{mirror}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b2.zip</c>. The earlier bundle
 ///     <c>kokoro-en-v1.0-int8-b1</c> (all files unmodified) stays on the release; an installation made from it keeps
-///     working (the engine feeds a graph without the <c>max_duration</c> input as before) and is replaced by a
-///     forced download (<c>speech-cli download kokoro-onnx-v1_0-en --force</c>).
+///     working (the engine feeds a graph without the <c>max_duration</c> input as before) and is upgraded to the
+///     current bundle by the next download (<c>DownloadAsync</c> or <c>speech-cli download kokoro-onnx-v1_0-en</c>,
+///     no <c>--force</c> needed): the new bundle is installed beside the old one and the store switches to it, so the
+///     old files stay usable until the switch and are kept as the previous bundle afterwards.
 ///     </para>
 ///     <para>
 ///     <b>Derived graph</b>: the shipped <c>onnx/model_quantized.onnx</c> is not the upstream file

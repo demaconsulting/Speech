@@ -85,19 +85,40 @@ internal static class ModelInfoCommand
                 $"Unknown model id '{modelId}'. Use 'list-models' to see available models.");
         }
 
-        WriteModelInfo(context, descriptor);
+        WriteModelInfo(context, catalog, descriptor);
     }
 
     /// <summary>
-    ///     Writes a model descriptor's identity, state, license, audio-tag support, and every
-    ///     declared parameter.
+    ///     Writes a model descriptor's identity, state, installed/current bundle, license,
+    ///     audio-tag support, and every declared parameter.
     /// </summary>
-    private static void WriteModelInfo(Context context, SpeechModelDescriptor descriptor)
+    private static void WriteModelInfo(Context context, ICliModelCatalog catalog, SpeechModelDescriptor descriptor)
     {
         context.WriteLine($"Id: {descriptor.Id}");
         context.WriteLine($"Display Name: {descriptor.DisplayName}");
         context.WriteLine($"Role: {descriptor.Role}");
-        context.WriteLine($"State: {descriptor.State}");
+        context.WriteLine(descriptor.IsUpdateAvailable
+            ? $"State: {descriptor.State} (update available)"
+            : $"State: {descriptor.State}");
+
+        if (descriptor.State == SpeechModelState.Downloaded)
+        {
+            var installed = catalog.GetInstalledBundleNames(descriptor.Id);
+            if (installed.Count > 0)
+            {
+                context.WriteLine($"Installed Bundle: {string.Join(", ", installed)}");
+            }
+        }
+
+        if (descriptor.IsUpdateAvailable)
+        {
+            var current = catalog.GetCurrentBundleNames(descriptor.Id);
+            if (current.Count > 0)
+            {
+                context.WriteLine($"Current Bundle: {string.Join(", ", current)}");
+            }
+        }
+
         context.WriteLine(descriptor.LicenseUrl is null
             ? $"License: {descriptor.LicenseName}"
             : $"License: {descriptor.LicenseName} ({descriptor.LicenseUrl})");

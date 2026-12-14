@@ -103,6 +103,20 @@ sections:
                 tests:
                   - ReferenceVoiceLibrary_InstallPack_ChecksumMismatch_InstallsNothingAndReportsFailedState
 
+              - id: Speech-Models-ReferenceVoiceLibrary-InstallPointerLockedReportsIoFailure
+                title: >-
+                  The ReferenceVoiceLibrary class shall report an I/O-failure outcome with the
+                  store's clear error, without downloading and without disturbing the installed
+                  pack, when its upgrade check cannot read the pack's active-bundle pointer because
+                  another program keeps it locked, instead of letting the store exception escape
+                  the install.
+                justification: |
+                  An install reports every failure through its result; a locked pointer is a local,
+                  retryable condition, the same one the downloader already reports as an I/O
+                  failure.
+                tests:
+                  - ReferenceVoiceLibrary_InstallPack_PointerPersistentlyLocked_ReturnsIoFailure
+
               - id: Speech-Models-ReferenceVoiceLibrary-NoVoicesArchiveFails
                 title: >-
                   The ReferenceVoiceLibrary class shall install nothing and report a failed pack
@@ -326,16 +340,17 @@ sections:
               - id: Speech-Models-ReferenceVoiceLibrary-EmotionUpgrade
                 title: >-
                   The ReferenceVoiceLibrary class shall upgrade a voices-only install by installing
-                  again with emotions.
+                  the emotion clips as a new install beside it and switching to that once complete.
                 justification: |
-                  A host that installed voices only must be able to add the emotion clips later.
+                  A host that installed voices only must be able to add the emotion clips later,
+                  and the voices already in use must stay in place until the new install is complete.
                 tests:
                   - ReferenceVoiceLibrary_InstallPack_UpgradeFromVoicesOnly_AddsEmotions
 
               - id: Speech-Models-ReferenceVoiceLibrary-UpgradeRestoresOnFailure
                 title: >-
-                  The ReferenceVoiceLibrary class shall keep the previous install when an upgrade
-                  fails or is canceled.
+                  The ReferenceVoiceLibrary class shall keep the previous install active when an
+                  upgrade fails or is canceled.
                 justification: |
                   A failed or canceled upgrade must never lose voices the user already has.
                 tests:
@@ -344,20 +359,21 @@ sections:
 
               - id: Speech-Models-ReferenceVoiceLibrary-UpgradeLockedInstall
                 title: >-
-                  The ReferenceVoiceLibrary class shall throw a SpeechModelStoreException and keep
-                  the previous install when an upgrade cannot move the installed folder aside
-                  because its files are in use.
+                  The ReferenceVoiceLibrary class shall complete an upgrade even when a file of the
+                  installed voices is in use, leaving the in-use files untouched.
                 justification: |
-                  A locked install must fail visibly without losing the installed voices.
+                  A voice loaded by a running synthesizer must not block adding emotion clips, and
+                  must not be disturbed by the upgrade.
                 tests:
-                  - windows@ReferenceVoiceLibrary_InstallPack_UpgradeWithLockedCurrent_ThrowsAndKeepsInstall
+                  - ReferenceVoiceLibrary_InstallPack_UpgradeWithOpenVoiceFile_SucceedsBesideOldBundle
 
               - id: Speech-Models-ReferenceVoiceLibrary-AbandonedBackupRestored
                 title: >-
                   The ReferenceVoiceLibrary class shall restore an upgrade backup that a previous
-                  run abandoned.
+                  run of an earlier library version abandoned.
                 justification: |
-                  A crashed upgrade must not lose the voices that were kept aside.
+                  A crashed upgrade by an earlier library version must not lose the voices that were
+                  kept aside.
                 tests:
                   - ReferenceVoiceLibrary_InstallPack_AbandonedBackup_IsRestored
 

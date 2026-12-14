@@ -176,7 +176,7 @@ internal static class ListModelsCommand
         var idWidth = Math.Max("Id".Length, descriptors.Max(d => d.Id.Length));
         var nameWidth = Math.Max("Display Name".Length, descriptors.Max(d => d.DisplayName.Length));
         var roleWidth = Math.Max("Role".Length, descriptors.Max(d => d.Role.ToString().Length));
-        var stateWidth = Math.Max("State".Length, descriptors.Max(d => d.State.ToString().Length));
+        var stateWidth = Math.Max("State".Length, descriptors.Max(d => FormatState(d).Length));
 
         string FormatRow(string id, string displayName, string role, string state, string license) =>
             $"{id.PadRight(idWidth)}  {displayName.PadRight(nameWidth)}  {role.PadRight(roleWidth)}  {state.PadRight(stateWidth)}  {license}";
@@ -195,9 +195,24 @@ internal static class ListModelsCommand
                 descriptor.Id,
                 descriptor.DisplayName,
                 descriptor.Role.ToString(),
-                descriptor.State.ToString(),
+                FormatState(descriptor),
                 descriptor.LicenseName));
         }
+    }
+
+    /// <summary>
+    ///     Gets the table's state text: the state name, suffixed with <c>(update available)</c>
+    ///     for an installed model whose current bundle has changed, or <c>Unavailable (reason)</c>
+    ///     for a model whose install state could not be read.
+    /// </summary>
+    private static string FormatState(SpeechModelDescriptor descriptor)
+    {
+        if (descriptor.UnavailableReason is { } reason)
+        {
+            return $"Unavailable ({reason})";
+        }
+
+        return descriptor.IsUpdateAvailable ? $"{descriptor.State} (update available)" : descriptor.State.ToString();
     }
 
     /// <summary>
@@ -211,7 +226,9 @@ internal static class ListModelsCommand
                 descriptor.DisplayName,
                 descriptor.Role.ToString(),
                 descriptor.State.ToString(),
-                descriptor.LicenseName))
+                descriptor.LicenseName,
+                descriptor.IsUpdateAvailable,
+                descriptor.UnavailableReason))
             .ToList();
 
         context.WriteLine(JsonSerializer.Serialize(rows, JsonOptions));
@@ -233,6 +250,6 @@ internal static class ListModelsCommand
     /// <summary>The parsed <c>list-models</c> flags.</summary>
     private sealed record ListModelsOptions(SpeechModelRole? Role, bool MissingOnly, bool DownloadedOnly, OutputFormat Format);
 
-    /// <summary>One JSON-serializable model row: Id, DisplayName, Role, State, LicenseName.</summary>
-    private sealed record ModelRow(string Id, string DisplayName, string Role, string State, string LicenseName);
+    /// <summary>One JSON-serializable model row: Id, DisplayName, Role, State, LicenseName, UpdateAvailable, UnavailableReason (null unless the install state could not be read).</summary>
+    private sealed record ModelRow(string Id, string DisplayName, string Role, string State, string LicenseName, bool UpdateAvailable, string? UnavailableReason);
 }

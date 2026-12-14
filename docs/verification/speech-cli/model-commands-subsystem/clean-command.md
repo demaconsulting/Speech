@@ -14,8 +14,9 @@ the nothing-to-clean-up path against the built tool.
 
 #### Acceptance Criteria
 
-The command is verified when cleanup is reported successful whether or not anything was cleaned, a
-cancellation is reported with a non-zero exit code, and invalid arguments are an `ArgumentException`.
+The command is verified when cleanup is reported successful whether or not anything was cleaned, `--previous`
+reaches the catalog (and only then), a cancellation is reported with a non-zero exit code, and invalid arguments are an
+`ArgumentException`.
 
 #### Test Scenarios
 
@@ -50,13 +51,42 @@ a model, and `clean` runs through the production adapter.
 
 **Expected**: An error is reported with exit code `1` and no exception escapes.
 
+##### CleanCommand_Run_WithoutPreviousFlag_KeepsPreviousBundle
+
+**Scenario**: `clean <modelId>` without `--previous`.
+
+**Expected**: The catalog's cleanup is called with `includePrevious = false`.
+
+##### CleanCommand_Run_PreviousFlag_RemovesPreviousBundleAndSaysSo
+
+**Scenario**: `clean <modelId> --previous` and `clean --previous <modelId>`.
+
+**Expected**: The catalog's cleanup is called once with `includePrevious = true`, the output mentions the previous
+bundle and the exit code is zero.
+
+##### CleanCommand_Run_RealStoreWithBundles_PreviousFlagRemovesPreviousNeverActive
+
+**Scenario**: A real store holds an active bundle, a previous bundle and an unused bundle (hand-written layout and
+pointer), and `clean` and then `clean --previous` run through the production adapter.
+
+**Expected**: The plain `clean` removes only the unused bundle; `clean --previous` removes the previous bundle too, and
+the active bundle's files and active location are intact.
+
+##### SpeechCli_CleanCommand_PreviousFlag_NothingToCleanUp_ExitsCleanly
+
+**Scenario**: The built tool is run with `clean some-model --previous` for a model with nothing installed.
+
+**Expected**: The exit code is `0` and the output names the model and the previous bundle.
+
 ##### CleanCommand_Run_MissingModelIdArgument_ThrowsArgumentException
 
 ##### CleanCommand_Run_ExtraArgument_ThrowsArgumentException
 
-**Scenario**: No id, or more than one argument, is given.
+##### CleanCommand_Run_UnsupportedArgumentWithPreviousFlag_ThrowsArgumentException
 
-**Expected**: An `ArgumentException` with no parameter name is thrown.
+**Scenario**: No id, more than one id, or an unsupported option (also next to `--previous`) is given.
+
+**Expected**: An `ArgumentException` with no parameter name is thrown and no cleanup runs.
 
 ##### CleanCommand_Run_NullContext_ThrowsArgumentNullException
 

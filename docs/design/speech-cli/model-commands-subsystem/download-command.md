@@ -1,7 +1,8 @@
 ### DownloadCommand
 
 **Purpose**: Implement `download <modelId> [<modelId>...] [--force]`: download, verify and install one or more
-known models, one after another, with live progress.
+known models, one after another, with live progress, and upgrade an installed model whose current bundle changed
+without `--force`.
 
 **Data Model**: The parser returns the ordered list of model ids and the `--force` flag; flags may appear in
 any order relative to the ids.
@@ -16,14 +17,27 @@ any order relative to the ids.
   parallel, so progress from different models is never interleaved. Before each model it checks the token; if
   already canceled, it reports that the download was canceled before it started and stops. Each model is then
   attempted in a per-model step with this ordering:
-  1. With `--force`, the model's current state is read from `Enumerate()`. Only when it is `Downloaded` is
-     `UninstallAsync` called first, because `SpeechModelCatalog.DownloadAsync` is a no-op for an installed
-     model and the library has no force parameter. Any leftovers of a model that is not `Downloaded` are not
-     touched. An id that matches no model finds no descriptor, so nothing is uninstalled and the failure
-     comes from the next step.
+  1. The model's current descriptor is read from `Enumerate()`. With `--force`, only when it is `Downloaded` is
+     `UninstallAsync` called first, so the model is downloaded again from scratch (an installed model with
+     unchanged pins is otherwise a no-op in `SpeechModelCatalog.DownloadAsync`, and the library has no force
+     parameter). Any leftovers of a model that is not `Downloaded` are not touched. An id that matches no model
+     finds no descriptor, so nothing is uninstalled and the failure comes from the next step. Without `--force`,
+     a model that is `Downloaded` with `IsUpdateAvailable` set is an **upgrade**: nothing is uninstalled (the
+     library installs the new bundle beside the old one, which stays active and usable until the new bundle is
+     verified and published, and is kept afterwards as the previous bundle per the store's retention policy),
+     and the command writes
+     `Updating model '{id}' (installed: {bundle(s)}, current: {bundle(s)})...` in place of the usual
+     `Downloading model '{id}'...` line. The bundle names come from `GetInstalledBundleNames` and
+     `GetCurrentBundleNames` (`unknown` when none are recorded). `--force` removes every bundle of the model,
+     including a retained previous one, before downloading.
   2. `DownloadAsync` runs with a reporter from `DownloadProgressReporter`.
-  3. An `Installed` outcome is reported and the loop continues. Any other outcome (`ChecksumMismatch`,
-     transport failure) is reported as an error for that model only, and the loop continues.
+  3. An `Installed` outcome is reported (`Model '{id}' installed successfully.`, or
+     `Model '{id}' updated successfully. The previous bundle is kept per the retention policy.` for an upgrade)
+     and the loop continues. Any other outcome
+     (`ChecksumMismatch`, transport failure, `NetworkBlocked`) is reported as an error for that model only, and
+     the loop continues; for an upgrade the error reads `Model '{id}' failed to update: ...` and adds that the
+     previously installed version is unchanged and remains usable, because a failed upgrade never touches the
+     old install.
 - An `ArgumentException` (such as an unknown id) or `InvalidOperationException` (such as a store failure) is
   reported as an error for that model only and the loop continues, so a single bad id never abandons the rest
   of a multi-model request. These two exception types are the deliberate per-model isolation boundary; any

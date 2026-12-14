@@ -27,15 +27,16 @@ The library also provides the storage and download machinery of the `ModelManage
 a per-user basis:
 
 - **`SpeechModelStore`**: per-user model storage rooted under `LocalApplicationData` by default
-  (or a host-configured override via `SpeechModelStoreOptions`). Installs are atomic: a
-  replacement is only swapped into `current/` after being fully staged and verified, so a
-  failed repair never disturbs a working installation. Also provides honest `IsInstalled(...)`
-  queries and `Uninstall(...)`.
+  (or a host-configured override via `SpeechModelStoreOptions`). Every installed bundle lives complete in its own folder
+  and a small pointer file names the active one, so an update is installed beside the working model and switched to
+  atomically: a failed or interrupted update never disturbs a working installation. Also provides honest
+  `IsInstalled(...)` queries, `IsOutdated(...)` update detection and `Uninstall(...)`. See *Model updates, retention
+  and the on-disk layout* below.
 - **`SpeechModelDownloader`**: allows unlimited concurrent downloads across different models,
-  while serializing concurrent download attempts for the same model id so `SpeechModelStore`'s
-  atomic install is never raced; fetches each file via an injected `IModelDownloadClient`
-  (`HttpModelDownloadClient` by default), verifies each file's SHA-256 checksum, and only then
-  hands the verified files to `SpeechModelStore` for atomic install. A corrupted, partial, or
+  while serializing concurrent download attempts for the same model id (in this process, and across processes
+  through a per-model lock) so `SpeechModelStore`'s install is never raced; fetches each file via an injected
+  `IModelDownloadClient` (`HttpModelDownloadClient` by default), verifies each file's SHA-256 checksum, and only then
+  hands the verified files to `SpeechModelStore` to install. A corrupted, partial, or
   checksum-mismatched download is never marked installed.
 - **`SpeechModelDownloaderOptions`** / **`DownloadMirror`**: optional configuration letting a host
   redirect every model download through an internal, possibly-authenticated HTTPS mirror instead
@@ -174,7 +175,7 @@ records each file's original source and SHA-256). The vendor files are the unmod
 bundle's `README.txt` marks a file as modified: such a file is derived from its upstream file by a documented, pinned
 transformation (the Kokoro model graph, see below). The library checks the zip against its pinned SHA-256,
 extracts it, checks every extracted file against its own compiled pin, and only then installs the model. The
-license files are kept with the installed model, under `current/licenses/<bundle>/` in the model's folder.
+license files are kept with the installed model, under `licenses/<bundle>/` in the model's bundle folder.
 
 | Model id | Bundle(s) on the `models` release |
 | --- | --- |
@@ -194,24 +195,111 @@ the unmodified graph made at the end of some very short lines (for example "Nine
 the unmodified graph does and runs a very short line again with the limit only when the first result ends in that
 noise, so every other line is bit-identical. `README.txt` and `model.json` in
 the bundle record the upstream file's SHA-256 and the change, and the derivation is reproducible with the
-`tools/ModelBundler` tool. **Upgrading an existing installation:** a model that is already installed is never
-replaced by a plain download, so an installation made from `kokoro-en-v1.0-int8-b1` keeps working (the engine
-detects the old graph and behaves as before) but keeps the burst. To get the fix, run
-`speech-cli download kokoro-onnx-v1_0-en --force` (or uninstall and download the model again).
+`tools/ModelBundler` tool. **Upgrading an existing installation:** an installation made from
+`kokoro-en-v1.0-int8-b1` keeps working (the engine detects the old graph and behaves as before) but keeps the burst.
+The library recognizes that the model now pins bundle b2 (see *Model updates, retention and the on-disk layout*
+below), so a plain download - `SpeechModelCatalog.DownloadAsync`, or `speech-cli download kokoro-onnx-v1_0-en`, with no
+`--force` - installs b2 beside b1 and switches to it. Until it succeeds (or when you are offline) b1 stays in use.
 
-**Interrupted downloads resume.** If a download is interrupted (a dropped connection, a timeout, or the
-process being stopped), the bytes received so far are kept in a `.partial` folder inside the model's folder in
-the store (next to `current/`). The next `DownloadAsync` call (or `speech-cli download`) for the same model
-continues from those bytes when the server supports ranged requests, as the GitHub release does. The library
-reports the resume offset as an `Info` diagnostic to the host's `ISpeechDiagnostics` sink; `speech-cli download`
-shows a resumed download as progress that starts from the share already received rather than from 0%. Resuming
-happens across calls; a single call does not retry on its own. The `.partial` folder is removed after a successful
-install and when the model is uninstalled. Resuming applies to the built-in `HttpModelDownloadClient`; a
-host-supplied `IModelDownloadClient` downloads each file from the start.
+### Model updates, retention and the on-disk layout
+
+**Updates.** A model published under a stable id can be revised (a new bundle revision). The store records, with each
+install, the files and checksums it was made from; `SpeechModelStore.IsOutdated(...)` compares them with the model's
+current download description without reading the installed files, and an installation made by an earlier library
+version is judged by the bundle metadata it left. `SpeechModelCatalog.Enumerate()` reports such a model as
+`SpeechModelState.Downloaded` - it stays installed and loadable - with `SpeechModelDescriptor.IsUpdateAvailable` set;
+`SpeechModelCatalog.IsUpdateAvailable(modelId)`, `GetInstalledBundleNames(modelId)` and `GetCurrentBundleNames(modelId)`
+let a host show what is installed and what an update would install. Calling `DownloadAsync` for that model upgrades it.
+A model that is already current makes `DownloadAsync` a cheap no-op, so a host can still call it on every launch.
+
+**Side-by-side upgrades.** The new bundle is downloaded and verified into a scratch folder, moved into its own folder
+under the model's `bundles/` folder, and only then made active by atomically replacing the small
+`active-bundle.json` file. Nothing the running model reads is renamed, rewritten or deleted, so an application that is
+using the model keeps working throughout, a failed, canceled or offline upgrade leaves the old bundle active, and a
+crash at any point leaves a complete bundle active (a bundle that was published but not yet activated is activated by
+the next call without downloading again). Run two copies of an application, or `speech-cli` next to your
+application, and they take a per-model lock instead of interleaving; a copy that waits too long for the other gets a
+clear error (`SpeechModelDownloadOutcome.IoFailure` from a download) instead of hanging, and reading an installed model
+never waits.
+
+**Retention.** The store keeps the active bundle and the one before it (so a bad bundle can be reversed without
+downloading again) and removes older ones best effort: `SpeechModelStore.CleanUpLeftovers(...)` (and `speech-cli clean`)
+reclaims them, and a bundle that the store finds in use - a loaded model with a file open - is skipped and removed by a
+later cleanup. That in-use check is best effort, not a guarantee: on Linux and macOS an open file does not prevent its
+deletion, and a program could open a file between the check and the removal. The exposure is narrow, because a cleanup
+only removes bundles that are neither the active bundle nor the previous one (the fallback), and a program that resolves
+the model's directory always gets one of those two; only a program holding a path it cached from two or more upgrades
+ago can be affected. A bundle that was downloaded but never switched to (an update interrupted at the very end) is
+removed by a cleanup like any other unused bundle while another bundle is active; the next update downloads it again. To
+also reclaim the previous bundle, call `SpeechModelStore.CleanUpLeftovers(modelId, includePrevious: true)` (or
+`speech-cli clean <modelId> --previous`): only the active bundle remains, it is never removed, and the update can no
+longer be reversed without downloading. Plan for **up to about twice a model's size** on disk while a previous bundle is
+retained (the Chatterbox Turbo model is several gigabytes). `SpeechModelStore.Uninstall(...)` removes every bundle of
+the model, including the retained one, and `speech-cli download <id> --force` is an uninstall followed by a fresh
+download, so it drops the retained bundle too. If `SpeechModelStore.Uninstall(...)` cannot remove a bundle (for example
+because a file in it is open on Windows) it throws `SpeechModelStoreException`; it removes the markers that make a
+bundle read as installed first (older bundles before the active one, the pointer last), so a failure never leaves the
+model reading as an older install, and repeating the call finishes the job. One accepted limit: a program that resolved
+an old bundle's path and has not yet opened any of its files could find it removed if two further upgrades complete in
+that moment; the previous bundle is kept to make that window two upgrades wide. This is also why a directory path your
+host cached from `SpeechModelStore.GetCurrentDirectory` stays valid across one upgrade only: re-query it after an
+upgrade (see *`GetCurrentDirectory` now means "the active bundle"* below). Rolling back and pinning a bundle are
+implemented and tested inside the library but are not yet part of the public API; see the design documentation for the
+proposal.
+
+**Locked pointer file.** Reading which bundle is active never waits for a writer, but if another program (a virus
+scanner, a backup tool) keeps `active-bundle.json` locked for more than about half a second, the store reports a
+`SpeechModelStoreException` (and a download reports `SpeechModelDownloadOutcome.IoFailure`) instead of guessing that
+the model is absent and falling back to an older bundle or downloading it again; try again shortly. This only affects
+that one model: `SpeechModelCatalog.Enumerate()` still lists every model and describes the locked one as
+`SpeechModelState.FailedOrCorrupt` with `SpeechModelDescriptor.UnavailableReason` set to the explanation (it is `null`
+for every other model), so a host can show the row as unavailable instead of offering a download.
+`SpeechModelCatalog.GetState` reports `FailedOrCorrupt` for it, `IsUpdateAvailable` is `false` and
+`GetInstalledBundleNames` is empty; `SpeechModelStore.IsInstalled` and `GetCurrentDirectory` still throw for it.
+
+**Crash safety.** The pointer's bytes are flushed to disk before it is switched, but the rename is not forced to disk
+(no portable directory fsync exists in .NET). After a power loss at the worst moment the pointer can name a bundle that
+did not survive; the store then uses, in this order, the previous bundle, an older-layout install in `current/`, or the
+newest complete bundle, so the model reads as not installed only when no complete bundle exists - never as a partial
+bundle - and the next update, `clean` or download repairs the pointer and repeats or adopts the interrupted work. A
+bundle whose `.bundle-manifest.json` is damaged or hand-edited into an invalid form counts as incomplete. A leftover
+temporary pointer file from a crash is removed by the next update or by `clean`.
+
+**On-disk layout.** Under `{store root}/{model-id}/`:
+
+| Path | Contents |
+| --- | --- |
+| `bundles/{bundle}/` | One installed bundle, complete and never modified once published |
+| `active-bundle.json` | The pointer naming the active and the previous bundle |
+| `current/`, `install-manifest.json` | An install by an earlier library version (0.3.x), kept working in place |
+| `.lock`, `.tmp/`, `.partial/` | The writer lock, scratch space for an install, bytes of an interrupted download |
+
+Each bundle folder records the files and checksums it was installed from in `.bundle-manifest.json`. A 0.3.x install
+in `current/` is never moved or modified by an upgrade and is removed only after two further upgrades.
+
+**`GetCurrentDirectory` now means "the active bundle".** `SpeechModelStore.GetCurrentDirectory(modelId)` keeps its name
+but returns the directory of the model's *active* bundle, which is no longer always `{store root}/{model-id}/current`
+and changes when the model is upgraded. Use it (or `SpeechModelCatalog.Store`) every time you need the installed
+files, and do not hard-code the path; `SpeechRecognizerFactory` and `SpeechSynthesizerFactory` already resolve it for
+each load. The directory is **different after every upgrade** (a new `bundles/{bundle}` folder). One previous bundle is
+retained, so a path your host cached still works across **one** upgrade, but a second upgrade removes it: re-query the
+directory after an upgrade, and never keep a cached path across more than one. `ReferenceVoiceLibrary.GetPackDirectory`
+follows the same rule.
+
+**Interrupted downloads resume.** If a download is interrupted (a dropped connection, a timeout, or the process being
+stopped), the bytes received so far are kept in a `.partial` folder inside the model's folder in the store (next to the
+model's `bundles/` folder). The next `DownloadAsync` call (or `speech-cli download`) for the same model continues from
+those bytes when the server supports ranged requests, as the GitHub release does. The library reports the resume offset
+as an `Info` diagnostic to the host's `ISpeechDiagnostics` sink; `speech-cli download` shows a resumed download as
+progress that starts from the share already received rather than from 0%. Resuming happens across calls; a single call
+does not retry on its own. The `.partial` folder is removed after a successful install and when the model is
+uninstalled. Resuming applies to the built-in `HttpModelDownloadClient`; a host-supplied `IModelDownloadClient`
+downloads each file from the start.
 
 **Disk space during install.** While a bundle is being installed, the zip and the extracted files exist
 side by side, so the install needs about twice the model's size (for example about 1.6 GB for the Nemotron
-model). The zip is deleted as soon as its files are extracted.
+model), and the previous bundle is kept as well until a later cleanup (see *Retention* above). The zip is deleted as
+soon as its files are extracted.
 
 **Mirror layout for bundles.** A `DownloadMirror` serves each declared file at
 `{mirror}/{model-id}/{file}`. For a bundled model the declared file is the bundle zip, so the mirror path is

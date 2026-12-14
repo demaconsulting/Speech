@@ -142,6 +142,12 @@ internal sealed class SpeechModelCatalogAdapter : ICliModelCatalog, IDisposable
     public IReadOnlyList<SpeechModelDescriptor> Enumerate() => _catalog.Enumerate();
 
     /// <inheritdoc/>
+    public IReadOnlyList<string> GetInstalledBundleNames(string modelId) => _catalog.GetInstalledBundleNames(modelId);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> GetCurrentBundleNames(string modelId) => _catalog.GetCurrentBundleNames(modelId);
+
+    /// <inheritdoc/>
     public Task<SpeechModelDownloadResult> DownloadAsync(
         string modelId,
         IProgress<SpeechModelDownloadProgress>? progress,
@@ -153,8 +159,8 @@ internal sealed class SpeechModelCatalogAdapter : ICliModelCatalog, IDisposable
         _catalog.Store.UninstallAsync(modelId, cancellationToken);
 
     /// <inheritdoc/>
-    public Task CleanUpLeftoversAsync(string modelId, CancellationToken cancellationToken) =>
-        _catalog.Store.CleanUpLeftoversAsync(modelId, cancellationToken);
+    public Task CleanUpLeftoversAsync(string modelId, bool includePrevious, CancellationToken cancellationToken) =>
+        _catalog.Store.CleanUpLeftoversAsync(modelId, includePrevious, cancellationToken);
 
     /// <inheritdoc/>
     public AudioFormat GetPreferredAudioFormat(SpeechModelDescriptor descriptor)

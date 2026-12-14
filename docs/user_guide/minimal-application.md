@@ -20,8 +20,11 @@ using var catalog = new SpeechModelCatalog().AddNemotronSttModels().AddKokoroMod
 var audioFactory = new AudioDeviceFactory();
 
 // 2. Download one recognition model and one synthesis model on first run. DownloadAsync is a
-//    safe no-op cost-wise to call every launch: skip it yourself once IsInstalled(...) is true
-//    if you want to avoid the up-front installed check on every start-up.
+//    safe no-op cost-wise to call every launch (a model that is already current is not downloaded
+//    again): skip it yourself once IsInstalled(...) is true if you want to avoid the up-front
+//    installed check on every start-up. If a model's published files change, the same call
+//    installs the new version beside the old one and switches to it; descriptor.IsUpdateAvailable
+//    tells you beforehand, and the old version stays usable until the switch.
 const string recognitionModelId = "nemotron-3.5-asr-streaming-0.6b-onnx-int4";
 const string synthesisModelId = "kokoro-onnx-v1_0-en";
 

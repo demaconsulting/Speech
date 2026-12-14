@@ -203,12 +203,40 @@ sections:
               - id: SpeechDemo-Models-DownloadGuardInstalled
                 title: >-
                   The ModelCatalogViewModel shall not start a download for a model that is
-                  already installed.
+                  already installed and up to date.
                 justification: |
-                  Re-downloading an installed model risks disturbing working content for no
-                  benefit.
+                  Re-downloading an up-to-date installed model risks disturbing working content
+                  for no benefit.
                 tests:
                   - ModelCatalogViewModel_DownloadAsync_AlreadyInstalledModel_DoesNotDownload
+
+              - id: SpeechDemo-Models-UpdateAvailableDownload
+                title: >-
+                  The ModelCatalogViewModel shall download an installed model that has an update
+                  available when the user asks to update it, and show it as installed and up to
+                  date once the update completes; a refresh shall carry the library's
+                  update-available flag into the rows.
+                justification: |
+                  The library installs an out-of-date model's new bundle beside the old one when
+                  it is downloaded again, so the panel only has to request the download and
+                  reflect the outcome.
+                tests:
+                  - ModelCatalogViewModel_DownloadAsync_UpdateAvailableModel_DownloadsAndClearsFlag
+                  - ModelCatalogViewModel_RefreshAsync_UpdateAvailableDescriptor_FlagsRow
+
+              - id: SpeechDemo-Models-UpdateFailureKeepsInstalled
+                title: >-
+                  The ModelCatalogViewModel shall return a model whose update failed or was
+                  canceled to installed with the update still available, with an explanation that
+                  the installed version is unchanged, instead of marking it failed or not
+                  downloaded.
+                justification: |
+                  A failed or canceled update leaves the old install untouched and usable (the
+                  library guarantees it), so the row must not claim the model was lost.
+                tests:
+                  - ModelCatalogViewModel_DownloadAsync_UpdateFails_RestoresInstalledWithUpdateAvailableAndMessage
+                  - ModelCatalogViewModel_DownloadAsync_UpdateSeamThrows_RestoresInstalledWithUpdateAvailable
+                  - ModelCatalogViewModel_DownloadAsync_UpdateCanceled_RestoresInstalledWithUpdateAvailable
 
               - id: SpeechDemo-Models-DownloadGuardInFlight
                 title: >-

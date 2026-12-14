@@ -20,6 +20,12 @@ internal sealed record ModelChoice(SpeechModelDescriptor Descriptor)
     public bool IsInstalled => Descriptor.State == SpeechModelState.Downloaded;
 
     /// <summary>
+    ///     Gets a value indicating whether the installed model is out of date (the library pins a newer
+    ///     bundle); the model stays installed and playable.
+    /// </summary>
+    public bool IsUpdateAvailable => IsInstalled && Descriptor.IsUpdateAvailable;
+
+    /// <summary>
     ///     Gets the display name prefixed with the engine package that implements the model
     ///     (<c>[ONNX]</c>), so the engine behind each voice family is visible at a glance.
     /// </summary>
@@ -27,8 +33,22 @@ internal sealed record ModelChoice(SpeechModelDescriptor Descriptor)
         ? $"{tag} {Descriptor.DisplayName}"
         : Descriptor.DisplayName;
 
-    /// <summary>Gets the dropdown label; models that are not installed say so.</summary>
-    public string Label => IsInstalled ? DisplayName : $"{DisplayName} (not installed)";
+    /// <summary>
+    ///     Gets the dropdown label; models that are not installed say so, and installed models with an
+    ///     update available say so.
+    /// </summary>
+    public string Label
+    {
+        get
+        {
+            if (!IsInstalled)
+            {
+                return $"{DisplayName} (not installed)";
+            }
+
+            return IsUpdateAvailable ? $"{DisplayName} (update available)" : DisplayName;
+        }
+    }
 
     /// <summary>
     ///     Gets the engine tag of a model from the package its type lives in.
@@ -91,6 +111,8 @@ internal sealed partial class ModelSlotViewModel : ObservableObject
         null => "No model selected.",
         { IsInstalled: false } choice =>
             $"Not installed (state: {choice.Descriptor.State}). Install it with the Demo or the ModelDownloader tool.",
+        { IsUpdateAvailable: true } =>
+            "Ready. An update is available for this model (install it with the Demo or `speech-cli download <id>`).",
         _ => "Ready.",
     };
 

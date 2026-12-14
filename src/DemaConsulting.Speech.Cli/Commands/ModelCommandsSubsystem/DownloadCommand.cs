@@ -25,8 +25,9 @@ namespace DemaConsulting.Speech.Cli.Commands.ModelCommandsSubsystem;
 
 /// <summary>
 ///     Implements the <c>download</c> subcommand: downloads, verifies, and installs one or more
-///     known models sequentially, reporting live progress, and optionally forcing a
-///     re-download of an already-installed model via <c>--force</c>.
+///     known models sequentially, reporting live progress, upgrading an out-of-date installed
+///     model side by side (the previous bundle is kept per the store's retention policy), and
+///     optionally forcing a re-download of an already-installed model via <c>--force</c>.
 /// </summary>
 internal static class DownloadCommand
 {
@@ -128,9 +129,12 @@ internal static class DownloadCommand
     }
 
     /// <summary>
-    ///     Downloads one model, honoring <c>--force</c> by uninstalling an already-downloaded
-    ///     model first (<see cref="SpeechModelCatalog.DownloadAsync"/> is otherwise a no-op for an
-    ///     already-installed model).
+    ///     Downloads one model. An already-installed model whose current bundle changed is upgraded
+    ///     to the new bundle, side by side, without <c>--force</c> (the library keeps the previous
+    ///     bundle per its retention policy); <c>--force</c> uninstalls an already-downloaded model
+    ///     (all of its bundles, including the retained previous one) first and re-downloads it
+    ///     (<see cref="SpeechModelCatalog.DownloadAsync"/> is otherwise a no-op for an installed
+    ///     model that is up to date).
     /// </summary>
     /// <param name="context">The invocation context that receives progress and error lines.</param>
     /// <param name="catalog">The catalog seam to download through.</param>
@@ -151,18 +155,37 @@ internal static class DownloadCommand
     {
         try
         {
-            if (force)
+            var existing = catalog.Enumerate()
+                .FirstOrDefault(descriptor => string.Equals(descriptor.Id, modelId, StringComparison.Ordinal));
+            var isUpgrade = false;
+
+            if (existing?.State == SpeechModelState.Downloaded)
             {
-                var existing = catalog.Enumerate()
-                    .FirstOrDefault(descriptor => string.Equals(descriptor.Id, modelId, StringComparison.Ordinal));
-                if (existing?.State == SpeechModelState.Downloaded)
+                if (force)
                 {
                     context.WriteLine($"Uninstalling existing '{modelId}' before forced re-download...");
                     await catalog.UninstallAsync(modelId, cancellationToken).ConfigureAwait(false);
                 }
+                else if (existing.IsUpdateAvailable)
+                {
+                    // The installed copy is out of date: the library installs the new bundle beside
+                    // it. The installed bundle stays active (and usable) until the new one is
+                    // verified and published, and is kept afterwards as the previous bundle.
+                    isUpgrade = true;
+                }
             }
 
-            context.WriteLine($"Downloading model '{modelId}'...");
+            if (isUpgrade)
+            {
+                context.WriteLine(
+                    $"Updating model '{modelId}' (installed: {FormatBundleNames(catalog.GetInstalledBundleNames(modelId))}, " +
+                    $"current: {FormatBundleNames(catalog.GetCurrentBundleNames(modelId))})...");
+            }
+            else
+            {
+                context.WriteLine($"Downloading model '{modelId}'...");
+            }
+
             var progress = DownloadProgressReporter.Create(
                 context,
                 p => $"'{modelId}' file {p.FileIndex + 1}/{p.FileCount}");
@@ -170,11 +193,17 @@ internal static class DownloadCommand
 
             if (result.Outcome == SpeechModelDownloadOutcome.Installed)
             {
-                context.WriteLine($"Model '{modelId}' installed successfully.");
+                context.WriteLine(isUpgrade
+                    ? $"Model '{modelId}' updated successfully. The previous bundle is kept per the retention policy."
+                    : $"Model '{modelId}' installed successfully.");
             }
             else
             {
-                context.WriteError($"Model '{modelId}' failed to install: {result.Outcome} ({result.Error?.Message}).");
+                var detail = isUpgrade
+                    ? $"Model '{modelId}' failed to update: {result.Outcome} ({result.Error?.Message}). " +
+                      "The previously installed version is unchanged and remains usable."
+                    : $"Model '{modelId}' failed to install: {result.Outcome} ({result.Error?.Message}).";
+                context.WriteError(detail);
             }
 
             return true;
@@ -193,4 +222,10 @@ internal static class DownloadCommand
             return true;
         }
     }
+
+    /// <summary>
+    ///     Formats bundle names for display, using <c>unknown</c> when none are recorded.
+    /// </summary>
+    private static string FormatBundleNames(IReadOnlyList<string> names) =>
+        names.Count == 0 ? "unknown" : string.Join(", ", names);
 }

@@ -3,7 +3,7 @@ package Speech_SpeechModelStoreException {
 
     part def SpeechModelStoreException {
         doc /* Signals a SpeechModelStore operation could not complete, such as an uninstall blocked by an open file
-             * handle within current/. */
+             * handle within a bundle folder, or a writer that timed out waiting for another process's model lock. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech/ModelManagementSubsystem/SpeechModelStoreException.cs");

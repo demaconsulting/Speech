@@ -100,6 +100,34 @@ sections:
                 tests:
                   - DownloadCommand_RunAsync_ForceOnMissingModel_DoesNotUninstall
 
+              - id: SpeechCli-ModelCommands-DownloadUpdate
+                title: >-
+                  The tool shall upgrade an installed model whose current bundle has changed when
+                  `download` is invoked for it without `--force`, reporting the installed and
+                  current bundle before the upgrade and the upgrade as updated afterwards (noting
+                  that the previous bundle is kept), and shall not print an update line for an
+                  up-to-date model.
+                justification: |
+                  An operator must be able to move an out-of-date model to the current bundle
+                  with the same command used to install it, without knowing about `--force`. The
+                  library installs the new bundle beside the old one, so the previous bundle is
+                  retained.
+                tests:
+                  - DownloadCommand_RunAsync_OutdatedModel_UpgradesWithoutForceAndReportsUpdating
+                  - DownloadCommand_RunAsync_UpToDateModel_PrintsNoUpdatingLine
+                  - DownloadCommand_RunAsync_ForceOnOutdatedModel_StillUninstallsFirst
+
+              - id: SpeechCli-ModelCommands-DownloadUpdateFailureKeepsInstall
+                title: >-
+                  The tool shall report a failed upgrade (for example offline) with a non-zero
+                  exit code and state that the previously installed version is unchanged and
+                  remains usable.
+                justification: |
+                  An operator without network access must know that the model they already have
+                  still works after an upgrade attempt fails.
+                tests:
+                  - DownloadCommand_RunAsync_OutdatedModelUpgradeFails_ReportsOldInstallRemainsUsable
+
               - id: SpeechCli-ModelCommands-DownloadArgumentValidation
                 title: >-
                   The tool shall reject a `download` invocation that names no model id, or that

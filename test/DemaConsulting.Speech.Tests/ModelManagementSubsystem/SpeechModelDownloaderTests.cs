@@ -223,17 +223,13 @@ public sealed class SpeechModelDownloaderTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that a second <c>DownloadAsync</c> call for an already-installed model takes
-    ///     the already-installed fast path - returning <see cref="SpeechModelDownloadOutcome.Installed"/>
-    ///     without ever inspecting the second call's descriptor/checksum at all - leaving the
-    ///     prior successful install completely untouched. This supersedes this library's earlier
-    ///     "second call genuinely re-verifies and can report ChecksumMismatch" behavior: once
-    ///     installed, <c>DownloadAsync</c> is a genuine no-op regardless of what a second caller
-    ///     supplies, so there is no longer any way to trigger a real repair attempt through this
-    ///     API for an already-installed model id.
+    ///     Proves that a second <c>DownloadAsync</c> call for an already-installed model whose descriptor pins are
+    ///     unchanged takes the already-installed fast path - returning <see cref="SpeechModelDownloadOutcome.Installed"/>
+    ///     without ever invoking the download client - leaving the prior successful install completely untouched. A
+    ///     call whose descriptor pins <em>differ</em> is an upgrade instead.
     /// </summary>
     [Fact]
-    public async Task SpeechModelDownloader_DownloadAsync_SecondCallAfterPriorSuccess_TakesFastPathAndLeavesPriorInstallIntact()
+    public async Task SpeechModelDownloader_DownloadAsync_InstalledAndPinsUnchanged_StillNoOp()
     {
         // Arrange: a successful first install
         var goodPayload = "good payload"u8.ToArray();
@@ -244,21 +240,16 @@ public sealed class SpeechModelDownloaderTests : IDisposable
             "model-a", goodDescriptor, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(SpeechModelDownloadOutcome.Installed, firstResult.Outcome);
 
-        // Act: a second call whose descriptor's checksum would not match its payload, were it
-        // ever actually re-verified
-        var badPayload = "bad payload!!"u8.ToArray();
-        var wrongChecksumFile = new SpeechModelDownloadFile(
-            new Uri("https://example.test/model.bin"),
-            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-            "model.bin");
-        var badDescriptor = new SpeechModelDownloadDescriptor([wrongChecksumFile]);
-        var secondDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(badPayload, 1024));
+        // Act: a second call with an equal descriptor and a client that must never be called
+        var client = Substitute.For<IModelDownloadClient>();
+        var secondDownloader = new SpeechModelDownloader(store, client);
         var secondResult = await secondDownloader.DownloadAsync(
-            "model-a", badDescriptor, cancellationToken: TestContext.Current.CancellationToken);
+            "model-a", SingleFileDescriptor(goodPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
 
-        // Assert: the fast path took over - Installed, not ChecksumMismatch - and the prior good
-        // install is untouched
+        // Assert: the fast path took over and the prior good install is untouched
         Assert.Equal(SpeechModelDownloadOutcome.Installed, secondResult.Outcome);
+        await client.DidNotReceive().DownloadAsync(
+            Arg.Any<Uri>(), Arg.Any<Stream>(), Arg.Any<IProgress<SpeechModelDownloadProgress>?>(), Arg.Any<CancellationToken>());
         Assert.True(store.IsInstalled("model-a"));
         var installedBytes = await File.ReadAllBytesAsync(
             Path.Join(store.GetCurrentDirectory("model-a"), "model.bin"), TestContext.Current.CancellationToken);
@@ -284,7 +275,11 @@ public sealed class SpeechModelDownloaderTests : IDisposable
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => downloader.DownloadAsync("model-a", descriptor, cancellationToken: cts.Token));
         Assert.False(store.IsInstalled("model-a"));
-        Assert.Empty(Directory.GetFiles(_testRoot, "*", SearchOption.AllDirectories));
+
+        // Assert: nothing but the writer's empty lock file remains (no staging, no partial, no bundle)
+        Assert.All(
+            Directory.GetFiles(_testRoot, "*", SearchOption.AllDirectories),
+            path => Assert.Equal(".lock", Path.GetFileName(path)));
     }
 
     /// <summary>
@@ -724,16 +719,14 @@ public sealed class SpeechModelDownloaderTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that a second <c>DownloadAsync</c> call for an already-installed model id takes
-    ///     the already-installed fast path even when supplied a model whose
+    ///     Proves that a second <c>DownloadAsync</c> call for an already-installed model id whose pins are unchanged
+    ///     takes the already-installed fast path even when supplied a model whose
     ///     <see cref="ISpeechModel.InstallAsync"/> hook would throw - the hook is never invoked
     ///     at all, since the fast path returns before any staging/install work begins - leaving
-    ///     the prior successful install completely untouched. This supersedes this library's
-    ///     earlier "second call genuinely re-runs InstallAsync and can report Failed" behavior for
-    ///     an already-installed model id.
+    ///     the prior successful install completely untouched.
     /// </summary>
     [Fact]
-    public async Task SpeechModelDownloader_DownloadAsync_WithModel_SecondCallAfterPriorSuccess_TakesFastPathAndNeverInvokesInstallHook()
+    public async Task SpeechModelDownloader_DownloadAsync_WithModel_SecondCallWithUnchangedPins_TakesFastPathAndNeverInvokesInstallHook()
     {
         // Arrange: a successful first install using the bare (modelId, descriptor, ...) overload
         var goodPayload = "good payload"u8.ToArray();
@@ -744,11 +737,9 @@ public sealed class SpeechModelDownloaderTests : IDisposable
             "model-a", goodDescriptor, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(SpeechModelDownloadOutcome.Installed, firstResult.Outcome);
 
-        // Act: a second call whose model's InstallAsync hook would throw if it were ever invoked
-        var repairPayload = "repair payload"u8.ToArray();
-        var repairDescriptor = SingleFileDescriptor(repairPayload, "model.bin");
-        var secondDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(repairPayload, 1024));
-        var throwingModel = new ThrowingInstallHookModel("model-a", repairDescriptor);
+        // Act: a second call (same pins) whose model's InstallAsync hook would throw if it were ever invoked
+        var secondDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(goodPayload, 1024));
+        var throwingModel = new ThrowingInstallHookModel("model-a", goodDescriptor);
         var secondResult = await secondDownloader.DownloadAsync(
             throwingModel, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -1303,6 +1294,7 @@ public sealed class SpeechModelDownloaderTests : IDisposable
         Assert.Equal(SpeechModelDownloadOutcome.Installed, result.Outcome);
         Assert.Equal(
             [
+                ".bundle-manifest.json",
                 "licenses/test-model-v1.0-int8-b1/LICENSE",
                 "licenses/test-model-v1.0-int8-b1/NOTICE",
                 "licenses/test-model-v1.0-int8-b1/README.txt",
@@ -1350,10 +1342,10 @@ public sealed class SpeechModelDownloaderTests : IDisposable
     /// <summary>
     ///     Proves that a bundle that fails extraction (here a tampered vendor file inside a correctly pinned zip)
     ///     installs nothing, reports <see cref="SpeechModelDownloadOutcome.Failed"/>, discards its staging directory,
-    ///     and leaves the content a previous install put in <c>current/</c> untouched.
+    ///     and leaves the bundle a previous install made active untouched.
     /// </summary>
     [Fact]
-    public async Task SpeechModelDownloader_DownloadAsync_BundleExtractionFails_LeavesNoCurrentAndKeepsPriorInstall()
+    public async Task SpeechModelDownloader_DownloadAsync_BundleExtractionFails_LeavesNothingInstalledAndKeepsPriorInstall()
     {
         // Arrange: a zip whose model graph differs from what its model.json declares, pinned as published
         var entries = ModelBundleTestZips.BundleEntries();
@@ -1371,25 +1363,26 @@ public sealed class SpeechModelDownloaderTests : IDisposable
         // Act 1: a first-time install
         var fresh = await downloader.DownloadAsync("fresh-model", descriptor, InstallHook, null, TestContext.Current.CancellationToken);
 
-        // Assert 1: nothing is installed and no current/ or staging directory is left
+        // Assert 1: nothing is installed and no bundle or staging directory is left
         Assert.Equal(SpeechModelDownloadOutcome.Failed, fresh.Outcome);
         Assert.IsType<InvalidDataException>(fresh.Error);
-        Assert.False(Directory.Exists(store.GetCurrentDirectory("fresh-model")));
+        Assert.False(store.IsInstalled("fresh-model"));
+        Assert.False(Directory.Exists(Path.Join(store.GetModelDirectory("fresh-model"), "bundles")));
         Assert.False(Directory.Exists(Path.Join(store.GetModelDirectory("fresh-model"), ".tmp")) &&
                      Directory.EnumerateFileSystemEntries(Path.Join(store.GetModelDirectory("fresh-model"), ".tmp")).Any());
 
-        // Arrange 2: a repair over earlier content (its manifest removed, so the downloader repairs it)
+        // Arrange 2: an earlier install whose recorded pins differ from the descriptor, so the downloader upgrades it
         var (operationId, priorStaging) = store.BeginStaging("repaired-model");
         await File.WriteAllTextAsync(Path.Join(priorStaging, "prior.bin"), "prior content", TestContext.Current.CancellationToken);
         store.CompleteInstall("repaired-model", operationId, priorStaging, 13);
-        File.Delete(Path.Join(store.GetModelDirectory("repaired-model"), "install-manifest.json"));
 
         // Act 2
         var repair = await downloader.DownloadAsync("repaired-model", descriptor, InstallHook, null, TestContext.Current.CancellationToken);
 
-        // Assert 2: the earlier content is exactly as it was
+        // Assert 2: the earlier content is exactly as it was, still active
         Assert.Equal(SpeechModelDownloadOutcome.Failed, repair.Outcome);
-        Assert.Equal(["prior.bin"], ModelBundleTestZips.ListFiles(store.GetCurrentDirectory("repaired-model")));
+        Assert.Equal([".bundle-manifest.json", "prior.bin"], ModelBundleTestZips.ListFiles(store.GetCurrentDirectory("repaired-model")));
+        Assert.Equal("prior content", await File.ReadAllTextAsync(Path.Join(store.GetCurrentDirectory("repaired-model"), "prior.bin"), TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -1629,6 +1622,612 @@ public sealed class SpeechModelDownloaderTests : IDisposable
         Assert.Equal(SpeechModelDownloadOutcome.IoFailure, result.Outcome);
         Assert.False(Directory.Exists(store.GetPartialDirectory("model-a")));
     }
+
+    // ----- side-by-side upgrade, crash safety, pinning and locking -----
+
+    /// <summary>
+    ///     Proves that a <c>DownloadAsync</c> call for an installed model whose descriptor now pins a different
+    ///     checksum upgrades it without any force option: the client is called, the new bytes are active, the old
+    ///     bundle is kept beside it as the previous one and the install is no longer outdated.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_InstalledButOutdated_UpgradesWithoutForceAndKeepsOldBundle()
+    {
+        // Arrange: an installed first version, then a descriptor pinning a second version at the same path
+        var oldPayload = "version one"u8.ToArray();
+        var newPayload = "version two, newer"u8.ToArray();
+        var newDescriptor = SingleFileDescriptor(newPayload, "model.bin");
+        var store = NewStore();
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(oldPayload, 1024));
+        await firstDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(oldPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        var oldDirectory = store.GetCurrentDirectory("model-a");
+        Assert.True(store.IsOutdated("model-a", newDescriptor));
+        var client = new FakeModelDownloadClient(newPayload, 1024);
+        using var secondDownloader = new SpeechModelDownloader(store, client);
+
+        // Act
+        var result = await secondDownloader.DownloadAsync(
+            "model-a", newDescriptor, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, result.Outcome);
+        Assert.Single(client.Calls);
+        Assert.NotEqual(oldDirectory, store.GetCurrentDirectory("model-a"));
+        Assert.Equal(
+            newPayload,
+            await File.ReadAllBytesAsync(Path.Join(store.GetCurrentDirectory("model-a"), "model.bin"), TestContext.Current.CancellationToken));
+        Assert.Equal(
+            oldPayload,
+            await File.ReadAllBytesAsync(Path.Join(oldDirectory, "model.bin"), TestContext.Current.CancellationToken));
+        Assert.False(store.IsOutdated("model-a", newDescriptor));
+        Assert.Equal("bundles/" + Path.GetFileName(oldDirectory), store.ResolveActive("model-a")!.PreviousLocation);
+    }
+
+    /// <summary>
+    ///     Proves the motivating migration case end to end: a bundle <c>b1</c> install made by an earlier library
+    ///     version (a <c>current/</c> folder with a manifest without pins and bundle metadata under
+    ///     <c>licenses/</c>) is detected as outdated once the model pins bundle <c>b2</c>; a plain
+    ///     <c>DownloadAsync</c> installs <c>b2</c> beside it, flips to it, and leaves every legacy file byte-identical.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_LegacyCurrentB1_UpgradesToB2SideBySideLegacyUntouched()
+    {
+        // Arrange: a hand-built 0.3.x install of b1, and the b2 bundle the model now pins
+        var (bundle2, zip2) = BuildBundle(2, "model graph two");
+        var descriptor2 = SpeechModelBundle.CreateDescriptor([bundle2]);
+        var store = NewStore();
+        var legacyManifest = BuildLegacyBundleInstall(store, "bundled-model", "model graph one");
+        var legacyBefore = HashTree(store.GetLegacyCurrentDirectory("bundled-model"));
+        var manifestBefore = await File.ReadAllTextAsync(legacyManifest, TestContext.Current.CancellationToken);
+        Assert.True(store.IsOutdated("bundled-model", descriptor2));
+        Assert.Equal(["test-model-v1.0-int8-b1"], store.GetInstalledBundleNames("bundled-model"));
+        using var downloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(zip2, 64));
+
+        // Act
+        var upgrade = await downloader.DownloadAsync(
+            "bundled-model",
+            descriptor2,
+            (staging, token) => SpeechModelBundle.InstallAsync([bundle2], staging, token),
+            progress: null,
+            TestContext.Current.CancellationToken);
+
+        // Assert: b2 is active in its own folder, the legacy install is intact and recorded as the previous bundle
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, upgrade.Outcome);
+        Assert.Equal(["test-model-v1.0-int8-b2"], store.GetInstalledBundleNames("bundled-model"));
+        Assert.False(store.IsOutdated("bundled-model", descriptor2));
+        Assert.Equal(
+            Path.Join(store.GetModelDirectory("bundled-model"), "bundles", "test-model-v1.0-int8-b2"),
+            store.GetCurrentDirectory("bundled-model"));
+        Assert.Equal(
+            "model graph two"u8.ToArray(),
+            await File.ReadAllBytesAsync(Path.Join(store.GetCurrentDirectory("bundled-model"), "onnx", "model.onnx"), TestContext.Current.CancellationToken));
+        Assert.Equal("current", store.ResolveActive("bundled-model")!.PreviousLocation);
+        Assert.Equal(legacyBefore, HashTree(store.GetLegacyCurrentDirectory("bundled-model")));
+        Assert.Equal(manifestBefore, await File.ReadAllTextAsync(legacyManifest, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    ///     Proves that an upgrade reports an <see cref="SpeechDiagnosticLevel.Info"/> diagnostic naming the model as
+    ///     out of date.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_OutdatedUpgrade_ReportsInfoDiagnostic()
+    {
+        // Arrange
+        var store = NewStore();
+        var (oldPayload, newPayload) = ("old"u8.ToArray(), "newer"u8.ToArray());
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(oldPayload, 1024));
+        await firstDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(oldPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        var diagnostics = Substitute.For<ISpeechDiagnostics>();
+        using var secondDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(newPayload, 1024), diagnostics);
+
+        // Act
+        await secondDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(newPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.Received(1).Report(
+            SpeechDiagnosticLevel.Info,
+            "ModelManagementSubsystem",
+            Arg.Is<string>(message => message.Contains("model-a") && message.Contains("out of date")));
+    }
+
+    /// <summary>
+    ///     Proves that an upgrade runs the model's install hook on the newly staged files, and that a second call with
+    ///     unchanged pins never runs the hook.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_OutdatedUpgradeRunsInstallHook()
+    {
+        // Arrange: installed first version
+        var store = NewStore();
+        var (oldPayload, newPayload) = ("old"u8.ToArray(), "newer"u8.ToArray());
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(oldPayload, 1024));
+        await firstDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(oldPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        var model = new RecordingInstallHookModel("model-a", SingleFileDescriptor(newPayload, "model.bin"));
+        using var secondDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(newPayload, 1024));
+
+        // Act: the upgrade, then an unchanged-pins call with a throwing hook that must never run
+        var upgrade = await secondDownloader.DownloadAsync(model, cancellationToken: TestContext.Current.CancellationToken);
+        var noOp = await secondDownloader.DownloadAsync(
+            new ThrowingInstallHookModel("model-a", SingleFileDescriptor(newPayload, "model.bin")),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, upgrade.Outcome);
+        Assert.True(model.InstallAsyncCalled);
+        Assert.True(model.StagingDirectoryContainedVerifiedFileWhenInstallAsyncRan);
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, noOp.Outcome);
+        Assert.Null(noOp.Error);
+    }
+
+    /// <summary>
+    ///     Proves that an upgrade whose new download fails its checksum reports the mismatch, never reports installed,
+    ///     and leaves the old bundle active, readable and still outdated with no staging directory left.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_OutdatedUpgradeChecksumMismatch_KeepsOldActive()
+    {
+        // Arrange
+        var store = NewStore();
+        var (oldPayload, newPayload) = ("old payload"u8.ToArray(), "newer payload"u8.ToArray());
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(oldPayload, 1024));
+        await firstDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(oldPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        var newDescriptor = SingleFileDescriptor(newPayload, "model.bin");
+        using var secondDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient("tampered bytes"u8.ToArray(), 1024));
+
+        // Act
+        var result = await secondDownloader.DownloadAsync(
+            "model-a", newDescriptor, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.ChecksumMismatch, result.Outcome);
+        AssertOldInstallStillUsable(store, "model-a", oldPayload, newDescriptor);
+    }
+
+    /// <summary>
+    ///     Proves that an upgrade attempted while offline (the network is blocked) reports
+    ///     <see cref="SpeechModelDownloadOutcome.NetworkBlocked"/> and leaves the old bundle active and readable, so an
+    ///     offline user keeps a working model.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_OutdatedUpgradeOffline_ReportsNetworkBlockedAndKeepsOldActive()
+    {
+        // Arrange
+        var store = NewStore();
+        var (oldPayload, newPayload) = ("old payload"u8.ToArray(), "newer payload"u8.ToArray());
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(oldPayload, 1024));
+        await firstDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(oldPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        var newDescriptor = SingleFileDescriptor(newPayload, "model.bin");
+        using var offlineDownloader = new SpeechModelDownloader(
+            store,
+            new ThrowingModelDownloadClient(() => new HttpRequestException("offline", new SocketException())));
+
+        // Act
+        var result = await offlineDownloader.DownloadAsync(
+            "model-a", newDescriptor, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.NetworkBlocked, result.Outcome);
+        AssertOldInstallStillUsable(store, "model-a", oldPayload, newDescriptor);
+    }
+
+    /// <summary>
+    ///     Proves that an upgrade whose install hook fails reports <see cref="SpeechModelDownloadOutcome.IoFailure"/>
+    ///     and leaves the old bundle and its manifest untouched.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_OutdatedUpgradeInstallHookFails_KeepsOldBundleAndManifest()
+    {
+        // Arrange
+        var store = NewStore();
+        var (oldPayload, newPayload) = ("old payload"u8.ToArray(), "newer payload"u8.ToArray());
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(oldPayload, 1024));
+        await firstDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(oldPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        var manifestPath = Path.Join(store.GetCurrentDirectory("model-a"), ".bundle-manifest.json");
+        var manifestBefore = await File.ReadAllTextAsync(manifestPath, TestContext.Current.CancellationToken);
+        var newDescriptor = SingleFileDescriptor(newPayload, "model.bin");
+        using var secondDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(newPayload, 1024));
+
+        // Act
+        var result = await secondDownloader.DownloadAsync(
+            new ThrowingInstallHookModel("model-a", newDescriptor), cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.IoFailure, result.Outcome);
+        Assert.Equal(manifestBefore, await File.ReadAllTextAsync(manifestPath, TestContext.Current.CancellationToken));
+        AssertOldInstallStillUsable(store, "model-a", oldPayload, newDescriptor);
+    }
+
+    /// <summary>
+    ///     Proves that canceling an upgrade mid-download propagates the cancellation and leaves the old bundle active
+    ///     and usable.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_OutdatedUpgradeCanceled_ThrowsAndKeepsOldActive()
+    {
+        // Arrange
+        var store = NewStore();
+        var oldPayload = "old payload"u8.ToArray();
+        var newPayload = new byte[1024];
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(oldPayload, 1024));
+        await firstDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(oldPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        var newDescriptor = SingleFileDescriptor(newPayload, "model.bin");
+        using var cts = new CancellationTokenSource();
+        using var secondDownloader = new SpeechModelDownloader(
+            store, new FakeModelDownloadClient(newPayload, chunkSize: 64, cancelAfterChunks: 2, cancellationSource: cts));
+
+        // Act & Assert
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => secondDownloader.DownloadAsync("model-a", newDescriptor, cancellationToken: cts.Token));
+        AssertOldInstallStillUsable(store, "model-a", oldPayload, newDescriptor);
+    }
+
+    /// <summary>
+    ///     Proves the crash-after-move recovery: a bundle that was moved into place but never activated (the process
+    ///     died before the pointer flipped) leaves the old bundle active, and the next download adopts the committed
+    ///     bundle - flipping the pointer - without downloading anything.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_BundleCommittedButNotActivated_AdoptsWithoutDownloading()
+    {
+        // Arrange: an installed old version and a new version committed but not activated
+        var store = NewStore();
+        var (oldPayload, newPayload) = ("old payload"u8.ToArray(), "newer payload"u8.ToArray());
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(oldPayload, 1024));
+        await firstDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(oldPayload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        var oldLocation = store.ResolveActive("model-a")!.Location;
+        var newDescriptor = SingleFileDescriptor(newPayload, "model.bin");
+        var (operationId, staging) = store.BeginStaging("model-a");
+        await File.WriteAllBytesAsync(Path.Join(staging, "model.bin"), newPayload, TestContext.Current.CancellationToken);
+        store.CommitBundle(
+            "model-a", operationId, staging, SpeechModelStore.GetBundleFolderName(newDescriptor.Files), newDescriptor.Files, newPayload.Length);
+        Assert.Equal(oldLocation, store.ResolveActive("model-a")!.Location);
+        var forbidden = new ThrowingModelDownloadClient(() => new InvalidOperationException("must not download"));
+        using var downloader = new SpeechModelDownloader(store, forbidden);
+
+        // Act
+        var result = await downloader.DownloadAsync(
+            "model-a", newDescriptor, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, result.Outcome);
+        Assert.Equal(
+            newPayload,
+            await File.ReadAllBytesAsync(Path.Join(store.GetCurrentDirectory("model-a"), "model.bin"), TestContext.Current.CancellationToken));
+        Assert.False(store.IsOutdated("model-a", newDescriptor));
+        Assert.Equal(oldLocation, store.ResolveActive("model-a")!.PreviousLocation);
+    }
+
+    /// <summary>
+    ///     Proves that a staging directory left behind by a crashed install is swept by the next install, which then
+    ///     succeeds.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_StagingLeftBehind_IsSweptAndInstallSucceeds()
+    {
+        // Arrange
+        var store = NewStore();
+        var payload = "payload"u8.ToArray();
+        var (_, abandoned) = store.BeginStaging("model-a");
+        await File.WriteAllTextAsync(Path.Join(abandoned, "partial.bin"), "partial", TestContext.Current.CancellationToken);
+        using var downloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(payload, 1024));
+
+        // Act
+        var result = await downloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(payload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, result.Outcome);
+        Assert.False(Directory.Exists(abandoned));
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a failure to flip the pointer (here a directory occupying the pointer path) is reported as an
+    ///     I/O failure with the store's own error, and the legacy install stays active and usable.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_PointerFlipFails_OldInstallStillActiveAndReportsIoFailure()
+    {
+        // Arrange: a legacy b1 install, the b2 bundle, and a directory in the way of the pointer file
+        var (bundle2, zip2) = BuildBundle(2, "model graph two");
+        var descriptor2 = SpeechModelBundle.CreateDescriptor([bundle2]);
+        var store = NewStore();
+        BuildLegacyBundleInstall(store, "bundled-model", "model graph one");
+        Directory.CreateDirectory(Path.Join(store.GetModelDirectory("bundled-model"), "active-bundle.json"));
+        using var downloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(zip2, 64));
+
+        // Act
+        var result = await downloader.DownloadAsync(
+            "bundled-model",
+            descriptor2,
+            (staging, token) => SpeechModelBundle.InstallAsync([bundle2], staging, token),
+            progress: null,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.IoFailure, result.Outcome);
+        Assert.IsType<SpeechModelStoreException>(result.Error);
+        Assert.Equal(["test-model-v1.0-int8-b1"], store.GetInstalledBundleNames("bundled-model"));
+        Assert.Equal(
+            "model graph one",
+            await File.ReadAllTextAsync(Path.Join(store.GetCurrentDirectory("bundled-model"), "onnx", "model.onnx"), TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    ///     Proves that a published bundle name reused for different content (violating the append-only release rule)
+    ///     is refused with a clear error and the installed bundle stays active.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_BundleNameReusedWithDifferentPins_FailsAndKeepsInstalled()
+    {
+        // Arrange: bundle b1 installed, then a "b1" with different bytes
+        var (original, originalZip) = BuildBundle(1, "model graph one");
+        var (reused, reusedZip) = BuildBundle(1, "different graph");
+        var store = NewStore();
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(originalZip, 64));
+        await firstDownloader.DownloadAsync(
+            "bundled-model",
+            SpeechModelBundle.CreateDescriptor([original]),
+            (staging, token) => SpeechModelBundle.InstallAsync([original], staging, token),
+            progress: null,
+            TestContext.Current.CancellationToken);
+        var client = new FakeModelDownloadClient(reusedZip, 64);
+        using var secondDownloader = new SpeechModelDownloader(store, client);
+
+        // Act
+        var result = await secondDownloader.DownloadAsync(
+            "bundled-model",
+            SpeechModelBundle.CreateDescriptor([reused]),
+            (staging, token) => SpeechModelBundle.InstallAsync([reused], staging, token),
+            progress: null,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.Failed, result.Outcome);
+        Assert.Contains("different", result.Error!.Message);
+        Assert.Empty(client.Calls);
+        Assert.Equal(
+            "model graph one"u8.ToArray(),
+            await File.ReadAllBytesAsync(Path.Join(store.GetCurrentDirectory("bundled-model"), "onnx", "model.onnx"), TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    ///     Proves that a model whose active bundle is pinned (as after an internal rollback) is never upgraded: a
+    ///     download with a newer descriptor is a no-op that never calls the client.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_WhilePinned_IsNoOpAndKeepsPinnedBundle()
+    {
+        // Arrange: two generations installed, then rolled back to the first (which pins it)
+        var store = NewStore();
+        var (first, second, third) = ("version one"u8.ToArray(), "version two"u8.ToArray(), "version three"u8.ToArray());
+        using var firstDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(first, 1024));
+        await firstDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(first, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        using var secondDownloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(second, 1024));
+        await secondDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(second, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+        store.RollBack("model-a");
+        var client = Substitute.For<IModelDownloadClient>();
+        using var thirdDownloader = new SpeechModelDownloader(store, client);
+
+        // Act
+        var result = await thirdDownloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(third, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, result.Outcome);
+        await client.DidNotReceive().DownloadAsync(
+            Arg.Any<Uri>(), Arg.Any<Stream>(), Arg.Any<IProgress<SpeechModelDownloadProgress>?>(), Arg.Any<CancellationToken>());
+        Assert.Equal(
+            first,
+            await File.ReadAllBytesAsync(Path.Join(store.GetCurrentDirectory("model-a"), "model.bin"), TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    ///     Proves the variant mechanism the reference voice packs use: forcing a new bundle of a variant installs the
+    ///     same files side by side as a second bundle (the first becomes the previous one), while a call without force
+    ///     stays a no-op.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_VariantWithForceNewBundle_InstallsSideBySide()
+    {
+        // Arrange: a plain install of the descriptor
+        var store = NewStore();
+        var payload = "payload"u8.ToArray();
+        var descriptor = SingleFileDescriptor(payload, "model.bin");
+        using var downloader = new SpeechModelDownloader(store, new FakeModelDownloadClient(payload, 1024));
+        await downloader.DownloadAsync("model-a", descriptor, cancellationToken: TestContext.Current.CancellationToken);
+        var plainLocation = store.ResolveActive("model-a")!.Location;
+
+        // Act: without force the variant is a no-op, with force it is a new bundle
+        var withoutForce = await downloader.DownloadAsync(
+            "model-a", descriptor, installHook: null, progress: null, TestContext.Current.CancellationToken, variant: "emotions");
+        var activeAfterNoOp = store.ResolveActive("model-a")!.Location;
+        var withForce = await downloader.DownloadAsync(
+            "model-a",
+            descriptor,
+            installHook: null,
+            progress: null,
+            TestContext.Current.CancellationToken,
+            variant: "emotions",
+            forceNewBundle: true);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, withoutForce.Outcome);
+        Assert.Equal(plainLocation, activeAfterNoOp);
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, withForce.Outcome);
+        var active = store.ResolveActive("model-a")!;
+        Assert.EndsWith("-emotions", active.Location);
+        Assert.Equal(plainLocation, active.PreviousLocation);
+    }
+
+    /// <summary>
+    ///     Proves that a writer waits a bounded time for a model's cross-process lock and then reports an
+    ///     <see cref="SpeechModelDownloadOutcome.IoFailure"/> with a clear message, without downloading or disturbing
+    ///     the model.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_LockHeldByOtherStore_ReturnsIoFailureWithClearMessage()
+    {
+        // Arrange: another store instance holds the model's writer lock; this downloader's store waits only briefly
+        var holder = NewStore();
+        var contender = new SpeechModelStore(
+            new SpeechModelStoreOptions { RootPathOverride = _testRoot }, TimeSpan.FromMilliseconds(100));
+        var payload = "payload"u8.ToArray();
+        var client = new FakeModelDownloadClient(payload, 1024);
+        using var downloader = new SpeechModelDownloader(contender, client);
+        using var lease = await holder.AcquireLockAsync("model-a", TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await downloader.DownloadAsync(
+            "model-a", SingleFileDescriptor(payload, "model.bin"), cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.IoFailure, result.Outcome);
+        Assert.IsType<SpeechModelStoreException>(result.Error);
+        Assert.Contains("another process", result.Error.Message);
+        Assert.Empty(client.Calls);
+        Assert.False(contender.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a pointer that stays locked by another program is reported as an
+    ///     <see cref="SpeechModelDownloadOutcome.IoFailure"/> with the store's clear message rather than escaping as an
+    ///     exception or being mistaken for "not installed" (which would re-download the model).
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading()
+    {
+        // Arrange: an installed model whose pointer is locked, read by a store that gives up at once
+        var payload = "payload"u8.ToArray();
+        var descriptor = SingleFileDescriptor(payload, "model.bin");
+        using var installer = new SpeechModelDownloader(NewStore(), new FakeModelDownloadClient(payload, 1024));
+        await installer.DownloadAsync("model-a", descriptor, cancellationToken: TestContext.Current.CancellationToken);
+        var store = new SpeechModelStore(
+            new SpeechModelStoreOptions { RootPathOverride = _testRoot },
+            TimeSpan.FromSeconds(5),
+            pointerReadDelays: [],
+            pointerReadSleep: _ => { });
+        var client = new FakeModelDownloadClient(payload, 1024);
+        using var downloader = new SpeechModelDownloader(store, client);
+        using var held = new FileStream(
+            Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        // Act
+        var result = await downloader.DownloadAsync("model-a", descriptor, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.IoFailure, result.Outcome);
+        Assert.IsType<SpeechModelStoreException>(result.Error);
+        Assert.Empty(client.Calls);
+    }
+
+    /// <summary>
+    ///     Proves that two independent downloader and store instances installing the same model at once serialize on
+    ///     the cross-process lock: both succeed, and the loser finds the winner's finished install under the lock
+    ///     instead of downloading it a second time.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_TwoStoreInstancesSameModel_SecondWaitsThenFindsInstalled()
+    {
+        // Arrange
+        var payload = new byte[4096];
+        var descriptor = SingleFileDescriptor(payload, "model.bin");
+        var clientA = new FakeModelDownloadClient(payload, chunkSize: 64);
+        var clientB = new FakeModelDownloadClient(payload, chunkSize: 64);
+        using var downloaderA = new SpeechModelDownloader(NewStore(), clientA);
+        using var downloaderB = new SpeechModelDownloader(NewStore(), clientB);
+
+        // Act
+        var results = await Task.WhenAll(
+            downloaderA.DownloadAsync("model-a", descriptor, cancellationToken: TestContext.Current.CancellationToken),
+            downloaderB.DownloadAsync("model-a", descriptor, cancellationToken: TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.All(results, result => Assert.Equal(SpeechModelDownloadOutcome.Installed, result.Outcome));
+        Assert.Equal(1, clientA.Calls.Count + clientB.Calls.Count);
+        Assert.True(NewStore().IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Asserts that a failed upgrade left the old bundle active, readable and still outdated, created no bundle
+    ///     for the new pins and left no staging directory.
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="modelId">The model id.</param>
+    /// <param name="oldPayload">The bytes of the old <c>model.bin</c>.</param>
+    /// <param name="newDescriptor">The descriptor the failed upgrade tried to install.</param>
+    private static void AssertOldInstallStillUsable(
+        SpeechModelStore store,
+        string modelId,
+        byte[] oldPayload,
+        SpeechModelDownloadDescriptor newDescriptor)
+    {
+        Assert.True(store.IsInstalled(modelId));
+        Assert.Equal(oldPayload, File.ReadAllBytes(Path.Join(store.GetCurrentDirectory(modelId), "model.bin")));
+        Assert.True(store.IsOutdated(modelId, newDescriptor));
+        var newFolder = SpeechModelStore.GetBundleFolderName(newDescriptor.Files);
+        Assert.False(Directory.Exists(Path.Join(store.GetModelDirectory(modelId), "bundles", newFolder)));
+        var staging = Path.Join(store.GetModelDirectory(modelId), ".tmp");
+        Assert.False(Directory.Exists(staging) && Directory.EnumerateFileSystemEntries(staging).Any());
+    }
+
+    /// <summary>
+    ///     Builds a bundle revision whose model graph holds the given text.
+    /// </summary>
+    /// <param name="revision">The bundle revision number (<c>b{revision}</c>).</param>
+    /// <param name="graphContent">The text of <c>onnx/model.onnx</c>.</param>
+    /// <returns>The bundle declaration and its zip bytes.</returns>
+    private static (SpeechModelBundle Bundle, byte[] Zip) BuildBundle(int revision, string graphContent)
+    {
+        var name = $"test-model-v1.0-int8-b{revision}";
+        IReadOnlyList<(string Path, byte[] Content)> vendorFiles =
+        [
+            ("onnx/model.onnx", System.Text.Encoding.UTF8.GetBytes(graphContent)),
+            ("voices/af.bin", "voice-embedding-bytes"u8.ToArray()),
+        ];
+        var zip = ModelBundleTestZips.BuildZip(ModelBundleTestZips.BundleEntries(vendorFiles, name));
+        return (ModelBundleTestZips.BundleFor(zip, vendorFiles, name + ".zip"), zip);
+    }
+
+    /// <summary>
+    ///     Hand-builds a legacy (0.3.x) install of bundle <c>b1</c>: a <c>current/</c> folder with the model graph and
+    ///     <c>licenses/test-model-v1.0-int8-b1/</c> metadata, and a manifest that records no pins.
+    /// </summary>
+    /// <param name="store">The store whose root to build under.</param>
+    /// <param name="modelId">The model id.</param>
+    /// <param name="graphContent">The text of <c>onnx/model.onnx</c>.</param>
+    /// <returns>The path of the legacy manifest file.</returns>
+    private static string BuildLegacyBundleInstall(SpeechModelStore store, string modelId, string graphContent)
+    {
+        var current = store.GetLegacyCurrentDirectory(modelId);
+        Directory.CreateDirectory(Path.Join(current, "onnx"));
+        Directory.CreateDirectory(Path.Join(current, "licenses", "test-model-v1.0-int8-b1"));
+        File.WriteAllText(Path.Join(current, "onnx", "model.onnx"), graphContent);
+        File.WriteAllText(Path.Join(current, "licenses", "test-model-v1.0-int8-b1", "LICENSE"), "old license");
+        var manifestPath = Path.Join(store.GetModelDirectory(modelId), "install-manifest.json");
+        File.WriteAllText(manifestPath, """{"TotalSizeBytes":30,"InstalledAtUtc":"2026-01-01T00:00:00+00:00"}""");
+        return manifestPath;
+    }
+
+    /// <summary>
+    ///     Captures every file under a directory as <c>path|sha256</c> lines so a test can prove it is unchanged.
+    /// </summary>
+    /// <param name="directory">The directory to capture.</param>
+    private static string[] HashTree(string directory) =>
+        [.. ModelBundleTestZips.ListFiles(directory).Select(relative =>
+            relative + "|" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.Join(directory, relative)))))];
 
     /// <summary>
     ///     Constructs a store rooted at this test's scratch directory.

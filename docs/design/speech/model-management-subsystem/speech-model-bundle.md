@@ -46,9 +46,12 @@ segment check, keeps a declaration that constructs on Unix from failing at insta
   a `Name` (ignoring case), because their metadata folders would collide; the vendor paths of all bundles must be
   disjoint (the same collision rule as within a bundle), because they install into one directory; and no bundle's
   `FileName` may equal any bundle's vendor path, because the zips are staged beside the extracted files.
-- **NormalizePath(file)** and **FindPathCollision(paths)** *(internal)*: the shared helpers that normalize a
-  declared install path to `/`-separated segments and find the first equal-ignoring-case or parent-directory
-  collision; `SpeechModelBundleInstaller` uses them for `model.json` paths too.
+- **NormalizePath(file)**, **TryGetBundleName(file, out name)** and **FindPathCollision(paths)** *(internal)*: the
+  shared helpers that normalize a declared install path to `/`-separated segments, recognize a descriptor file that is
+  a bundle zip at the install root and give the bundle's name (the file name without `.zip`; `SpeechModelStore` uses it
+  to name a bundle's side-by-side folder and to compare the bundles an install came from with those a descriptor
+  names, and `SpeechModelCatalog` to list the current bundle names), and find the first equal-ignoring-case or
+  parent-directory collision; `SpeechModelBundleInstaller` uses them for `model.json` paths too.
 
 **Error Handling**: The constructor throws `ArgumentNullException` for a null argument and `ArgumentException`
 for a non-HTTPS URI, a query or fragment, a file name that breaks the naming rule (parameter `uri`), a malformed

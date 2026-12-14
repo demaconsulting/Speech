@@ -12,12 +12,13 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 /// </summary>
 /// <remarks>
 ///     <b>Layout</b> (under the model store root <c>R</c>):
-///     <c>R\reference-voices\{pack-id}\current\</c> holds an installed pack (<c>voices\*.flac</c>, license and
-///     readme files, <c>pack.json</c>) beside the store's <c>install-manifest.json</c>, and
+///     <c>R\reference-voices\{pack-id}\bundles\{bundle-folder}\</c> holds an installed pack (<c>voices\*.flac</c>,
+///     license and readme files, <c>pack.json</c>); the pack store's <c>active-bundle.json</c> names the active
+///     folder (a 0.3.x install in <c>R\reference-voices\{pack-id}\current\</c> keeps working in place), and
 ///     <c>R\reference-voices\user\</c> is where users drop their own <c>.wav</c>/<c>.flac</c> clips. Packs are
 ///     installed through a second <see cref="SpeechModelStore"/> rooted at <c>R\reference-voices</c>, so staging,
-///     atomic replace, uninstall and leftover cleanup behave exactly as for models; the download itself uses the
-///     mirror-aware, hash-verified <see cref="SpeechModelDownloader"/>.
+///     side-by-side bundles, the cross-process writer lock, uninstall and leftover cleanup behave exactly as for
+///     models; the download itself uses the mirror-aware, hash-verified <see cref="SpeechModelDownloader"/>.
 ///     <para>
 ///     <b>Merge order</b> of <see cref="EnumerateVoices"/>: caller-named directories (in the order given), then the
 ///     user folder, then installed packs; within one directory voices are sorted by file name (ordinal). The first
@@ -46,8 +47,11 @@ public sealed class ReferenceVoiceLibrary : IDisposable
     /// <summary>The diagnostics category used by this type.</summary>
     private const string DiagnosticsCategory = "ModelManagementSubsystem";
 
-    /// <summary>The name prefix of the sibling folder an upgrade renames the installed <c>current</c> folder to.</summary>
+    /// <summary>The name prefix of the sibling folder a 0.3.x upgrade renamed the installed <c>current</c> folder to (recovered, never created).</summary>
     private const string UpgradeBackupPrefix = "current.upgrade-backup-";
+
+    /// <summary>The bundle variant of the emotions install, which therefore sits beside a voices-only bundle of the same archive.</summary>
+    private const string EmotionsVariant = "emotions";
 
     /// <summary>The store that holds installed packs.</summary>
     private readonly SpeechModelStore _packStore;
@@ -151,7 +155,7 @@ public sealed class ReferenceVoiceLibrary : IDisposable
     ///     Gets the directory an installed pack's content lives in (it may not exist when the pack is not installed).
     /// </summary>
     /// <param name="packId">The pack id.</param>
-    /// <returns>The absolute path <c>{RootPath}\{packId}\current</c>.</returns>
+    /// <returns>The absolute path of the pack's active bundle directory (the legacy <c>{RootPath}\{packId}\current</c> when not installed). It changes when the pack is upgraded; one previous bundle is retained, so a cached path survives one upgrade - re-query after an upgrade.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="packId"/> is not a known pack.</exception>
     public string GetPackDirectory(string packId) => _packStore.GetCurrentDirectory(FindPack(packId).Id);
 
@@ -198,10 +202,11 @@ public sealed class ReferenceVoiceLibrary : IDisposable
     /// <returns>The classified result; only <see cref="SpeechModelDownloadOutcome.Installed"/> means voices are available.</returns>
     /// <remarks>
     ///     <b>Upgrade</b>: when the pack is installed without emotions and <paramref name="includeEmotions"/> is
-    ///     <see langword="true"/>, the installed <c>current</c> folder is renamed to a sibling backup folder and the
-    ///     pack is installed again (the downloader never replaces an installed id). The backup is deleted on success
-    ///     and renamed back on any other outcome or exception, so a failed or canceled re-download leaves the previous
-    ///     voices-only install intact. An installed pack that already has emotions is never downgraded by
+    ///     <see langword="true"/>, the pack is installed again as a new side-by-side bundle (the emotions variant of the
+    ///     same archive) and the active-bundle pointer flips to it only once it is complete. The voices-only bundle stays
+    ///     active and usable until then and after any other outcome or exception, so a failed or canceled re-download
+    ///     leaves the previous voices-only install intact; it is kept as the previous bundle and removed by a later
+    ///     cleanup. An installed pack that already has emotions is never downgraded by
     ///     <c>includeEmotions: false</c>; uninstall it first. Calls for the same pack are serialized (a second caller
     ///     waits for the first and then observes its result), and <see cref="GetPackState"/> reports
     ///     <see cref="SpeechModelState.Downloading"/> until the last concurrent caller finishes.
@@ -209,7 +214,7 @@ public sealed class ReferenceVoiceLibrary : IDisposable
     /// <exception cref="ArgumentException">Thrown when <paramref name="packId"/> is not a known pack.</exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled.</exception>
     /// <exception cref="ObjectDisposedException">Thrown when this instance is disposed.</exception>
-    /// <exception cref="SpeechModelStoreException">Thrown when an upgrade cannot remove the existing install because its files are in use.</exception>
+    /// <exception cref="SpeechModelStoreException">Thrown by the underlying store only for an explicit removal; an install reports failures through the result.</exception>
     public async Task<SpeechModelDownloadResult> InstallPackAsync(
         string packId,
         bool includeEmotions = true,
@@ -280,7 +285,7 @@ public sealed class ReferenceVoiceLibrary : IDisposable
         CancellationToken cancellationToken) =>
         InstallPackAsync(packId, includeEmotions: true, progress, cancellationToken);
 
-    /// <summary>Runs one install while holding the pack's install lock, backing up the installed copy during an upgrade.</summary>
+    /// <summary>Runs one install while holding the pack's install lock; an emotions upgrade installs a new side-by-side bundle.</summary>
     private async Task<SpeechModelDownloadResult> InstallSerializedAsync(
         ReferenceVoicePack pack,
         SpeechModelDownloader downloader,
@@ -288,86 +293,60 @@ public sealed class ReferenceVoiceLibrary : IDisposable
         IProgress<SpeechModelDownloadProgress>? progress,
         CancellationToken cancellationToken)
     {
-        // A crash during an earlier upgrade may have left the install renamed away
-        await RecoverAbandonedBackupsAsync(pack.Id).ConfigureAwait(false);
-
-        string? backup = null;
-        var installed = false;
+        bool upgrade;
         try
         {
-            if (includeEmotions && _packStore.IsInstalled(pack.Id) && !await PackHasEmotionsAsync(pack.Id, cancellationToken).ConfigureAwait(false))
-            {
-                // Upgrade: the downloader fast-paths an installed id, so move the voices-only install aside
-                // (not delete it) so any failure can put it back
-                backup = MoveCurrentAside(pack.Id);
-            }
+            // A crash during an earlier (0.3.x) upgrade may have left the install renamed away
+            await RecoverAbandonedBackupsAsync(pack.Id).ConfigureAwait(false);
 
-            var result = await downloader
-                .DownloadAsync(
-                    pack.Id,
-                    pack.DownloadDescriptor,
-                    (stagingDirectory, token) => ReferenceVoicePackInstaller.InstallAsync(pack, includeEmotions, stagingDirectory, token),
-                    progress,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            installed = result.Outcome == SpeechModelDownloadOutcome.Installed;
-            if (installed)
-            {
-                _failed.TryRemove(pack.Id, out _);
-            }
-            else
-            {
-                _failed[pack.Id] = 0;
-            }
-
-            return result;
+            // Upgrade: a voices-only install has the same pins as the emotions install (it is the same archive), so the
+            // downloader would treat it as current. Forcing a new bundle of the emotions variant installs it beside the
+            // voices-only one; the pointer flips only after it is complete, so a failed or canceled re-download leaves
+            // the previous voices-only install active and intact with nothing to restore.
+            upgrade = includeEmotions
+                      && _packStore.IsInstalled(pack.Id)
+                      && !await PackHasEmotionsAsync(pack.Id, cancellationToken).ConfigureAwait(false);
         }
-        finally
+        catch (SpeechModelStoreException ex)
         {
-            if (backup is not null)
-            {
-                // Cleanup must finish even when the install was canceled, so it takes no token
-                if (installed)
-                {
-                    await TryDeleteDirectoryAsync(backup).ConfigureAwait(false);
-                }
-                else
-                {
-                    await RestoreBackupAsync(pack.Id, backup).ConfigureAwait(false);
-                }
-            }
+            // An active-bundle pointer that stays unreadable (locked by another program) is a local I/O failure: report
+            // it like the downloader does for the same condition rather than letting it escape the install
+            _diagnostics.Report(
+                SpeechDiagnosticLevel.Error,
+                DiagnosticsCategory,
+                $"Failed to install reference voice pack '{pack.Id}': {ex.Message}");
+            _failed[pack.Id] = 0;
+            return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.IoFailure, ex);
         }
+
+        var result = await downloader
+            .DownloadAsync(
+                pack.Id,
+                pack.DownloadDescriptor,
+                (stagingDirectory, token) => ReferenceVoicePackInstaller.InstallAsync(pack, includeEmotions, stagingDirectory, token),
+                progress,
+                cancellationToken,
+                variant: includeEmotions ? EmotionsVariant : null,
+                forceNewBundle: upgrade)
+            .ConfigureAwait(false);
+
+        if (result.Outcome == SpeechModelDownloadOutcome.Installed)
+        {
+            _failed.TryRemove(pack.Id, out _);
+        }
+        else
+        {
+            _failed[pack.Id] = 0;
+        }
+
+        return result;
     }
 
-    /// <summary>Renames the pack's <c>current</c> folder to a unique sibling backup folder and returns the backup path.</summary>
-    /// <exception cref="SpeechModelStoreException">Thrown when the rename fails because the files are in use.</exception>
-    private string MoveCurrentAside(string packId)
-    {
-        var backup = Path.Join(_packStore.GetModelDirectory(packId), UpgradeBackupPrefix + Guid.NewGuid().ToString("N"));
-        try
-        {
-            Directory.Move(_packStore.GetCurrentDirectory(packId), backup);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            throw new SpeechModelStoreException(
-                $"Failed to upgrade reference voice pack '{packId}': its installed directory could not be moved aside, " +
-                "most likely because another process still has an open file handle into it.",
-                ex);
-        }
-
-        return backup;
-    }
-
-    /// <summary>Puts a backup back as the pack's <c>current</c> folder, discarding any partial replacement.</summary>
-    /// <remarks>Directory deletion has no asynchronous API, so it runs on the thread pool.</remarks>
-    private Task RestoreBackupAsync(string packId, string backup) => Task.Run(() => RestoreBackup(packId, backup));
-
-    /// <summary>Synchronous body of <see cref="RestoreBackupAsync"/>.</summary>
+    /// <summary>Puts a 0.3.x backup back as the pack's legacy <c>current</c> folder, discarding any partial replacement.</summary>
+    /// <remarks>Only used to recover a backup an interrupted 0.3.x upgrade left behind; a pack is never moved aside any more.</remarks>
     private void RestoreBackup(string packId, string backup)
     {
-        var current = _packStore.GetCurrentDirectory(packId);
+        var current = _packStore.GetLegacyCurrentDirectory(packId);
         try
         {
             if (Directory.Exists(current))
@@ -383,11 +362,11 @@ public sealed class ReferenceVoiceLibrary : IDisposable
             _diagnostics.Report(
                 SpeechDiagnosticLevel.Warning,
                 DiagnosticsCategory,
-                $"Could not restore reference voice pack '{packId}' after a failed upgrade: {ex.Message}");
+                $"Could not restore reference voice pack '{packId}' from an interrupted upgrade: {ex.Message}");
         }
     }
 
-    /// <summary>Restores or deletes backup folders left behind by an interrupted upgrade.</summary>
+    /// <summary>Restores or deletes backup folders left behind by an interrupted 0.3.x upgrade.</summary>
     /// <remarks>Directory deletion has no asynchronous API, so it runs on the thread pool.</remarks>
     private Task RecoverAbandonedBackupsAsync(string packId) => Task.Run(() => RecoverAbandonedBackups(packId));
 
@@ -417,7 +396,8 @@ public sealed class ReferenceVoiceLibrary : IDisposable
 
         foreach (var backup in backups)
         {
-            if (Directory.Exists(_packStore.GetCurrentDirectory(packId)))
+            // A backup only matters when nothing else is installed; otherwise it is stale and is discarded
+            if (_packStore.IsInstalled(packId) || Directory.Exists(_packStore.GetLegacyCurrentDirectory(packId)))
             {
                 TryDeleteDirectory(backup);
             }
@@ -427,9 +407,6 @@ public sealed class ReferenceVoiceLibrary : IDisposable
             }
         }
     }
-
-    /// <summary>Deletes a directory tree on the thread pool, ignoring failures.</summary>
-    private static Task TryDeleteDirectoryAsync(string path) => Task.Run(() => TryDeleteDirectory(path));
 
     /// <summary>Deletes a directory tree, ignoring failures.</summary>
     private static void TryDeleteDirectory(string path)

@@ -51,12 +51,16 @@ document).
 A ModelCommandsSubsystem test run passes when every test in the unit verification documents passes
 and:
 
-- `list-models` lists and filters the catalog correctly in both table and JSON form
-- `model-info` prints a known model's full identity and parameter surface and cleanly rejects an
+- `list-models` lists and filters the catalog correctly in both table and JSON form, and marks an installed model
+  with an update available (table suffix, JSON `UpdateAvailable`) without removing it from the `downloaded`
+  selection
+- `model-info` prints a known model's full identity and parameter surface (with the installed bundle, and the
+  current bundle for an out-of-date model) and cleanly rejects an
   unknown id, a missing id and an extra argument
 - `download` installs every requested model it can, isolates and reports any single model's reportable
   failure (invalid argument or operation) without abandoning the rest of the batch, lets unexpected
-  exceptions propagate, honors `--force`'s uninstall-then-redownload semantics,
+  exceptions propagate, honors `--force`'s uninstall-then-redownload semantics, upgrades an out-of-date
+  installed model without `--force` (and says the old install remains usable when the upgrade fails),
   and stops the whole batch on a genuine cancellation
 - `uninstall` and `clean` both treat "nothing to do" as a successful no-op
 - `list-voices` lists voices (table and JSON) with the consent note, and `voices` lists, installs,

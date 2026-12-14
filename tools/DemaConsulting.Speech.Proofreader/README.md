@@ -3,7 +3,8 @@
 Developer tool for listening to long-form text-to-speech output sentence by sentence and flagging what sounds wrong.
 It is never packed or shipped, and it is not a compliance gate: it is a listening aid for finding pronunciation,
 normalization, and voice problems in the models of `DemaConsulting.Speech` and for collecting them as test candidates.
-It works offline; it only lists the models that are already installed (it never downloads anything).
+It works offline; it only lists the models that are already installed (it never downloads anything). A model whose
+published bundle is newer than the installed one is labeled "(update available)" and stays usable.
 
 ## Running
 
@@ -18,7 +19,9 @@ dotnet run -c Release --project tools/DemaConsulting.Speech.Proofreader -- [--mo
 - `file`: a `.txt` or `.md` text, or a `.json` session, to open at start-up.
 
 Install models first with the Demo or the `ModelDownloader` tool (Kokoro, Piper and Chatterbox Turbo are
-listed when installed; models that are not installed are shown as such).
+listed when installed; models that are not installed are shown as such). To move a model labeled
+"(update available)" to the current bundle, run `speech-cli download <modelId>` or use the Demo's Update button; the
+Proofreader itself never downloads.
 
 ## Workflow
 

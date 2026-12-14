@@ -156,15 +156,17 @@ sections:
               - id: Speech-Models-SpeechModelDownloader-AlreadyInstalledNoOp
                 title: >-
                   The model downloader shall report the installed outcome immediately, without any
-                  network fetch or download scratch space, when the requested model id is already
-                  installed.
+                  network fetch, download scratch space or cross-process lock, when the requested
+                  model id is already installed from the files the model now declares.
                 justification: |
                   A host calling the download unconditionally on every launch (the documented
                   quickstart pattern) must not re-download and re-verify a model's full payload
-                  every time merely to confirm it is already installed; the check must be race-safe
-                  against a concurrent first-time install of the same model id.
+                  every time merely to confirm it is already installed, nor wait for another
+                  process; the check must be race-safe against a concurrent first-time install of
+                  the same model id.
                 tests:
                   - SpeechModelDownloader_DownloadAsync_AlreadyInstalled_ReturnsInstalledWithoutFetchingOrStaging
+                  - SpeechModelDownloader_DownloadAsync_InstalledAndPinsUnchanged_StillNoOp
 
               - id: Speech-Models-SpeechModelDownloader-AlreadyInstalledInfoDiagnostic
                 title: >-
@@ -202,14 +204,125 @@ sections:
               - id: Speech-Models-SpeechModelDownloader-AlreadyInstalledPreservesPriorInstall
                 title: >-
                   The model downloader shall leave a model's prior successful install unchanged
-                  when a second download is requested for the same, already-installed model id.
+                  when a second download is requested for the same, already-installed model id
+                  with the files the model was installed from.
                 justification: |
-                  A second request for an already-installed model id must be a safe no-op from the
-                  model's perspective; it must never regress an already-working model to a
-                  half-updated or removed state, even when the second request's descriptor would
-                  itself have failed checksum verification had it genuinely been re-attempted.
+                  A second request for a current, already-installed model id must be a safe no-op
+                  from the model's perspective; it must never regress an already-working model to a
+                  half-updated or removed state. (A request whose files differ is an upgrade, see
+                  the outdated-upgrade requirements.)
                 tests:
-                  - SpeechModelDownloader_DownloadAsync_SecondCallAfterPriorSuccess_TakesFastPathAndLeavesPriorInstallIntact
+                  - SpeechModelDownloader_DownloadAsync_InstalledAndPinsUnchanged_StillNoOp
+
+              - id: Speech-Models-SpeechModelDownloader-OutdatedUpgrade
+                title: >-
+                  When the requested model id is installed from files that differ from those the
+                  model now declares, the model downloader shall download and verify the new files,
+                  install them beside the old ones and make them the active install, without any
+                  force option, keeping the old install as the previous one.
+                justification: |
+                  A revised model (a new bundle revision under the same id) must reach users
+                  through the same download call a host already makes at every launch; installing
+                  beside the old files, instead of replacing them, keeps the old install working
+                  throughout and reversible afterwards.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_InstalledButOutdated_UpgradesWithoutForceAndKeepsOldBundle
+                  - SpeechModelDownloader_DownloadAsync_LegacyCurrentB1_UpgradesToB2SideBySideLegacyUntouched
+                  - SpeechModelDownloader_DownloadAsync_VariantWithForceNewBundle_InstallsSideBySide
+
+              - id: Speech-Models-SpeechModelDownloader-OutdatedUpgradeKeepsPriorInstallOnFailure
+                title: >-
+                  When an upgrade of an installed model fails (a checksum mismatch, an install-step
+                  failure, a failure to switch to the new files) or is canceled, the model
+                  downloader shall report the failure and leave the old install active, usable and
+                  still outdated, with no scratch content left.
+                justification: |
+                  An upgrade attempt must never leave a working model worse off than before it.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_OutdatedUpgradeChecksumMismatch_KeepsOldActive
+                  - SpeechModelDownloader_DownloadAsync_OutdatedUpgradeInstallHookFails_KeepsOldBundleAndManifest
+                  - SpeechModelDownloader_DownloadAsync_OutdatedUpgradeCanceled_ThrowsAndKeepsOldActive
+                  - SpeechModelDownloader_DownloadAsync_PointerFlipFails_OldInstallStillActiveAndReportsIoFailure
+                  - SpeechModelDownloader_DownloadAsync_BundleNameReusedWithDifferentPins_FailsAndKeepsInstalled
+
+              - id: Speech-Models-SpeechModelDownloader-OfflineUpgradeKeepsActive
+                title: >-
+                  When an upgrade cannot reach the network, the model downloader shall report the
+                  network-blocked outcome and leave the old install active and usable.
+                justification: |
+                  An offline user must keep a working model; a stale model is better than none.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_OutdatedUpgradeOffline_ReportsNetworkBlockedAndKeepsOldActive
+
+              - id: Speech-Models-SpeechModelDownloader-UpgradeAdoptsCommittedBundle
+                title: >-
+                  When a bundle for the model's current files was already installed but never made
+                  active (an earlier attempt was interrupted at its last step), the model downloader
+                  shall make it active without downloading again, and shall also sweep scratch
+                  content abandoned by earlier interrupted attempts.
+                justification: |
+                  A crash at the last step of a multi-gigabyte download must not cost the user the
+                  download.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_BundleCommittedButNotActivated_AdoptsWithoutDownloading
+                  - SpeechModelDownloader_DownloadAsync_StagingLeftBehind_IsSweptAndInstallSucceeds
+
+              - id: Speech-Models-SpeechModelDownloader-OutdatedUpgradeInfoDiagnostic
+                title: >-
+                  The model downloader shall report an informational diagnostic naming the model
+                  when it starts to upgrade an outdated install.
+                justification: |
+                  A host diagnosing why a launch downloaded again can see that the model was out of
+                  date.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_OutdatedUpgrade_ReportsInfoDiagnostic
+
+              - id: Speech-Models-SpeechModelDownloader-OutdatedUpgradeRunsInstallHook
+                title: >-
+                  The model downloader shall run a model's own post-download install step on the new
+                  files of an upgrade, and shall not run it for an install that is current.
+                justification: |
+                  A bundled model's files only become usable once its install step has unpacked and
+                  verified them, whether the install is the first or an upgrade.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_OutdatedUpgradeRunsInstallHook
+
+              - id: Speech-Models-SpeechModelDownloader-PinnedInstallNeverUpgraded
+                title: >-
+                  The model downloader shall leave an install whose active bundle is pinned as it is,
+                  without downloading, whatever the model now declares.
+                justification: |
+                  A pin records the decision to stay on this bundle (for example after a rollback);
+                  upgrading behind it would undo that decision on the next launch.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_WhilePinned_IsNoOpAndKeepsPinnedBundle
+
+              - id: Speech-Models-SpeechModelDownloader-LockTimeoutReportsIoFailure
+                title: >-
+                  The model downloader shall install under the model's cross-process writer lock,
+                  report an I/O-failure outcome with a clear error, without downloading, when
+                  another process or instance keeps the lock for the whole bounded wait, and find a
+                  finished install of the same files once it gets its turn instead of downloading
+                  again.
+                justification: |
+                  Two applications (or two instances of one) starting together must not both
+                  download and install the same multi-gigabyte model, and neither may hang behind
+                  the other.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_LockHeldByOtherStore_ReturnsIoFailureWithClearMessage
+                  - SpeechModelDownloader_DownloadAsync_TwoStoreInstancesSameModel_SecondWaitsThenFindsInstalled
+
+              - id: Speech-Models-SpeechModelDownloader-PointerLockedReportsIoFailure
+                title: >-
+                  The model downloader shall report an I/O-failure outcome with the store's clear
+                  error, without downloading, when the installed model's active-bundle pointer is
+                  present but stays unreadable (locked by another program), instead of treating the
+                  model as not installed.
+                justification: |
+                  Treating a locked pointer as "not installed" would start a multi-gigabyte
+                  re-download of a model that is installed; a failed result lets the host retry.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading
 
               - id: Speech-Models-SpeechModelDownloader-InvokesModelInstallHook
                 title: >-
@@ -234,7 +347,7 @@ sections:
                   An already-installed model takes the no-op path, so its unpacking code must not
                   run again.
                 tests:
-                  - SpeechModelDownloader_DownloadAsync_WithModel_SecondCallAfterPriorSuccess_TakesFastPathAndNeverInvokesInstallHook
+                  - SpeechModelDownloader_DownloadAsync_WithModel_SecondCallWithUnchangedPins_TakesFastPathAndNeverInvokesInstallHook
 
               - id: Speech-Models-SpeechModelDownloader-InstallHookFailureIsHandledLikeDownloadFailure
                 title: >-
@@ -459,7 +572,7 @@ sections:
                 tests:
                   - SpeechModelDownloader_DownloadAsync_ValidBundle_InstallsVendorFilesAndLicenses
                   - SpeechModelDownloader_DownloadAsync_BundleZipChecksumMismatch_ReportsChecksumMismatch
-                  - SpeechModelDownloader_DownloadAsync_BundleExtractionFails_LeavesNoCurrentAndKeepsPriorInstall
+                  - SpeechModelDownloader_DownloadAsync_BundleExtractionFails_LeavesNothingInstalledAndKeepsPriorInstall
 
               - id: Speech-Models-SpeechModelDownloader-BundleMirrorPath
                 title: >-

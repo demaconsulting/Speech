@@ -80,7 +80,7 @@
                        TextWrapping="Wrap"
                        IsVisible="{Binding HasFailureMessage}"
                        Foreground="IndianRed" />
-            <Button Content="Download"
+            <Button Content="{Binding ActionText}"
                     IsEnabled="{Binding CanDownload}"
                     Command="{Binding $parent[ListBox].((models:ModelCatalogViewModel)DataContext).DownloadCommand}"
                     CommandParameter="{Binding}"

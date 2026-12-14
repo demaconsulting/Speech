@@ -91,3 +91,18 @@ sections:
                   silently describe only the first model.
                 tests:
                   - ModelInfoCommand_Run_ExtraArgument_ThrowsArgumentException
+
+              - id: SpeechCli-ModelCommands-ModelInfoUpdateAvailable
+                title: >-
+                  The tool shall print the installed bundle of an installed model in `model-info`,
+                  and for a model with an update available shall mark the state as
+                  `Downloaded (update available)` and also print the current bundle.
+                justification: |
+                  An operator deciding whether to update needs to see which bundle is installed
+                  and which one is current; an up-to-date or missing model must not show a
+                  misleading current-bundle line.
+                tests:
+                  - ModelInfoCommand_Run_UpdateAvailable_PrintsInstalledAndCurrentBundle
+                  - ModelInfoCommand_Run_InstalledUpToDate_PrintsInstalledBundleOnly
+                  - ModelInfoCommand_Run_NotInstalled_PrintsNoBundleLines
+                  - ModelInfoCommand_Run_LegacyInstallWithoutBundleNames_PrintsNoBundleLines

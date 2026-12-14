@@ -222,7 +222,8 @@ public sealed class ReferenceVoiceLibraryTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that installing with emotions over a voices-only install upgrades it (the old install is moved aside, then replaced) and that a
+    ///     Proves that installing with emotions over a voices-only install upgrades it (the emotions variant is installed as a
+    ///     new side-by-side bundle and the pointer flips to it, keeping the voices-only bundle as the previous one) and that a
     ///     later request for the base voices only never downgrades or downloads again.
     /// </summary>
     [Fact]
@@ -231,6 +232,7 @@ public sealed class ReferenceVoiceLibraryTests : IDisposable
         // Arrange
         using var library = NewLibrary(ReferenceVoiceTestPacks.BuildTypicalZip(), out var client);
         await library.InstallPackAsync("voice-zero-1.0", includeEmotions: false, cancellationToken: TestContext.Current.CancellationToken);
+        var voicesOnlyDirectory = library.GetPackDirectory("voice-zero-1.0");
 
         // Act
         var upgrade = await library.InstallPackAsync("voice-zero-1.0", cancellationToken: TestContext.Current.CancellationToken);
@@ -243,6 +245,8 @@ public sealed class ReferenceVoiceLibraryTests : IDisposable
         Assert.True((await library.PackHasEmotionsAsync("voice-zero-1.0", TestContext.Current.CancellationToken)));
         Assert.NotNull(library.EnumerateVoices().Single(voice => voice.Id == "alana_jordan").MoodClips);
         Assert.Equal(SpeechModelState.Downloaded, library.GetPackState("voice-zero-1.0"));
+        Assert.NotEqual(voicesOnlyDirectory, library.GetPackDirectory("voice-zero-1.0"));
+        Assert.True(Directory.Exists(voicesOnlyDirectory));
     }
 
     /// <summary>
@@ -667,19 +671,29 @@ public sealed class ReferenceVoiceLibraryTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that an install restores a backup left behind by an interrupted upgrade (the installed folder
-    ///     missing, a backup present) instead of downloading again.
+    ///     Proves that an install restores a backup left behind by an interrupted 0.3.x upgrade (a legacy install whose
+    ///     <c>current/</c> folder was renamed away, a backup present) instead of downloading again.
     /// </summary>
     [Fact]
     public async Task ReferenceVoiceLibrary_InstallPack_AbandonedBackup_IsRestored()
     {
-        // Arrange
+        // Arrange: turn the installed pack into a 0.3.x legacy install (current/ + manifest, no pointer), then rename
+        // current/ away as an interrupted 0.3.x upgrade did
         using var library = NewLibrary(ReferenceVoiceTestPacks.BuildTypicalZip(), out var client);
         await library.InstallPackAsync("voice-zero-1.0", cancellationToken: TestContext.Current.CancellationToken);
         var store = new SpeechModelStore(new SpeechModelStoreOptions { RootPathOverride = library.RootPath });
-        var current = store.GetCurrentDirectory("voice-zero-1.0");
-        var backup = Path.Join(store.GetModelDirectory("voice-zero-1.0"), "current.upgrade-backup-" + Guid.NewGuid().ToString("N"));
+        var modelDirectory = store.GetModelDirectory("voice-zero-1.0");
+        var current = store.GetLegacyCurrentDirectory("voice-zero-1.0");
+        Directory.Move(library.GetPackDirectory("voice-zero-1.0"), current);
+        Directory.Delete(Path.Join(modelDirectory, "bundles"), recursive: true);
+        File.Delete(Path.Join(modelDirectory, "active-bundle.json"));
+        await File.WriteAllTextAsync(
+            Path.Join(modelDirectory, "install-manifest.json"),
+            """{"TotalSizeBytes":1,"InstalledAtUtc":"2026-01-01T00:00:00+00:00"}""",
+            TestContext.Current.CancellationToken);
+        var backup = Path.Join(modelDirectory, "current.upgrade-backup-" + Guid.NewGuid().ToString("N"));
         Directory.Move(current, backup);
+        Assert.False(store.IsInstalled("voice-zero-1.0"));
 
         // Act
         var result = await library.InstallPackAsync("voice-zero-1.0", cancellationToken: TestContext.Current.CancellationToken);
@@ -688,6 +702,7 @@ public sealed class ReferenceVoiceLibraryTests : IDisposable
         Assert.Equal(SpeechModelDownloadOutcome.Installed, result.Outcome);
         Assert.True(Directory.Exists(current));
         Assert.False(Directory.Exists(backup));
+        Assert.True(store.IsInstalled("voice-zero-1.0"));
         Assert.Single(client.Requests);
     }
 
@@ -965,30 +980,58 @@ public sealed class ReferenceVoiceLibraryTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that an upgrade whose installed folder cannot be moved aside fails with a store exception and
-    ///     leaves the voices-only install intact and listed.
+    ///     Proves that an upgrade installs the emotions variant as a new side-by-side bundle even while a file of the
+    ///     previous voices-only install is open (a loaded voice), succeeds without ever renaming that folder, and keeps
+    ///     the old install as the previous bundle.
     /// </summary>
-    /// <remarks>An open file handle blocks a directory rename reliably only on Windows.</remarks>
     [Fact]
-    public async Task ReferenceVoiceLibrary_InstallPack_UpgradeWithLockedCurrent_ThrowsAndKeepsInstall()
+    public async Task ReferenceVoiceLibrary_InstallPack_UpgradeWithOpenVoiceFile_SucceedsBesideOldBundle()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            Assert.Skip("Open-handle directory-rename blocking is only reliably reproducible on Windows.");
-        }
-
-        // Arrange
+        // Arrange: a voices-only install with one of its files held open
         using var library = NewLibrary(ReferenceVoiceTestPacks.BuildTypicalZip(), out var client);
         await library.InstallPackAsync("voice-zero-1.0", includeEmotions: false, cancellationToken: TestContext.Current.CancellationToken);
-        var lockedFile = Directory.EnumerateFiles(Path.Join(library.GetPackDirectory("voice-zero-1.0"), "voices")).First();
+        var oldDirectory = library.GetPackDirectory("voice-zero-1.0");
+        var lockedFile = Directory.EnumerateFiles(Path.Join(oldDirectory, "voices")).First();
         using var handle = new FileStream(lockedFile, FileMode.Open, FileAccess.Read, FileShare.Read);
 
-        // Act & Assert
-        await Assert.ThrowsAsync<SpeechModelStoreException>(() => library.InstallPackAsync("voice-zero-1.0", cancellationToken: TestContext.Current.CancellationToken));
+        // Act
+        var upgrade = await library.InstallPackAsync("voice-zero-1.0", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, upgrade.Outcome);
         Assert.Equal(SpeechModelState.Downloaded, library.GetPackState("voice-zero-1.0"));
-        Assert.NotEmpty(library.EnumerateVoices());
-        Assert.Single(client.Requests);
+        Assert.True(await library.PackHasEmotionsAsync("voice-zero-1.0", TestContext.Current.CancellationToken));
+        Assert.NotEqual(oldDirectory, library.GetPackDirectory("voice-zero-1.0"));
+        Assert.True(File.Exists(lockedFile));
+        Assert.Equal(2, client.Requests.Count);
     }
+
+    /// <summary>
+    ///     Proves that an install whose upgrade probe cannot read the pack's active-bundle pointer (another program keeps
+    ///     it locked for the whole retry) reports an <see cref="SpeechModelDownloadOutcome.IoFailure"/> result instead of
+    ///     letting the store exception escape, without downloading and without disturbing the installed pack.
+    /// </summary>
+    [Fact]
+    public async Task ReferenceVoiceLibrary_InstallPack_PointerPersistentlyLocked_ReturnsIoFailure()
+    {
+        // Arrange: a voices-only install whose pointer is then held open exclusively
+        using var library = NewLibrary(ReferenceVoiceTestPacks.BuildTypicalZip(), out var client);
+        await library.InstallPackAsync("voice-zero-1.0", includeEmotions: false, cancellationToken: TestContext.Current.CancellationToken);
+        var requestsBefore = client.Requests.Count;
+        var modelDirectory = new SpeechModelStore(new SpeechModelStoreOptions { RootPathOverride = library.RootPath })
+            .GetModelDirectory("voice-zero-1.0");
+        using var held = new FileStream(
+            Path.Join(modelDirectory, "active-bundle.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        // Act
+        var result = await library.InstallPackAsync("voice-zero-1.0", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.IoFailure, result.Outcome);
+        Assert.IsType<SpeechModelStoreException>(result.Error);
+        Assert.Equal(requestsBefore, client.Requests.Count);
+    }
+
     /// <summary>A download client that serves fixed bytes and records requested URIs.</summary>
     internal sealed class FakeClient(byte[] payload) : IModelDownloadClient
     {

@@ -7,6 +7,7 @@ package Speech_ModelManagementSubsystem {
     private import Speech_ReferenceVoiceLibrary::*;
     private import Speech_ReferenceVoicePack::*;
     private import Speech_ReferenceVoicePackInstaller::*;
+    private import Speech_ModelStoreLock::*;
     private import Speech_SpeechModelCatalog::*;
     private import Speech_SpeechModelContract::*;
     private import Speech_SpeechModelDescriptor::*;
@@ -25,7 +26,9 @@ package Speech_ModelManagementSubsystem {
     private import Speech_ZipEntryPathValidator::*;
 
     part def ModelManagementSubsystem {
-        doc /* Per-user speech model storage with atomic install/repair/uninstall, the queued download-verify-install
+        doc /* Per-user speech model storage with side-by-side bundles and an atomically switched active-bundle pointer
+             * (earlier installs resolved in place), stale-install detection and upgrade, a cross-process writer lock,
+             * the queued download-verify-install
              * orchestration and mockable HTTP seam that fetch and install a model's files with honest failure states,
              * and the model catalog/contract seam: typed tunable-parameter descriptors, the common ISpeechModel
              * contract with its role-marker interfaces (including the ISynthesisModel ResolveSpeakerId hook), and
@@ -44,6 +47,7 @@ package Speech_ModelManagementSubsystem {
 
         part speechModelStoreOptions : SpeechModelStoreOptions;
         part speechModelStore : SpeechModelStore;
+        part modelStoreLock : ModelStoreLock;
         part speechModelStoreException : SpeechModelStoreException;
         part speechModelDownloadFile : SpeechModelDownloadFile;
         part speechModelDownloadDescriptor : SpeechModelDownloadDescriptor;

@@ -41,17 +41,16 @@ SpeechPhonemesEn English phonemizer library system and its constituent software 
   `AudioResampler`
 - **PortAudio (Subsystem)** — Internal child subsystem under AudioSubsystem that isolates
   PortAudioSharp2 and supplementary host-API P/Invoke bindings behind mockable abstractions
-- **ModelManagementSubsystem (Subsystem)** — Per-user speech model storage with atomic
-  install/repair/uninstall, the queued download-verify-install orchestration and mockable
-  HTTP seam that fetch and install a model's files with honest failure states, and the model
-  catalog/contract seam: typed tunable-parameter descriptors, the common per-model contract
-  and its role-marker interfaces (the extension point concrete models implement), and catalog
-  enumeration of the host-registered known-model list alongside install state; the optional
-  download-mirror redirect (`DownloadMirror`); model bundles (`SpeechModelBundle`) that install
-  a model's vendor files (the unmodified upstream files, or a file derived from one by a documented, pinned
-  transformation) from one pinned zip with per-file verification, and resumable
-  downloads; and the reference-voice pack, its installer and
-  the `ReferenceVoiceLibrary` that lists user-folder and installed-pack voices
+- **ModelManagementSubsystem (Subsystem)** — Per-user speech model storage with side-by-side bundles (an atomically
+  switched active-bundle pointer, in-place support for earlier installs, retention of the previous bundle),
+  stale-install detection and upgrade, a cross-process writer lock, the queued download-verify-install orchestration and
+  mockable HTTP seam that fetch and install a model's files with honest failure states, and the model catalog/contract
+  seam: typed tunable-parameter descriptors, the common per-model contract and its role-marker interfaces (the extension
+  point concrete models implement), and catalog enumeration of the host-registered known-model list alongside install
+  state; the optional download-mirror redirect (`DownloadMirror`); model bundles (`SpeechModelBundle`) that install a
+  model's vendor files (the unmodified upstream files, or a file derived from one by a documented, pinned
+  transformation) from one pinned zip with per-file verification, and resumable downloads; and the reference-voice pack,
+  its installer and the `ReferenceVoiceLibrary` that lists user-folder and installed-pack voices
 - **RecognitionSubsystem (Subsystem)** — Streaming speech-to-text: the public async
   Engine/Session recognizer contract and result types, the composition root (`LoadAsync`/
   `CreateSessionAsync`) with honest unavailable fallbacks and engine exclusivity lease, the
@@ -356,7 +355,8 @@ devices, and the managed audio-file pipeline (WAV and FLAC decoding behind `Audi
 contains a child `PortAudio` subsystem that
 isolates the PortAudioSharp2 wrapper and the supplementary host-API P/Invoke bindings behind
 internal, mockable abstractions. `ModelManagementSubsystem` provides
-per-user speech model storage with atomic install/repair/uninstall, a queued
+per-user speech model storage with side-by-side bundles and an atomically switched active-bundle pointer,
+stale-install detection and upgrade, a queued
 download-verify-install orchestration with a mockable HTTP seam and an optional download mirror,
 the reference-voice library and installable reference-voice packs used by voice-cloning models,
 and the model catalog/
@@ -551,7 +551,8 @@ src/DemaConsulting.Speech/
 src/DemaConsulting.Speech/
 └── ModelManagementSubsystem/
     ├── SpeechModelStoreOptions.cs             — Host-configurable storage root override
-    ├── SpeechModelStore.cs                    — Atomic per-user model storage/install/uninstall
+    ├── SpeechModelStore.cs                    — Per-user model storage: side-by-side bundles, active-bundle pointer
+    ├── ModelStoreLock.cs                      — Cross-process per-model writer lock (internal)
     ├── SpeechModelStoreException.cs           — Thrown when a store operation cannot complete
     ├── DownloadMirror.cs                      — Optional download-URI mirror redirect
     ├── SpeechModelDownloaderOptions.cs        — Downloader tuning options

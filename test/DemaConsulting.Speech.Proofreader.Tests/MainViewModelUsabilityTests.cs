@@ -362,6 +362,73 @@ public class MainViewModelUsabilityTests
     }
 
     /// <summary>
+    ///     Validates that an installed model with an update available keeps its installed, playable
+    ///     state, says so in its dropdown label, and that a slot reports the update in its status.
+    /// </summary>
+    [Fact]
+    public void ModelChoice_UpdateAvailable_LabelSuffixAndStillInstalled()
+    {
+        using var context = new ViewModelContext();
+        var model = context.ViewModel.SlotA.Models[0].Descriptor.Model;
+
+        // Arrange: an installed model with an update available, an up-to-date one, and a missing one
+        var outdated = new ModelChoice(new SpeechModelDescriptor(model, SpeechModelState.Downloaded, true));
+        var current = new ModelChoice(new SpeechModelDescriptor(model, SpeechModelState.Downloaded));
+        var missing = new ModelChoice(new SpeechModelDescriptor(model, SpeechModelState.NotDownloaded));
+
+        // Assert
+        Assert.True(outdated.IsInstalled);
+        Assert.True(outdated.IsUpdateAvailable);
+        Assert.EndsWith(" (update available)", outdated.Label, StringComparison.Ordinal);
+        Assert.False(current.IsUpdateAvailable);
+        Assert.DoesNotContain("update available", current.Label, StringComparison.Ordinal);
+        Assert.False(missing.IsUpdateAvailable);
+        Assert.EndsWith(" (not installed)", missing.Label, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Validates that a slot whose selected model has an update available is still ready to play and
+    ///     its status mentions the update.
+    /// </summary>
+    [Fact]
+    public void ModelSlotViewModel_UpdateAvailable_IsReadyAndStatusMentionsUpdate()
+    {
+        using var context = new ViewModelContext();
+        var model = context.ViewModel.SlotA.Models[0].Descriptor.Model;
+
+        // Arrange
+        var slot = new ModelSlotViewModel("A");
+        slot.SetModels([new SpeechModelDescriptor(model, SpeechModelState.Downloaded, true)], 0);
+
+        // Assert
+        Assert.True(slot.IsReady);
+        Assert.Contains("Ready.", slot.StatusText, StringComparison.Ordinal);
+        Assert.Contains("update is available", slot.StatusText, StringComparison.Ordinal);
+        Assert.Null(slot.ToTarget().Problem);
+    }
+
+    /// <summary>
+    ///     Validates that the status of an up-to-date installed model and of a missing model is unchanged.
+    /// </summary>
+    [Fact]
+    public void ModelSlotViewModel_NotInstalled_StatusUnchanged()
+    {
+        using var context = new ViewModelContext();
+        var model = context.ViewModel.SlotA.Models[0].Descriptor.Model;
+
+        // Arrange
+        var upToDate = new ModelSlotViewModel("A");
+        upToDate.SetModels([new SpeechModelDescriptor(model, SpeechModelState.Downloaded)], 0);
+        var missing = new ModelSlotViewModel("B");
+        missing.SetModels([new SpeechModelDescriptor(model, SpeechModelState.NotDownloaded)], 0);
+
+        // Assert
+        Assert.Equal("Ready.", upToDate.StatusText);
+        Assert.False(missing.IsReady);
+        Assert.StartsWith("Not installed", missing.StatusText, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     ///     Validates the suggested export name: source file, model, the local time of the clock, and the folder of the source.
     /// </summary>
     /// <returns>A task that completes when the check is done.</returns>

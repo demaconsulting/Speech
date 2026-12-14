@@ -73,7 +73,7 @@ internal static class CommandDispatch
             UninstallCommand.RunAsync),
         new CommandDescriptor(
             "clean",
-            "clean <modelId>",
+            "clean <modelId> [--previous]",
             CleanCommand.RunAsync),
         new CommandDescriptor(
             "list-voices",

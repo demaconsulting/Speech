@@ -36,12 +36,39 @@ sections:
               - id: SpeechDemo-Models-DownloadAvailability
                 title: >-
                   The ModelListItemViewModel shall offer a download for a model row only when
-                  the model is neither installed nor already downloading.
+                  the model is not installed, or is installed with an update available, and is
+                  not already downloading.
                 justification: |
-                  Working installed content must not be disturbed, while a retry after failure
-                  must remain possible.
+                  Working, up-to-date installed content must not be disturbed, a retry after
+                  failure must remain possible, and an out-of-date install must be updatable.
                 tests:
                   - ModelListItemViewModel_CanDownload_EachState_ReflectsRetryPolicy
+                  - ModelListItemViewModel_UpToDateInstalled_CannotDownload
+
+              - id: SpeechDemo-Models-UpdateAvailablePresentation
+                title: >-
+                  The ModelListItemViewModel shall present an installed model with an update
+                  available as installed with an update available, offer it an Update action, and
+                  announce the derived values when the update-available flag changes.
+                justification: |
+                  A user must see that an installed model is out of date and be offered the update,
+                  while the model stays installed and usable.
+                tests:
+                  - ModelListItemViewModel_UpdateAvailable_StatusTextAndCanDownload
+                  - ModelListItemViewModel_ActionText_UpdateVersusDownload
+                  - ModelListItemViewModel_IsUpdateAvailable_Changed_NotifiesDerivedProperties
+
+              - id: SpeechDemo-Models-UnavailablePresentation
+                title: >-
+                  The ModelListItemViewModel shall present a model whose install state could not be
+                  read as unavailable, show the reason, and offer no download or update for it.
+                justification: |
+                  The model's real install state is unknown, so a download or update could conflict
+                  with it; the user must still see why the row is unavailable while the other rows
+                  keep working.
+                tests:
+                  - ModelListItemViewModel_Constructor_UnavailableDescriptor_ShowsReasonAndOffersNoDownload
+                  - ModelCatalogViewModel_DownloadAsync_UnavailableRow_DoesNotDownload
 
               - id: SpeechDemo-Models-ProgressVisibility
                 title: >-

@@ -79,6 +79,13 @@ adapter scenarios in `speech-model-catalog-adapter.md`: the compiled-in models e
 is refused, a never-installed model or pack is a no-op, voices from both folders enumerate, and an
 unknown pack id is an `ArgumentException`.
 
+##### Update-available enumeration and bundle names
+
+The requirement `SpeechCli-ModelCommands-UpdateAvailableEnumeration` is verified by the two bundle scenarios
+in `speech-model-catalog-adapter.md`: an install whose bundle is older than the current one is reported as
+`Downloaded` with an update available, together with its installed and current bundle names, and a model that
+is not installed has no installed bundle names.
+
 ##### SpeechModelCatalogAdapter_GetPreferredAudioFormat_NullDescriptor_ThrowsArgumentNullException
 
 ##### SpeechModelCatalogAdapter_CreateSynthesizerEngineAsync_NullDescriptor_ThrowsArgumentNullException

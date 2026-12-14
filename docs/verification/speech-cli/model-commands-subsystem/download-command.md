@@ -18,7 +18,8 @@ the unknown-id and missing-argument paths against the built tool. No test perfor
 The command is verified when models download sequentially in the given order, a single reportable failure (invalid
 argument or operation) is
 reported without abandoning the batch, an unexpected exception propagates, `--force` uninstalls only a downloaded model
-first, a
+first, an installed model with an update available is upgraded by a plain `download` (no uninstall, an `Updating`
+line, and a failed upgrade is reported as leaving the old install usable), a
 cancellation stops the whole batch, failures give a non-zero exit code, and invalid arguments are an
 `ArgumentException`.
 
@@ -78,6 +79,35 @@ remaining models are still attempted.
 **Scenario**: `--force` is given for a model that is not downloaded.
 
 **Expected**: No uninstall call is made.
+
+##### DownloadCommand_RunAsync_OutdatedModel_UpgradesWithoutForceAndReportsUpdating
+
+**Scenario**: A plain `download` (no `--force`) is run for a `Downloaded` model with an update available, whose
+installed bundle is `bundle-b1` and current bundle is `bundle-b2`.
+
+**Expected**: `Updating model 'model-1' (installed: bundle-b1, current: bundle-b2)` and
+`Model 'model-1' updated successfully.` are written (with a note that the previous bundle is kept), no uninstall call is
+made, the catalog is asked to download the model, the model no longer has an update available and the exit code is `0`.
+
+##### DownloadCommand_RunAsync_UpToDateModel_PrintsNoUpdatingLine
+
+**Scenario**: A plain `download` is run for a `Downloaded` model with no update available.
+
+**Expected**: No `Updating model` line is written and the usual installed message is.
+
+##### DownloadCommand_RunAsync_ForceOnOutdatedModel_StillUninstallsFirst
+
+**Scenario**: `--force` is given for a `Downloaded` model with an update available.
+
+**Expected**: The model is uninstalled and then downloaded, the `Uninstalling existing` line is written and no
+`Updating model` line is.
+
+##### DownloadCommand_RunAsync_OutdatedModelUpgradeFails_ReportsOldInstallRemainsUsable
+
+**Scenario**: The upgrade of an out-of-date model ends with the `NetworkBlocked` outcome.
+
+**Expected**: The error text names `failed to update` and says the previously installed version remains usable,
+the exit code is non-zero and the model still has an update available.
 
 ##### DownloadCommand_RunAsync_ReportsProgress_WritesPercentLine
 

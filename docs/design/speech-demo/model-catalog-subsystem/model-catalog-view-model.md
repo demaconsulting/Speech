@@ -51,18 +51,24 @@ and the empty-catalog message, driven entirely by `IModelCatalogService`.
   A failed read leaves the flag false; the method never faults. The constructor starts it and
   exposes the task as `InitialLoadTask`.
 - **DownloadAsync(row, cancellationToken)**: Ignores a null row and any row that cannot
-  currently be downloaded. Refuses with `VoiceBusyMessage` on the row while a pack is installing
+  currently be downloaded (an installed, up-to-date row cannot; an installed row with an update
+  available can, and its button reads `Update`). Refuses with `VoiceBusyMessage` on the row while a pack is installing
   (a pack change rebuilds, and so disposes, the catalog). Otherwise:
-  1. Clears the row's previous failure message and progress and marks it `Downloading`, so the
+  1. Clears the row's previous failure message and progress, remembers whether this is an **update** (the row
+     is `Downloaded` with `IsUpdateAvailable`) and marks it `Downloading`, so the
      button disables and the progress bar appears before the first byte arrives
-  2. Awaits the seam, forwarding the library's progress into the row's progress fraction
-  3. Maps the library's reported outcome: `Installed` marks the row `Downloaded` at full
+  2. Awaits the seam, forwarding the library's progress into the row's progress fraction. The library
+     upgrades an out-of-date model side by side, so an update is the same download request
+  3. Maps the library's reported outcome: `Installed` clears `IsUpdateAvailable` and marks the row `Downloaded` at full
      progress; any other outcome marks it `FailedOrCorrupt` with an explanation derived from the
-     outcome
+     outcome, except for an update, which restores the row to `Downloaded` with `IsUpdateAvailable` still set and a
+     note that the installed version is unchanged and still usable (a failed upgrade never touches the old install)
   4. Treats cancellation as `NotDownloaded` with a "Download canceled." note, because the
-     library guarantees a canceled download installs nothing
+     library guarantees a canceled download installs nothing; a canceled update restores the installed row
+     (`Downloaded`, update still available) with a note instead
   5. Treats an unexpected seam exception as `FailedOrCorrupt` carrying that exception's message,
-     because a presentation layer must not crash the application on a seam fault
+     because a presentation layer must not crash the application on a seam fault; an update that throws is restored
+     to the installed row with the message
 - **ApplyMirrorAsync()**: Asynchronous. While any model row is downloading or any pack row is
   installing, refuses outright - recording an explained `MirrorHasError`/`MirrorStatusMessage` and
   returning without calling `IModelCatalogService.ApplyMirror` at all - because that service call

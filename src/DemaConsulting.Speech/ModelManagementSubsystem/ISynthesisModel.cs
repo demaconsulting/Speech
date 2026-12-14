@@ -51,7 +51,7 @@ public interface ISynthesisModel : ISpeechModel
     /// </summary>
     /// <param name="installedModelDirectory">
     ///     The absolute path of the directory holding this model's installed files (the store's
-    ///     <c>current/</c> directory for this model). Must not be null or empty; the
+    ///     active bundle directory for this model, see <see cref="SpeechModelStore.GetCurrentDirectory"/>). Must not be null or empty; the
     ///     implementation combines it with its own known relative file names to produce the
     ///     absolute model/tokens/lexicon/etc. paths the engine requires.
     /// </param>
