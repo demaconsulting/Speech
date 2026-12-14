@@ -37,6 +37,23 @@ sections:
                   - TechnicalReadings_DashedGroupsAndPausedGroups_ReadTheGroups
                   - TechnicalReadings_IsIsbnAndShapeOf_DigitGroups_AreRecognized
 
+              - id: SpeechTextEn-Normalization-TechnicalReadings-DesignationCardinal
+                title: >-
+                  The TechnicalReadings unit shall read the number of a code or designation of four digits with no
+                  leading zero whose hundreds and tens digits are both 0 and whose last digit is not as its
+                  cardinal with no "and", and shall keep the reading of the identifier rules for every other
+                  number and for a number after a phone cue, a shortcode, a street number or word, a citation, a
+                  counter or section head, or a head of a fixed format, a PIN or a code.
+                justification: |
+                  A designation such as SCP-5001 or ISO 9001 is said as the number it is, "five thousand one",
+                  because "five zero zero one" stutters. Every other designation (SCP-173, Route 128, AES-128,
+                  SCP-035, 007) already has an established reading that people expect and that the owner approved,
+                  and a phone number, a port, a page or the digits of a PIN or code have a fixed reading too, so the
+                  thousand reading is limited to the one shape of number that no other rule reads well.
+                tests:
+                  - DecisionTable_DesignationDigits_FourDigitsWithZeroHundredsAndTens_AreTheCardinal
+                  - DecisionTable_Decide_ADesignationCue_ReadsThousandsAndAFixedFormatIsNot
+
               - id: SpeechTextEn-Normalization-TechnicalReadings-VersionsAddressesPhones
                 title: >-
                   The TechnicalReadings unit shall read the groups of a version by their length, the octets of an

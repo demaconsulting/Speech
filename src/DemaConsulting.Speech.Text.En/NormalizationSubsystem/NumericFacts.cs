@@ -793,6 +793,16 @@ internal static class NumericFacts
         index >= 0 && cue[index].Shape == PieceShape.DottedLetters && char.IsUpper(cue.Text[cue[index].Start]) && cue.TouchesNext(index);
 
     /// <summary>
+    ///     Tells whether a head of a fixed format, a secret or an established name (<c>port</c>, <c>PIN</c>, <c>code</c>, <c>Boeing</c>) stands before a number directly, after a copula (<c>the code was 1001</c>)
+    ///     or as a label (<c>code: 1001</c>), so that the thousand reading of a designation (R55) leaves the number alone.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for a fixed-number head.</returns>
+    internal static bool IsFixedNumberHead(CueContext cue, int index) =>
+        cue.PreviousIs(CueGroup.FixedNumber, index) || IsCopulaCue(cue, index, CueGroup.FixedNumber) || IsLabelBefore(cue, index, CueGroup.FixedNumber);
+
+    /// <summary>
     ///     Tells whether a number follows "to" after a phone word within three words (<c>Text STOP to 55555</c>), unless a counted noun follows it: a short code to send a message to.
     /// </summary>
     internal static bool IsShortcode(CueContext cue, int index, int previous) =>

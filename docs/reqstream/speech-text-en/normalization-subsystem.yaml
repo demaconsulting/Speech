@@ -321,6 +321,7 @@ sections:
               words are spoken, so the library, not each model package, owns the reading.
             children:
               - SpeechTextEn-Normalization-TechnicalReadings-Identifiers
+              - SpeechTextEn-Normalization-TechnicalReadings-DesignationCardinal
               - SpeechTextEn-Normalization-TechnicalReadings-VersionsAddressesPhones
               - SpeechTextEn-Normalization-DialectReadings-Dialects
               - SpeechTextEn-Normalization-DialectReadings-Names

@@ -8,9 +8,9 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
-and a last group (`R44` to `R54`, owner decisions of the third review and the proofreader flags) closes the remaining
-questions. They refine the first round and **win where the two conflict**; the section "Where round 2 overrides round 1"
-lists the places. A `basis` such as `convention:Q26+R16` names both.
+and a last group (`R44` to `R55`, owner decisions of the third review, the proofreader flags and the thousand reading of
+a designation) closes the remaining questions. They refine the first round and **win where the two conflict**; the
+section "Where round 2 overrides round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 ## Recurring principles
 
@@ -71,7 +71,8 @@ lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 - **Decision**: Identifier or value first; for a 4-digit identifier, pairs if neither pair starts with 0 and pairs are
   no longer than digits (ties go to pairs), else digit by digit with "zero"; 5 or more digits digit by digit; values as
-  cardinals with no "and".
+  cardinals with no "and". The number of a designation of the shape D00D (`SCP-5001`) is the exception, a cardinal by
+  R55.
 - **Examples**:
   - 4090 forty ninety
   - 8080 eighty eighty
@@ -110,7 +111,8 @@ lists the places. A `basis` such as `convention:Q26+R16` names both.
 ### Q8b: Zero or "oh"
 
 - **Decision**: "oh" for a single zero among other digits; "zero" for repeated zeros and for a zero that is a whole
-  group or value.
+  group or value. It applies except for the designation shape D00D and D000 (`SCP-5001`), which R55 reads as a
+  cardinal.
 - **Examples**:
   - 307 three oh seven
   - 90210 nine oh two one oh
@@ -348,7 +350,8 @@ lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R54` (owner decisions of the third review and the proofreader flags) follow in their own
+decisions) and `R44` to `R55` (owner decisions of the third review, the proofreader flags and the thousand reading of a
+designation) follow in their own
 sections and refine these rounds.
 
 ### Where round 2 overrides round 1
@@ -843,3 +846,36 @@ Their numbers are stable and never reused.
   - Highs of –5 to –10°C → Highs of minus five to minus ten degrees Celsius
   - 5 –10 → five to ten
   - 5–10 → five to ten
+
+### R55: The number of a designation of the shape D00D or D000 is a cardinal
+
+- **Decision**: In a code or designation context (`SCP-5001`, `ISO 9001`, `Model 3007`, `Badge 2000`, `D1001`), a
+  four-digit number with no leading zero whose hundreds and tens digits are both 0 (the shapes D00D and D000) is read as
+  the cardinal, "X thousand" or "X thousand Y", with no "and": `SCP-5001` is "S C P five thousand one", `SCP-3008` "S C
+  P three thousand eight", `ISO 9001` "I S O nine thousand one", `SCP-1001` "S C P one thousand one" and `Badge 2000`
+  "Badge two thousand". The owner chose this reading because "five zero zero one" stutters. Everything else keeps its
+  earlier reading: a leading zero (`SCP-049`, `007`, `0123`), three digits (`Route 128`, `AES-128`, `Room 305`,
+  `SCP-173`), a four-digit number with another shape (`SCP-5010` "fifty ten", `SCP-9999`, `RFC 8446`, `RFC 2119`), five
+  or more digits (`SCP-50012`) and a number after a head of a fixed format: a phone cue, a street number, a citation, a
+  counter or section head, a port, an extension, a line, a page, a named product (`Office 365`, `Boeing 747`) and the
+  heads PIN, code and passcode (`gate code 1001` stays "one zero zero one", `PIN 0123` stays digit by digit). The
+  fixed-number heads are the data group `fixed-number` of `cues.tsv`.
+- **History**: a general scorer was tried first. It generated the candidate readings of every code of three or four
+  digits (digits, digits with "oh" for every zero, the cardinal, the grouped form) and spoke the one with the fewest
+  syllables, adding a penalty for a repeated word. It moved 136 corpus rows and contradicted labels the owner had
+  approved: `AES-128` "one twenty eight" became "one two eight" (as did `Route 128` and `Flight UA 237`), `SCP-035`
+  "zero three five" became "oh three five" and `007` "zero zero seven" became "oh oh seven" (the zero or "oh" rule of
+  Q1 and Q8b), `RFC 2119` changed, `SCP-9999` became "ninety nine ninety nine", and a digit and a pair (Q8) became
+  digit by digit in about 36 rows. It was narrowed to the one shape above, where the owner's choice is clear. The
+  trial is described in `IDEAS.md` (T-02.5) and left as a backlog item.
+- **Examples**:
+  - SCP-5001 → S C P five thousand one
+  - SCP-3008 → S C P three thousand eight
+  - ISO 9001 → I S O nine thousand one
+  - SCP-1001 → S C P one thousand one
+  - Badge 2000 → Badge two thousand
+  - gate code 1001 → gate code one zero zero one
+  - PIN 0123 → PIN zero one two three
+  - SCP-5010 → S C P fifty ten
+  - SCP-173 → S C P one seventy three
+  - SCP-049 → S C P zero four nine

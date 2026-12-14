@@ -849,7 +849,7 @@ internal static class DialectReadings
             }
 
             // A plain count before a word (2000-seat) is a number; a group after a code or another group is an identifier
-            return before.Length == 0 && after.Length > 0 && char.IsAsciiLetter(after[0]) ? NumericReadings.Value(part) : DigitRun(part);
+            return before.Length == 0 && after.Length > 0 && char.IsAsciiLetter(after[0]) ? NumericReadings.Value(part) : DigitRun(part, designation: true);
         }
 
         if (number && TryNumberPart(cue.Data, part, out var words))
@@ -1027,9 +1027,16 @@ internal static class DialectReadings
         return camel ? CamelWords(data, run)?.Spoken ?? run : run;
     }
 
-    /// <summary>Reads a run of digits of a code-like token: one or two digits as a number, more as an identifier.</summary>
-    private static string DigitRun(string run) =>
-        run.Length <= 2 ? TechnicalReadings.DashedComponent(run) : TechnicalReadings.IdentifierDigits(run, afterLetterCode: false).Words;
+    /// <summary>Reads a run of digits of a code-like token: one or two digits as a number, more as an identifier; a hyphenated part is a designation (R55).</summary>
+    private static string DigitRun(string run, bool designation = false)
+    {
+        if (run.Length <= 2)
+        {
+            return TechnicalReadings.DashedComponent(run);
+        }
+
+        return designation ? TechnicalReadings.DesignationDigits(run).Words : TechnicalReadings.IdentifierDigits(run, afterLetterCode: false).Words;
+    }
 
     /// <summary>Reads a word of letters inside backticks by the code dialect (<c>dotnet</c> is "dot net", <c>ls</c> "L S"); <see langword="null"/> for any other piece.</summary>
     internal static string? BacktickWord(NormalizationData data, string text, string inner) =>

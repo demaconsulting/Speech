@@ -1011,7 +1011,7 @@ internal static class WordReadings
                 }
                 else
                 {
-                    words = TechnicalReadings.IdentifierDigits(run, afterLetterCode: false).Words;
+                    words = TechnicalReadings.DesignationDigits(run).Words;
                 }
 
                 parts.Add(words);

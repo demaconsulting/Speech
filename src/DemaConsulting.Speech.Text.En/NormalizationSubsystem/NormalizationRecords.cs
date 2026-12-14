@@ -407,6 +407,9 @@ internal enum CueGroup
     /// <summary>A section marker before a dotted number (<c>Section</c>, <c>§</c>).</summary>
     Section,
 
+    /// <summary>A head before a number whose reading a fixed format, a secret or an established name decides, so the thousand reading of a designation (R55) never applies to it (<c>pin</c>, <c>code</c>, <c>port</c>, <c>ext</c>, <c>line</c>, <c>Office</c>, <c>Boeing</c>).</summary>
+    FixedNumber,
+
     /// <summary>A noun a year dates (<c>dollars</c> in <c>1995 dollars</c>).</summary>
     DatedNoun,
 

@@ -24,9 +24,12 @@ first piece flagged as a sentence start. The identifier rules are also proved by
 
 - **Digit by digit**: digits of any length are read one by one; a token longer than one chunk of 64 digits loses no
   digit
-- **Identifiers**: three or more digits follow the identifier rules T-02.1 to T-02.4 and the default; the groups of a
-  dashed identifier are read by their length with "dash", a familiar pattern with pauses, an ISBN shape is recognized
-  and the shape of groups is the length of each
+- **Identifiers**: three or more digits follow the identifier rules T-02.1 to T-02.4 and the default; four digits with
+  no leading zero and a 0 in the hundreds and tens places, such as `5001`, are the cardinal ("five thousand one",
+  T-02.5, R55) after a designation head, in a hyphenated code or after a letter, unless a fixed format (a port, a phone
+  cue, a street number, a counter or section head, a PIN or code head, an extension, a line number, a named product)
+  stands before the number; the groups of a dashed identifier are read by their length with "dash", a familiar pattern
+  with pauses, an ISBN shape is recognized and the shape of groups is the length of each
 - **Versions and addresses**: the groups of a version are read by their length, and the octets of an address at their
   shortest reading with "dot"
 - **Phone numbers**: the phone shapes are recognized by the lengths of the groups, a phone number is read in groups with
@@ -40,6 +43,8 @@ first piece flagged as a sentence start. The identifier rules are also proved by
 
 **Tests**: `TechnicalReadings_SpellDigits_MoreThan64Digits_ReadsEveryDigit`,
 `DecisionTable_IdentifierDigits_ThreeOrMoreDigits_FollowsTheT02Rules`,
+`DecisionTable_DesignationDigits_FourDigitsWithZeroHundredsAndTens_AreTheCardinal`,
+`DecisionTable_Decide_ADesignationCue_ReadsThousandsAndAFixedFormatIsNot`,
 `TechnicalReadings_DashedGroupsAndPausedGroups_ReadTheGroups`,
 `TechnicalReadings_IsIsbnAndShapeOf_DigitGroups_AreRecognized`
 
@@ -47,10 +52,15 @@ Seventy sevens are read as 70 words "seven". The identifier rows give T-02.2 for
 oh five" and the round `200` "two hundred"; T-02.3 for `1500` "fifteen hundred" and `3000` "three thousand"; T-02.4 for
 `4090` "forty ninety"; the default for `007`, `8446`, `3007`, `0100` and `90210`, which are read digit by digit; and
 T-02.1 for `2000` after a letter code ("two zero zero zero"), while `111` after a letter code is still T-02.2 ("one
-eleven"). The dashed groups `5495-22` are "five four nine five dash twenty two", `049-2` "zero four nine dash two" and
-`12-3456` "twelve dash three four five six"; the paused groups `123-45-6789` are "one two three, four five, six seven
-eight nine". `978-3-16-148410-0` and `0-306-40615-2` are an ISBN and `12-34-56-78` and `978-3-16` are not; the shape
-of `555-123-4567` is `334` and that of an 11-digit group is `9`.
+eleven"). The designation rows give T-02.5 for `5001` "five thousand one", `3008` "three thousand eight" and `1001` "one
+thousand one", and leave `010`, `007`, `128`, `305`, `5010` ("fifty ten"), `9999` ("nine nine nine nine"), `5000`
+(T-02.3), `0123` and the five digits `50012` to the identifier rules. After a head, `Model 3007` is "three thousand
+seven" and `Room 305` "three oh five", while `PIN 1001` and `gate code 1001` ("one zero zero one"), `port 8080`,
+`extension 4455`, `line 128`, `the Boeing 747`, `DC 20500` and a call cue before `555` keep the identifier rules. The
+dashed groups `5495-22` are "five four nine five dash twenty two", `049-2` "zero four nine dash two" and `12-3456`
+"twelve dash three four five six"; the paused groups `123-45-6789` are "one two three, four five, six seven eight nine".
+`978-3-16-148410-0` and `0-306-40615-2` are an ISBN and `12-34-56-78` and `978-3-16` are not; the shape of
+`555-123-4567` is `334` and that of an 11-digit group is `9`.
 
 ##### Versions and addresses
 

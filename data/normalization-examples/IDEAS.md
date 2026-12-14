@@ -3,7 +3,7 @@
 This catalog is the **specification step before the rewrite** of the English text normalizer
 (`src/DemaConsulting.Speech.Text.En`). It is derived from the labeled corpus in [examples.tsv](examples.tsv) and the
 owner's decisions in [CONVENTIONS.md](CONVENTIONS.md) (round 1 `Q1` to `Q35`, round 2 `R1` to `R30`, technical decisions
-`R31` to `R43`, owner decisions `R44` to `R54`; the later decision wins); the existing normalizer code was deliberately
+`R31` to `R43`, owner decisions `R44` to `R55`; the later decision wins); the existing normalizer code was deliberately
 not consulted. The `ideas` column of `examples.tsv` records, for every row, the ideas below that produce its `ideal`.
 
 > Status: derived in three passes over all 9,812 rows, then revised after an independent review and the owner's
@@ -1099,7 +1099,8 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: Digits are spoken one at a time, and the zero rule applies everywhere digits are spoken singly: a
   single zero among other digits is "oh" (also at the start of a phone group), a zero that starts the whole number or
-  version component, a repeated zero and a zero standing alone are "zero" (Q8b, R25).
+  version component, a repeated zero and a zero standing alone are "zero" (Q8b, R25). The number of a designation of the
+  shape D00D is not read digit by digit (T-02.5, R55).
 - **Trigger**: Identifiers of 5 or more digits, phone and ZIP groups, IP octets, hex and hash strings, leading-zero
   numbers.
 - **Output**: `90210` "nine oh two one oh"; `62704-1234` "six two seven oh four dash one two three four"; `3007`
@@ -1117,7 +1118,8 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: A digit string is spoken in groups of two: a 3-digit string is a digit plus a pair; a 4-digit string
   is two pairs when neither pair starts with 0 and the pairs say no more syllables than the digits (L-22, ties go to
-  pairs); round hundreds are "X hundred" (Q5, Q8, Q26, R12).
+  pairs); round hundreds are "X hundred" (Q5, Q8, Q26, R12). The number of a designation of the shape D00D is the
+  cardinal (`SCP-5001` "five thousand one", T-02.5, R55).
 - **Output**: `128` "one twenty eight"; `1234` "twelve thirty four"; `3007` and `2048` digits; `1500` "fifteen
   hundred"; `1000` "one thousand", `3000` "three thousand"; line and page numbers `120` "one twenty".
 - **Decided by**: T-01, T-02.
@@ -1262,7 +1264,22 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
 3. Exactly 4 digits and a round hundred (not a thousand) -> "N hundred" (I-61); an exact thousand -> "N thousand".
 4. Exactly 4 digits, neither pair starts with 0 and the pairs say no more syllables than the digits (L-22) -> pairs
    (I-61).
-5. Default -> digit by digit with the zero rule (I-60).
+5. The number of a code or designation (R55): exactly 4 digits, no leading zero, hundreds and tens digits both 0 and a
+   last digit that is not 0 (`SCP-5001`, `ISO 9001`, `SCP-1001`) -> the cardinal with no "and" (I-61); it applies before
+   the default and only where no fixed format decides: a phone cue, a street number or word, a citation, a counter or
+   section head, `port`, `ext`, `line`, a named product, `PIN`, `code` and `passcode` keep rules 1 to 4 and 6, and so do
+   `#` numbers, URLs, paths and formulas. A general scorer was tried for this rule and narrowed (below).
+6. Default -> digit by digit with the zero rule (I-60).
+
+*Trial, not adopted: a general syllable scorer for T-02.5.* For every code of 3 or 4 digits the scorer generated the
+digits with the zero rule, the digits with "oh" for every zero, the cardinal and the grouped reading, scored each by its
+L-22 syllables plus 2 for each repeated word, and spoke the lowest (ties to fewer words, then to the convention). It
+moved 136 corpus rows (111 matched labels before and then deviated) and contradicted owner-approved labels: `AES-128`,
+`Route 128` and `Flight UA 237` lost their digit and pair, `SCP-035` and `007` became "oh three five" and "oh oh seven"
+against the zero rule of Q1 and Q8b, `RFC 2119` and `SCP-9999` ("ninety nine ninety nine") changed. The open questions
+were the length limit (4 digits), the scope of the repeated-word penalty and the syllable table (`seventy` and
+`seventeen` as three syllables). It stays a backlog item; the rule above is the one case where the owner's reading was
+clear.
 
 ### T-03 Dotted digit groups (`.`)
 
@@ -1571,7 +1588,10 @@ that is not on it. Entries are samples, not the full list; `->` separates the wr
     identifier: Flight, Room, Form, Model, Route, Block, Pad, Bay, badge, cell, wing, #, No., HTTP, status, error, exit
     code, a number after a street name or an address dash; range: pages, ages, Grades; score: won, lost, beat, led,
     went, scored, record, start, tie, vote, split; version: version, release, build, tag, Install; phone: Call, Dial,
-    Fax; head words: Chapter, Class, Type, Level, Super Bowl, World War, Mark, Part.
+    Fax; head words: Chapter, Class, Type, Level, Super Bowl, World War, Mark, Part; fixed-number heads, before a number
+    that a fixed format, a secret or an established name reads and the thousand reading of R55 never reads: pin, code,
+    passcode, port, extension, ext, line, p., pp., vol., volume, chapter, Office, Fahrenheit, Boeing, Airbus, Porsche,
+    Xbox, PlayStation.
   - Not on the list: no cue, the default of the group.
 - **L-11 Spoken separators**: names of punctuation inside tokens (I-66, I-16, I-17).
   - Entries: dot, slash, backslash, dash, underscore, colon, at, tilde, question mark, equals, ampersand, hash, star,

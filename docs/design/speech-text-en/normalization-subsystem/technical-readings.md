@@ -17,14 +17,23 @@ list (see *NormalizationData Design*).
 *Identifiers.* Digit by digit with the zero rule is the base reading (`SpellDigits`); it reads in chunks of 64 digits
 joined by a space, so a token of any length is read and no single call is unbounded. The identifier reading of three or
 more digits (`IdentifierDigits`, rules T-02.1 to T-02.4 and the default of the catalog) is: after a letter code and four
-or more digits, digit by digit; exactly three digits with no leading zero, a digit and a pair ("one twenty eight") and
-a round hundred as its cardinal; four digits that are a round hundred or an exact thousand as "N hundred" or "N
-thousand"; four other digits as two pairs when neither starts with 0 and the pairs say no more syllables than the
-digits; everything else digit by digit. A dashed identifier reads each group by its length (one or two digits as a
-number, three or more as identifier digits) with "dash" between the groups; the groups of a familiar pattern (a US
-social security number, a card number, an ISBN) are read digit by digit with a comma pause between the groups
-(`PausedGroups`). An ISBN is four or more groups with ten digits in all, or thirteen digits in all starting with 978 or
-979; `ShapeOf` gives the length of each group as one character (9 for nine or more) so the rules can compare a shape.
+or more digits, digit by digit; exactly three digits with no leading zero, a digit and a pair ("one twenty eight") and a
+round hundred as its cardinal; four digits that are a round hundred or an exact thousand as "N hundred" or "N thousand";
+four other digits as two pairs when neither starts with 0 and the pairs say no more syllables than the digits;
+everything else digit by digit. The number of a code or designation is then read by `DesignationDigits` (T-02.5, R55):
+four digits with no leading zero whose hundreds and tens digits are both 0 and whose last digit is not (`SCP-5001`,
+`ISO 9001`, `SCP-3008`) are the cardinal with no "and" ("five thousand one"; an exact thousand is already the cardinal
+by T-02.3), and every other number keeps `IdentifierDigits`. A general scorer that chose among candidate readings by
+syllables was tried and narrowed to this shape (see R55). `IdentifierReading` uses `DesignationDigits` unless a phone
+cue, a shortcode, a street number or street word, a citation, a counter or section head or a fixed-number head (`pin`,
+`code`, `passcode`, `port`, `ext`, `line`, a named product) stands before the number; the hyphenated parts and the
+letter-digit names of `DialectReadings` and `WordReadings` and the letter after a number (`12B`) use it too, the code
+dialect (URLs, paths, formulas), `#` numbers and the digits of a video resolution do not. A dashed identifier reads each
+group by its length (one or two digits as a number, three or more as identifier digits) with "dash" between the groups;
+the groups of a familiar pattern (a US social security number, a card number, an ISBN) are read digit by digit with a
+comma pause between the groups (`PausedGroups`). An ISBN is four or more groups with ten digits in all, or thirteen
+digits in all starting with 978 or 979; `ShapeOf` gives the length of each group as one character (9 for nine or more)
+so the rules can compare a shape.
 
 *Versions and addresses.* A version reads each group by its length: one or two digits as a number (a leading zero one
 by one, an empty group before a leading point as "zero"), three digits as a digit and a pair, four digits as a year, a
@@ -44,10 +53,13 @@ one to four digits, and a plus-signed number may have up to 15 digits in all. A 
 
 **Key Methods**:
 
-- **SpellDigits(digits)**, **IdentifierDigits(digits, afterLetterCode)** and **IdentifierReading(cue, index)**: the
-  digit-by-digit and identifier readings; the last reads a bare digit group that an identifier cue decided (a listed
-  service code after a call cue as listed, otherwise `IdentifierDigits`) and gives the idea I-60 or I-61
-- **DashedComponent**, **DashedGroups(groups, connector)**, **PausedGroups(groups)**, **IsIsbn(groups)**,
+- **SpellDigits(digits)**, **IdentifierDigits(digits, afterLetterCode)**, **DesignationDigits(digits)** and
+  **IdentifierReading(cue, index)**: the digit-by-digit and identifier readings; `DesignationDigits` adds the cardinal
+  of T-02.5 for the number of a designation; `IdentifierReading` reads a bare digit group that an identifier cue decided
+  (a listed service code after a call cue as listed, otherwise `DesignationDigits` or, after a fixed-format head,
+  `IdentifierDigits`) and gives the idea I-60 or I-61
+- **DashedComponent**, **DesignationComponent**, **DashedGroups(groups, connector)**, **PausedGroups(groups)**,
+  **IsIsbn(groups)**,
   **ShapeOf(groups)**: the dashed and paused groups
 - **Version(groups, separator)**, **IpAddress(groups)** and **TryAddressWithPort(body)**: versions and addresses
 - **IsPhoneShape(groups, prefix)**, **Phone(groups, plus, data)** and **PhoneSegments**: the phone shapes and words
