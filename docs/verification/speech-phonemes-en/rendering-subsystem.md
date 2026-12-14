@@ -74,6 +74,8 @@ reported by name. The precondition test shows that the tables are the real ones 
 `RenderingSubsystem_Layout_HyphenBetweenTwoReplacements_IsAPauseInBothVoices`,
 `RenderingSubsystem_Analyzed_IdentifiersLettersAndInches_AreSpokenAsWords`,
 `RenderingSubsystem_Compounds_StressTheFirstPartAndSecondTheLaterOnes`,
+`RenderingSubsystem_Compounds_IngParticiple_IsSpokenAsSeparateWordsByKokoroOnly`,
+`RenderingSubsystem_Prefix_ReBeforeAKnownWordTheDictionaryLacks_IsAFullVowelInKokoro`,
 `RenderingSubsystem_Compounds_Golden_StressAndRColoringStayWithinTheirElements`,
 `RenderingSubsystem_SoundRules_RColoredVowels_FollowTheEspeakConventions`,
 `RenderingSubsystem_SoundRules_FlapLinkingRAndStress_FollowTheModelConventions`,
@@ -167,6 +169,14 @@ the 25 change in the Piper rendering (the other six, such as `thirteen`, were ma
 every other rendering is unchanged. The goldens that change are reviewed line by line: `s006`, `s013` and `s022` of
 `kokoro-misaki-golden.tsv` (the other 147 rows are unchanged), and `s013` and `s022` of `piper-ipa-golden.tsv` (148
 unchanged).
+
+An unlisted compound of known words that ends in an `-ing` participle is spoken by Kokoro as separate words:
+`reality-bending properties` is `ɹiˈæləɾi bˈɛndɪŋ pɹˈɑpəɹɾiz`, `reality-manipulating` is `ɹiˈæləɾi mənˈɪpjəlˌAɾɪŋ` and
+`mind-numbing` is `mˈInd nˈʌmɪŋ`, while Piper keeps the one-word rendering of `reality-bending` (`ɹˌiːˈælᵻtˌiːbˌɛndɪŋ`)
+and the compounds `long-term`, `well-known`, `sea-thing`, `up-and-coming`, `A-list` and `re-entering` are one word in
+Kokoro as before. The prefix `re` before a known word the dictionary lacks is the full vowel: `recontainment` is
+`ɹˌikəntˈAnmənt` and `refiring` `ɹifˈIɹɪŋ` in Kokoro, where the listed `rebuild` (`ɹəbˈɪld`), the hyphenated `re-firing`
+(`ɹəfˈIɹɪŋ`) and the vowel-first `reanimating` (`ɹiˌænəmˈAɾɪŋ`) are unchanged. No golden row changes.
 
 #### Weak forms
 

@@ -199,6 +199,20 @@ still gives `reanimating` the extra final G; the words built from an uncorrected
 entry when it lists the word), a stem that really ends in `NG G` keeps it, and `nobly` is still the corrected
 `N OW1 B L IY0`.
 
+##### The prefix re before a word the dictionary lacks
+
+**Tests**: `WordPronouncer_Pronounce_RePrefixOnAKnownWordTheDictionaryLacks_HasTheFullVowel`,
+`RenderingSubsystem_Prefix_ReBeforeAKnownWordTheDictionaryLacks_IsAFullVowelInKokoro` (see *RenderingSubsystem
+Verification*)
+
+`recontainment` is `R IY2 K AH0 N T EY1 N M AH0 N T` and `refiring` `R IY2 F AY1 R IH0 NG` (source `Morphology`), which
+Kokoro renders `ɹˌikəntˈAnmənt` and `ɹifˈIɹɪŋ` where the reduced prefix gave `ɹəkəntˈAnmənt` and `ɹəfˈIɹɪŋ`; the words
+built from a corrected stem (`rebuilding` under the prefix) have the same prefix. Counter-examples that must not change:
+the listed `rebuild` (`R IY0 B IH1 L D`), the vowel-first `reanimating` (`R IY0 AE2 ...`, which the renderers already
+read with a tense *i*), the hyphenated `re-firing` (`R IY0 F AY1 R IH0 NG`), `unfollow` and a word with an unknown
+remainder (the letter-to-sound model). The 150 golden sentences and the out-of-vocabulary words contain no such word, so
+no golden changes; Piper's rendering of such a word changes in the same way (`ɹˌiːkəntˈeɪnmənt` for `recontainment`).
+
 ##### Forms of reviewed stems
 
 **Test**: `WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem`

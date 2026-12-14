@@ -112,6 +112,17 @@ internal sealed class WordPronouncer
     ];
 
     /// <summary>
+    ///     The prefixes of <see cref="Prefixes"/> that keep their full vowel, with a secondary stress, before a consonant in a word the dictionary lacks
+    ///     (<i>recontainment</i>, <i>refiring</i> read as <i>ree-containment</i>, not with the schwa of <i>ruh-</i>). A curated list kept
+    ///     apart from <see cref="Prefixes"/>, which also feeds <see cref="CompoundPrefixForms"/>, so a hyphenated <i>re-enter</i> and a word the dictionary lists
+    ///     (<i>rebuild</i>) are unchanged.
+    /// </summary>
+    private static readonly Dictionary<string, Pronunciation> FullVowelPrefixes = new(StringComparer.Ordinal)
+    {
+        ["re"] = Pronunciation.Parse("R IY2"),
+    };
+
+    /// <summary>
     ///     The prefixes that, written with a hyphen before a word, keep the primary stress on that word (<c>re-enter</c>,
     ///     <c>non-fiction</c>, <c>ex-wife</c>), with the sound and weak stress they have as a prefix. In the dictionary
     ///     the primary stress is on the root for 99 percent of the words with <c>un-</c>, 96 of <c>dis-</c>, 95 of <c>mis-</c>,
@@ -698,7 +709,7 @@ internal sealed class WordPronouncer
     /// <returns>The pronunciation, or <see langword="null"/> when no prefix applies.</returns>
     private Pronunciation? TryPrefixed(string word)
     {
-        foreach (var (prefix, phones) in Prefixes)
+        foreach (var (prefix, reduced) in Prefixes)
         {
             if (word.Length - prefix.Length < MinPrefixedRemainder || !word.StartsWith(prefix, StringComparison.Ordinal))
             {
@@ -709,12 +720,12 @@ internal sealed class WordPronouncer
             var listed = ListedOrCorrectedOrAdded(remainder);
             if (listed.Count > 0)
             {
-                return phones.Append(listed[0].Phones);
+                return WithPrefix(prefix, reduced, listed[0]);
             }
 
             if (Morphology.TryDerive(remainder, ListedOrCorrectedOrAdded, out var derivation))
             {
-                return phones.Append(derivation.Pronunciations[0].Phones);
+                return WithPrefix(prefix, reduced, derivation.Pronunciations[0]);
             }
         }
 
@@ -734,6 +745,21 @@ internal sealed class WordPronouncer
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     Joins a prefix and the pronunciation of the word it stands before. A prefix of <see cref="FullVowelPrefixes"/> has its full vowel with a
+    ///     secondary stress before a consonant (<i>recontainment</i>, <i>refiring</i>), where a voice would reduce the unstressed vowel to a
+    ///     schwa; before a vowel (<i>reanimating</i>, <i>reorientation</i>) it keeps its sound, which the renderers already read as a tense <i>i</i>.
+    /// </summary>
+    /// <param name="prefix">The prefix as written.</param>
+    /// <param name="reduced">The sound of the prefix in the table of productive prefixes.</param>
+    /// <param name="remainder">The pronunciation of the word after the prefix.</param>
+    /// <returns>The pronunciation of the whole word.</returns>
+    private static Pronunciation WithPrefix(string prefix, Pronunciation reduced, Pronunciation remainder)
+    {
+        var phones = FullVowelPrefixes.TryGetValue(prefix, out var full) && remainder.Count > 0 && !remainder[0].IsVowel ? full : reduced;
+        return phones.Append(remainder.Phones);
     }
 
     /// <summary>

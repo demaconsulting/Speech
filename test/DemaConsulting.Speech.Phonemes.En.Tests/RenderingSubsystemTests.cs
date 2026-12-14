@@ -545,6 +545,21 @@ public sealed class RenderingSubsystemTests
         Assert.Equal("mˈAd bətwˈin", new MisakiRenderer(MisakiProfile.Us, useWeakForms: true).Render(demoted));
     }
 
+    /// <summary>Proves the prefix re- of a word the dictionary lacks is the full vowel "ree" in Kokoro and keeps the word after it (recontainment, refiring), where a listed word and a hyphenated form are unchanged.</summary>
+    [Fact]
+    public void RenderingSubsystem_Prefix_ReBeforeAKnownWordTheDictionaryLacks_IsAFullVowelInKokoro()
+    {
+        // Arrange
+        var unlisted = Phonemizer.Phonemize("performing recontainment itself. Prepare for refiring.");
+        var unchanged = Phonemizer.Phonemize("rebuild re-firing reanimating");
+
+        // Assert: ree plus the word, with the stress of the word
+        Assert.Equal("pəɹfˈɔɹmɪŋ ɹˌikəntˈAnmənt ɪtsˈɛlf. pɹipˈɛɹ fˈɔɹ ɹifˈIɹɪŋ.", new MisakiRenderer().Render(unlisted));
+
+        // Assert: a listed word, a hyphenated form and a vowel after the prefix are as before
+        Assert.Equal("ɹəbˈɪld ɹəfˈIɹɪŋ ɹiˌænəmˈAɾɪŋ", new MisakiRenderer().Render(unchanged));
+    }
+
     /// <summary>Proves both models stress the first part of a hyphenated compound and give the later parts a secondary stress, so the voice reads one compound word and not two stressed words with a break between them; a French <c>X-à-Y</c> phrase has its primary stress on the last element and a secondary stress on the first, in both models.</summary>
     [Fact]
     public void RenderingSubsystem_Compounds_StressTheFirstPartAndSecondTheLaterOnes()

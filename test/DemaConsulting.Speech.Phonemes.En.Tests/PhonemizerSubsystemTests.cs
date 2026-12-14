@@ -693,6 +693,40 @@ public sealed class PhonemizerSubsystemTests
         Assert.Equal(PronunciationSource.Lexicon, real!.Source);
     }
 
+    /// <summary>
+    ///     Proves the prefix <i>re</i> has its full vowel with a secondary stress before a known word that begins with a consonant and
+    ///     that the dictionary lacks (<i>recontainment</i>, <i>refiring</i>), and nothing else changes: a word the dictionary lists
+    ///     (<i>rebuild</i>), a word whose remainder begins with a vowel (<i>reanimating</i>), the hyphenated forms, another prefix
+    ///     (<i>unfollow</i>) and a word whose remainder is unknown.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_RePrefixOnAKnownWordTheDictionaryLacks_HasTheFullVowel()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+
+        // Act
+        var recontainment = pronouncer.Pronounce("recontainment", null);
+        var refiring = pronouncer.Pronounce("refiring", null);
+        var rebuild = pronouncer.Pronounce("rebuild", null);
+        var reanimating = pronouncer.Pronounce("reanimating", null);
+        var hyphenated = pronouncer.Pronounce("re-firing", null);
+        var unfollow = pronouncer.Pronounce("unfollow", null);
+        var unknown = pronouncer.Pronounce("re" + "xyz", null);
+
+        // Assert: the prefix is the full vowel with a secondary stress before a consonant, and the remainder keeps its stress
+        Assert.Equal("R IY2 K AH0 N T EY1 N M AH0 N T", recontainment!.Pronunciation.ToString());
+        Assert.Equal("R IY2 F AY1 R IH0 NG", refiring!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Morphology, refiring.Source);
+
+        // Assert: a listed word, a vowel after the prefix, a hyphenated form, another prefix and an unknown remainder are as before
+        Assert.Equal("R IY0 B IH1 L D", rebuild!.Pronunciation.ToString());
+        Assert.Equal("R IY0 AE2 N AH0 M EY1 T IH0 NG", reanimating!.Pronunciation.ToString());
+        Assert.Equal("R IY0 F AY1 R IH0 NG", hyphenated!.Pronunciation.ToString());
+        Assert.StartsWith("AH0 N F AA1 L", unfollow!.Pronunciation.ToString(), StringComparison.Ordinal);
+        Assert.Equal(PronunciationSource.LetterToSound, unknown!.Source);
+    }
+
     /// <summary>Proves diacritics are folded for lookup, a hyphenated compound has its first part stressed and a secondary stress on the later ones, a small function word inside it is unstressed, and text that is no word has no pronunciation.</summary>
     [Fact]
     public void WordPronouncer_Pronounce_DiacriticsCompoundsAndNonWords_FollowTheDocumentedRules()
@@ -814,7 +848,7 @@ public sealed class PhonemizerSubsystemTests
         Assert.EndsWith("NG G", Pron(uncorrected, "reanimating"), StringComparison.Ordinal);
 
         // Assert: a word built from an uncorrected dictionary stem is exactly the prefix and the dictionary's entry of the stem
-        foreach (var (written, prefix, stem) in new[] { ("un", "AH0 N", "animated"), ("un", "AH0 N", "finger"), ("re", "R IY0", "hunger"), ("re", "R IY0", "building"), ("un", "AH0 N", "following") })
+        foreach (var (written, prefix, stem) in new[] { ("un", "AH0 N", "animated"), ("un", "AH0 N", "finger"), ("re", "R IY2", "hunger"), ("re", "R IY2", "building"), ("un", "AH0 N", "following") })
         {
             var word = written + stem;
             var expected = CmuLexicon.Default.Contains(word) ? CmuLexicon.Default.Lookup(word)[0].ToString() : $"{prefix} {CmuLexicon.Default.Lookup(stem)[0]}";
