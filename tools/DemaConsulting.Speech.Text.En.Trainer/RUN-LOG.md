@@ -4087,3 +4087,34 @@ already rendered itself and compared (round trip), so only tests for whole-numbe
 catalog tables of the product are already byte-canonical by their own rule (LF, no byte order mark, hash over the text
 as loaded) and are unchanged; no `src/` behavior changed. Behavior that changes: `evaluate --write`, `--check` and
 `--gate` stop with exit 2 on a committed gate state that is not canonical, instead of rotating from or ignoring it.
+
+## Heteronym data: `present` after a noun and `resumes` after a noun (2026-12-13)
+
+Two owner listening flags (Kokoro v1.0, `am_adam`): the adjective *present* after a plural noun and before a preposition
+(*properties present in many anomalies*) was read as the verb at 0.92, and the third-person *resumes* after a noun
+subject (*the chamber resumes ascension*) was read as the noun at 0.54. The tagger tags both as the other part of
+speech, and `train.tsv` had almost no post-nominal `present` rows and no third-person `resumes` verb rows. This is a
+data change only, by the maintainer workflow of the trainer README ("Adding rows for a heteronym word"); no code, cue
+prior or shared layer changed.
+
+**Rows.** 38 rows, `syn4-628` to `syn4-665` (`synthetic-v4`, all `train`; data README "Seventh batch"): 12
+`present.adj-noun` (post-nominal, before *in*, *at*, *on*, *within*, *during*, *throughout* or *when*), 6 `present.verb`
+(plural noun subject and an object, the contrast), 12 `resume.verb` (*resumes* after a noun subject) and 8 `resume.noun`
+(the plural of the noun, after a noun too, the contrast). Own-written, one construction per template, no sentence of the
+two flags, no repeat of a sentence in any data file, test file or the listening archive (compared as lower-case
+alphanumerics). The flagged sentences are the overlay rows `reg-0649` (`present.adj-noun`) and `reg-0650`
+(`resume.verb`), origin `listening`, not seen in training. `gaps-v4.tsv` recounted for the four readings, `MANIFEST.tsv`
+regenerated. **The rows were written knowing the failing sentences, so they are not independent evidence**: they repair
+the model, and the disclosure is in the data README.
+
+**Flip report** (`evaluate --flips-against` the previous model): only `present` and `resume` changed. Training rows: 13
+`present` and 3 `resume` rows fixed, 0 broken; development 1 fixed; holdout-independent 1 fixed (`present`);
+holdout-natural 1 **broken** (`harvest-00483`, a natural sentence *have him present fully the PR*, `present.verb` now
+read as `present.adj-noun`; reported, not tuned on: no contrast row was written for it); regression (model-only
+decisions): 3 fixed (the two flags and one earlier row that the cue priors already read right; the gate readings of the
+existing rows are unchanged), 0 broken. Both flagged sentences now read right (`present.adj-noun`, `resume.verb`).
+
+**Gate**: PASS on all four sets (regression 633/643 = 98.44%, holdout-natural 1138/1167 = 97.51% against a floor of
+95.20%, holdout-independent 1917/1972, generalization 187/242). Margin (10 refits): mean minus two deviations 9,531 bp
+on `holdout-natural` (floor 9,520, 11 bp above it; it was 22 bp), 9,629 on `regression` (floor 9,601). No floor was
+changed. Model 351,395 bytes compressed (budget 1,000,000). `train --check` and `evaluate --check --gate` pass.
