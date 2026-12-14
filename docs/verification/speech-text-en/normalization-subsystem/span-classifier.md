@@ -29,7 +29,8 @@ structure of the pieces of hostile texts directly. The preparer tests compare th
   shape describes the rest
 - **Structure**: for any text the pieces are ascending, disjoint, inside the text, free of white space, and only white
   space lies between them
-- **Preparation**: a plain text returns the same string and no run; look-alikes fold one unit for one unit; invisible
+- **Preparation**: a plain text returns the same string and no run; look-alikes fold one unit for one unit; an en dash
+  before a number is a minus sign unless a number comes before it; invisible
   characters are white space of the view and one run per kind; a joiner is a space only between letters or digits; a
   combining mark is dropped only after a digit
 - **Contract**: a null text is rejected by both classes and a canceled token stops the classification of a long text
@@ -91,6 +92,15 @@ cancellation interval in chunks throws `OperationCanceledException` for a cancel
 `It costs $5.50 on 7/12/2026, ok?` returns the very same string and no run. Full-width digits and letters, Arabic-Indic,
 extended Arabic-Indic and Devanagari digits and the minus sign fold to `50`, `Ab`, `3`, `7`, `12` and `-5`, with the
 view as long as the text and no run.
+
+##### En dash as a minus sign
+
+**Tests**: `TextPreparer_Prepare_EnDashBeforeANumber_IsAMinusSignUnlessANumberPrecedesIt`
+
+`from –107.4°C`, `–5 degrees`, `to –.5`, `(–3)` and the dash after an opening quote fold to the hyphen (`-107.4°C`), and
+`Highs of –5 to –10` folds both dashes. `5 –10`, `2020 –2024` and `20°C –10°C` (a number before the dash), `5–10`
+and `Mon–Fri` (glued to the word before), `it – 5` (a space after the dash), `it –x` and a dash at the end keep the en
+dash. The view is as long as the text and has no run.
 
 ##### Invisible characters
 

@@ -3,7 +3,7 @@
 This catalog is the **specification step before the rewrite** of the English text normalizer
 (`src/DemaConsulting.Speech.Text.En`). It is derived from the labeled corpus in [examples.tsv](examples.tsv) and the
 owner's decisions in [CONVENTIONS.md](CONVENTIONS.md) (round 1 `Q1` to `Q35`, round 2 `R1` to `R30`, technical decisions
-`R31` to `R43`, owner decisions `R44` to `R53`; the later decision wins); the existing normalizer code was deliberately
+`R31` to `R43`, owner decisions `R44` to `R54`; the later decision wins); the existing normalizer code was deliberately
 not consulted. The `ideas` column of `examples.tsv` records, for every row, the ideas below that produce its `ideal`.
 
 > Status: derived in three passes over all 9,812 rows, then revised after an independent review and the owner's
@@ -48,7 +48,10 @@ matches decides, and the last rule of every group is the default.
   Arabic-Indic and mathematical letters and digits; combining marks after a digit.
 - **Output**: NBSP, tab and line breaks are whitespace; the soft hyphen is removed and joins the pieces; the
   zero-width space, joiner and non-joiner between letters become a space in most labels; look-alike digits and
-  letters are read as the plain ones; a missing space after a sentence period before a capital is inserted.
+  letters are read as the plain ones; a missing space after a sentence period before a capital is inserted. An en dash
+  directly before a number (or a point and a digit), at the start or after white space or an opening mark, and not
+  after a word that holds a digit, is the minus sign: `from –107.4°C` is "from minus one hundred seven point four
+  degrees Celsius", while `5 –10`, `2020 –2024`, `5–10` and `Mon–Fri` keep their reading (R54).
 - **Decided by**: none (no competing idea).
 - **Coverage**: 54 rows (0.6%); flagged: 0 conflict, 1 misfit, 0 partial.
 - **Examples**:

@@ -737,7 +737,6 @@ ex-006722	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, 
 ex-006724	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct
 ex-006728	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006730	no rule yet: the label reads 'by' where the engine says 'times' (I-35+I-31+I-59)
-ex-006738	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006741	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006743	(text family): hyphen between a letter and a number as an operand (x-5=0)
 ex-006745	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)

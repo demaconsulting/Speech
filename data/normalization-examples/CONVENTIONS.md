@@ -8,7 +8,7 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
-and a last group (`R44` to `R53`, owner decisions of the third review and the proofreader flags) closes the remaining
+and a last group (`R44` to `R54`, owner decisions of the third review and the proofreader flags) closes the remaining
 questions. They refine the first round and **win where the two conflict**; the section "Where round 2 overrides round 1"
 lists the places. A `basis` such as `convention:Q26+R16` names both.
 
@@ -348,7 +348,7 @@ lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R53` (owner decisions of the third review and the proofreader flags) follow in their own
+decisions) and `R44` to `R54` (owner decisions of the third review and the proofreader flags) follow in their own
 sections and refine these rounds.
 
 ### Where round 2 overrides round 1
@@ -826,3 +826,18 @@ Their numbers are stable and never reused.
   - Portland, OR; Indianapolis, IN → Portland, Oregon; Indianapolis, Indiana
   - OSes → O Esses
   - PBXes → P B Exes
+
+### R54: An en dash before a number is a minus sign
+
+- **Decision**: An en dash (U+2013) directly before a number is a minus sign, as the hyphen and the minus sign U+2212
+  already are (Q14): `from –107.4°C` is "from minus one hundred seven point four degrees Celsius" (a cardinal has no
+  "and", principle 5). The dash must be directly followed by a digit (or a point and a digit), stand at the start of the
+  text or after white space or an opening bracket or quote, and not follow a word that holds a digit: a number before
+  the dash makes it the middle of a range, so `5 –10` and `2020 –2024` stay ranges ("five to ten"), and a dash glued to
+  the word or number before it (`5–10`, `Mon–Fri`, `555–1234`) is never a sign. The fold is made before the text is
+  classified, one character for one character, so it changes no offset.
+- **Examples**:
+  - from –107.4°C → from minus one hundred seven point four degrees Celsius
+  - Highs of –5 to –10°C → Highs of minus five to minus ten degrees Celsius
+  - 5 –10 → five to ten
+  - 5–10 → five to ten

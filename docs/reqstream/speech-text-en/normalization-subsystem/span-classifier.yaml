@@ -44,7 +44,10 @@ sections:
               - id: SpeechTextEn-Normalization-SpanClassifier-Preparation
                 title: >-
                   The SpanClassifier unit shall fold look-alike characters (full-width characters, the digits of
-                  other scripts and the minus sign) to the plain characters one unit for one unit, so that every
+                  other scripts and the minus sign) to the plain characters one unit for one unit, shall fold an
+                  en dash that stands directly before a number, at the start or after white space or an opening
+                  mark and not after a word that holds a digit to the minus sign and leave every other en dash
+                  (a range such as 5 –10, a dash glued to a word or a number), so that every
                   offset of the folded text is an offset of the original, shall record runs of invisible
                   characters (one run per kind of consecutive characters), shall treat a joiner between two letters
                   or digits as one space and a combining mark as dropped only after a digit, and shall return the
@@ -53,10 +56,13 @@ sections:
                   Text from the web and from documents carries full-width digits, soft hyphens and zero-width
                   characters that a reader does not see, and a rule that met them would misread a date or a word.
                   Folding them before reading keeps every rule simple, and folding one unit for one unit keeps the
-                  spans of the reading valid for the original text that the backend applies them to.
+                  spans of the reading valid for the original text that the backend applies them to. Word
+                  processors type a minus sign as an en dash, so a temperature of –107.4°C was left unread; a
+                  number before the dash makes it the middle of a range and keeps that reading.
                 tests:
                   - TextPreparer_Prepare_PlainText_ReturnsTheSameStringAndNoRuns
                   - TextPreparer_Prepare_LookAlikeCharacters_AreFoldedOneUnitForOneUnit
+                  - TextPreparer_Prepare_EnDashBeforeANumber_IsAMinusSignUnlessANumberPrecedesIt
                   - TextPreparer_Prepare_InvisibleCharacters_AreWhitespaceOfTheViewAndSpokenAsNothing
                   - TextPreparer_Prepare_ConsecutiveInvisibleCharacters_FormOneRunPerKind
                   - TextPreparer_Prepare_JoinerBetweenLetters_IsSpokenAsOneSpace
