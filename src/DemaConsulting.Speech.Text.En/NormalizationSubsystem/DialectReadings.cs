@@ -124,7 +124,7 @@ internal static class DialectReadings
                 continue;
             }
 
-            foreach (var k in (ReadOnlySpan<int>)[i - 1, i + 1])
+            for (var k = i - 1; k <= i + 1; k += 2)
             {
                 if (k < 0 || k >= parts.Length || parts[k].Length < 2 || !parts[k].All(char.IsAsciiLetter))
                 {

@@ -217,7 +217,7 @@ internal static class TextPreparer
             next++;
         }
 
-        if (next >= text.Length || !char.IsAsciiDigit(text[next]))
+        if (next >= text.Length || !char.IsDigit(text[next]))
         {
             return false;
         }
@@ -236,7 +236,7 @@ internal static class TextPreparer
 
         for (; i >= 0 && !char.IsWhiteSpace(text[i]); i--)
         {
-            if (char.IsAsciiDigit(text[i]))
+            if (char.IsDigit(text[i]))
             {
                 return false;
             }

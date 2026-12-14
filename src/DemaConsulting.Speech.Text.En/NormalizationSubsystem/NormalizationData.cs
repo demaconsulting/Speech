@@ -328,11 +328,11 @@ internal sealed class NormalizationData
         }
 
         var stem = span;
-        if (span.EndsWith("'s", StringComparison.Ordinal) || span.EndsWith("\u2019s", StringComparison.Ordinal))
+        if (span.EndsWith("'s", StringComparison.OrdinalIgnoreCase) || span.EndsWith("\u2019s", StringComparison.OrdinalIgnoreCase))
         {
             stem = span[..^2];
         }
-        else if (span.EndsWith("s", StringComparison.Ordinal))
+        else if (span.EndsWith("s", StringComparison.OrdinalIgnoreCase))
         {
             stem = span[..^1];
         }

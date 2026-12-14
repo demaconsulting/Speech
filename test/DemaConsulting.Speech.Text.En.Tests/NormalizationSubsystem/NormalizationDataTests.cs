@@ -1049,6 +1049,9 @@ public sealed class NormalizationDataTests
         Assert.True(data.IsHyphenCompound("t-SHIRT"));
         Assert.True(data.IsHyphenCompound("X-rays"));
         Assert.True(data.IsHyphenCompound("A-list's"));
+        Assert.True(data.IsHyphenCompound("X-RAYS"));
+        Assert.True(data.IsHyphenCompound("A-LIST'S"));
+        Assert.True(data.IsHyphenCompound("A-LIST\u2019S"));
         Assert.False(data.IsHyphenCompound("S-wave"));
         Assert.False(data.IsHyphenCompound("Class-A"));
         Assert.False(data.IsHyphenCompound("TCP/IP"));

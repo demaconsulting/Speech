@@ -412,14 +412,17 @@ internal static class WordReadings
     /// <returns>The spoken words, or <see langword="null"/> when the stem is no initialism that is spelled.</returns>
     private static string? EsPluralLetters(NormalizationData data, string stem)
     {
-        string? letters;
+        string? letters = null;
         if (data.TryGetAcronym(stem, out var info))
         {
-            letters = info.Mode == AcronymMode.Letters ? info.Spoken : null;
+            if (info.Mode == AcronymMode.Letters)
+            {
+                letters = info.Spoken;
+            }
         }
-        else
+        else if (IsSpelledByFallback(stem, false))
         {
-            letters = IsSpelledByFallback(stem, false) ? Verbalizers.Letters(stem) : null;
+            letters = Verbalizers.Letters(stem);
         }
 
         // The listed letters must end in the letter itself (O S), not in a word that stands for it

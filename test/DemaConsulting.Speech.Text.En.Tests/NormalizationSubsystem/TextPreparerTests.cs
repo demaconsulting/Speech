@@ -74,6 +74,22 @@ public sealed class TextPreparerTests
         Assert.Empty(prepared.Runs);
     }
 
+    /// <summary>Proves an en dash before a non-ASCII decimal digit follows the same rule as before an ASCII digit, as the digit folds to ASCII (R54).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The folded view.</param>
+    [Theory]
+    [InlineData("from \u2013\u0661\u0660\u0667 C", "from -107 C")]
+    [InlineData("\u0661\u0660 \u2013\u0665", "10 \u20135")]
+    public void TextPreparer_Prepare_EnDashBeforeAUnicodeDigit_FollowsTheAsciiDigitRule(string text, string expected)
+    {
+        // Act
+        var prepared = TextPreparer.Prepare(text);
+
+        // Assert: the dash and the digits fold, and every offset is kept
+        Assert.Equal(expected, prepared.View);
+        Assert.Equal(text.Length, prepared.View.Length);
+    }
+
     /// <summary>Proves a zero-width space, a soft hyphen and a byte order mark are whitespace of the view and spoken as nothing.</summary>
     /// <param name="text">The text.</param>
     /// <param name="expectedView">The folded view.</param>
