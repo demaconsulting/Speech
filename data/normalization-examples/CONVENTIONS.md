@@ -8,7 +8,7 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
-and a last group (`R44` to `R52`, owner decisions of the third review and the proofreader flags) closes the remaining
+and a last group (`R44` to `R53`, owner decisions of the third review and the proofreader flags) closes the remaining
 questions. They refine the first round and **win where the two conflict**; the section "Where round 2 overrides round 1"
 lists the places. A `basis` such as `convention:Q26+R16` names both.
 
@@ -348,7 +348,7 @@ lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R52` (owner decisions of the third review and the proofreader flags) follow in their own
+decisions) and `R44` to `R53` (owner decisions of the third review and the proofreader flags) follow in their own
 sections and refine these rounds.
 
 ### Where round 2 overrides round 1
@@ -808,3 +808,21 @@ Their numbers are stable and never reused.
   - GRU-P's attempts → G R U P's attempts
   - a T-shirt → a T-shirt
   - reality-bending properties → reality-bending properties (the normalizer; the voice reads two words)
+
+### R53: Switch-state words in capitals and plural initialisms with `es`
+
+- **Decision**: Classify the token first. A switch-state word written in capitals (list L-03, kind `state`: `ON`,
+  `OFF`, `OPEN`, `CLOSED`, `YES`, `NO`, `IN`, `OUT`, `START`, `STOP`, `HIGH`, `LOW`, `UP`, `DOWN`) is a word, not a
+  letter group, and is read as written when it is paired with another such word by a slash, in either order; the
+  connector is the one of capital pairs (Q16, R34): "slash". The safe context is the pair only: the same words alone
+  (`labeled ON`), the conjunction `OR`, and the state codes `OR`, `IN` and `ON` after a city and a comma
+  (`Portland, OR`, `Indianapolis, IN`, `Toronto, ON`) keep their own rules. The plural of an initialism that ends in
+  the letter S or X and takes `es` (`OSes`, `PBXes`) is its letters with the last one said as the plural of its name,
+  "Esses" and "Exes", because "Ses" is read as a word (sounds like seize); the plain `s` plural (`PCs`, `CDs`: "P
+  Cs", "C Ds") is unchanged (R31).
+- **Examples**:
+  - 1 switch labeled ON/OFF. → One switch labeled ON slash OFF.
+  - Mark YES/NO → Mark YES slash NO
+  - Portland, OR; Indianapolis, IN → Portland, Oregon; Indianapolis, Indiana
+  - OSes → O Esses
+  - PBXes → P B Exes

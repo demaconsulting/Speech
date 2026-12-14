@@ -46,6 +46,9 @@ internal enum LetterCompoundKind
 
     /// <summary>An established compound of a letter and a word that keeps its hyphen (<c>T-shirt</c>, <c>X-ray</c>, <c>A-list</c>); matched in every case.</summary>
     Hyphen,
+
+    /// <summary>A switch-state word in capitals (<c>ON</c>, <c>OFF</c>, <c>OPEN</c>, <c>CLOSED</c>) that is read as the word when every part of a slash pair is one (<c>ON/OFF</c>), never alone.</summary>
+    State,
 }
 
 /// <summary>A letter compound or text-speak word.</summary>

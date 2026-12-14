@@ -45,16 +45,19 @@ after a wind word a lower-case direction, before a name a capitalized one), a La
 magnitude of an earthquake. Inside shouted text the expansion keeps capitals (`DR.` is "DOCTOR").
 
 *Initialisms.* An all-capital word is spelled letter by letter when the acronym list says so, said as written when the
-list says it is a word, said in its respelled form when it has one, and otherwise by the fallback test: two letters,
-no vowel, or a run of three consonants is spelled and a longer word with a vowel stays a word (in shouted text only a
-word with no vowel is spelled). A sentence is *shouted* when it has at least three alphabetic pieces of two or more
-letters, all in capitals; an ambiguous word of the lists stays a word there. A plural of an initialism says its
-letters and a plain `s` (`CEOs` is "C E Os"), a possessive keeps its apostrophe, dotted capitals (`U.S.`, `R.N.`) and a
-single capital with its period before a name (`J. Smith`) are letters, a lone capital `A` that labels a noun (`Plan A`,
-`the answer is A`) is the letter name (the text stays and a one-letter spelled span makes a backend say the letter),
-letters joined by `/` or `&` say "slash", "or", "over" or "and" by their kind, and a token of letters and digits is read
-by its parts (capitals spelled or as listed, digit runs by the identifier reading, lower-case and capitalized words as
-written, a consonant-only group beside digits as an initialism).
+list says it is a word, said in its respelled form when it has one, and otherwise by the fallback test: two letters, no
+vowel, or a run of three consonants is spelled and a longer word with a vowel stays a word (in shouted text only a word
+with no vowel is spelled). A sentence is *shouted* when it has at least three alphabetic pieces of two or more letters,
+all in capitals; an ambiguous word of the lists stays a word there. A plural of an initialism says its letters and a
+plain `s` (`CEOs` is "C E Os"; an initialism that ends in `S` or `X` and takes `es` is its letters with the last one
+said as the plural of its name, `OSes` is "O Esses", because "Ses" is read as a word, R53), a possessive keeps its
+apostrophe, dotted capitals (`U.S.`, `R.N.`) and a single capital with its period before a name (`J. Smith`) are
+letters, a lone capital `A` that labels a noun (`Plan A`, `the answer is A`) is the letter name (the text stays and a
+one-letter spelled span makes a backend say the letter), letters joined by `/` or `&` say "slash", "or", "over" or "and"
+by their kind (a slash pair whose parts are all switch-state words of the compound list, kind `state`, such as `ON/OFF`
+or `YES/NO`, is read as those words, not spelled, R53), and a token of letters and digits is read by its parts (capitals
+spelled or as listed, digit runs by the identifier reading, lower-case and capitalized words as written, a
+consonant-only group beside digits as an initialism).
 
 **Key Methods**:
 

@@ -1054,6 +1054,26 @@ public sealed class NormalizationDataTests
         Assert.False(data.IsHyphenCompound("TCP/IP"));
     }
 
+    /// <summary>Proves the switch-state words are matched in capitals only and that a word that is not listed, a hyphen compound and a slash compound are not state words.</summary>
+    [Fact]
+    public void NormalizationData_IsStateWord_ListedCapitals_AreMatchedInCapitalsOnly()
+    {
+        // Arrange
+        var data = NormalizationData.Default;
+
+        // Act / Assert: the listed words in capitals; the same words in other case, other words and other kinds of the list are not
+        Assert.True(data.IsStateWord("ON"));
+        Assert.True(data.IsStateWord("OFF"));
+        Assert.True(data.IsStateWord("CLOSED"));
+        Assert.True(data.IsStateWord("NO"));
+        Assert.False(data.IsStateWord("On"));
+        Assert.False(data.IsStateWord("on"));
+        Assert.False(data.IsStateWord("OR"));
+        Assert.False(data.IsStateWord("AUTO"));
+        Assert.False(data.IsStateWord("T-shirt"));
+        Assert.False(data.IsStateWord("N/A"));
+    }
+
     /// <summary>Proves the element symbols and the word parts are matched with their case rules.</summary>
     [Fact]
     public void NormalizationData_IsElement_AndIsWordPart_FollowTheirCaseRules()

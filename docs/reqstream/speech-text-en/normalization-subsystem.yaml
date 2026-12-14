@@ -385,6 +385,8 @@ sections:
               would be wrong, so a spelled value is a letter sequence that is marked as such.
             children:
               - SpeechTextEn-Normalization-WordReadings-Initialisms
+              - SpeechTextEn-Normalization-WordReadings-SwitchStatePairs
+              - SpeechTextEn-Normalization-WordReadings-PluralInitialismEs
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
               - NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm

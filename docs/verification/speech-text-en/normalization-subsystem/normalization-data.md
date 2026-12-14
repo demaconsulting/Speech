@@ -134,6 +134,7 @@ its mode, role and guard, its plural or its cue group, and the shared default da
 `NormalizationData_SmallLists_ReturnTheListedSpokenForms`,
 `NormalizationData_IsElement_AndIsWordPart_FollowTheirCaseRules`,
 `NormalizationData_IsHyphenCompound_ListedForm_MatchesInEveryCaseAndWithAPlural`,
+`NormalizationData_IsStateWord_ListedCapitals_AreMatchedInCapitalsOnly`,
 `NormalizationData_IsCliticWord_MatchesPerRoleInEveryCase_AndRejectsDefects`,
 `NormalizationData_IsCue_YearGroup_MatchesWordAndPosition`,
 `NormalizationData_IsCue_EitherSideWord_MatchesBothPositions`
@@ -146,6 +147,7 @@ a number, `hashtag` before a word and `pound` as the fallback, and `&` is `and` 
 and weekday spellings give kind and number in any case, the month names are full, named denominators give their names
 and 7000 has none, Roman contexts give their roles, `OR` is a state and `Dr` a street type, and the small lists give
 their spoken forms. `Na` is an element and `na` is not; `Get` is a word part in any case. `T-shirt` is an established
-hyphen compound in any case and with a plural (`X-rays`, `A-list's`) while `S-wave` and `Class-A` are not. Clitic words
-match per role in every case, and a bad role, a duplicate or a two-word row fails the load. A year cue is matched in any
-case and only at its listed position, and a word listed for either side matches both.
+hyphen compound in any case and with a plural (`X-rays`, `A-list's`) while `S-wave` and `Class-A` are not. `ON`, `OFF`
+and `NO` are switch-state words in capitals only (`On`, `on`, `OR` and `AUTO` are not). Clitic words match per role in
+every case, and a bad role, a duplicate or a two-word row fails the load. A year cue is matched in any case and only at
+its listed position, and a word listed for either side matches both.

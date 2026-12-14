@@ -375,14 +375,20 @@ internal static class WordReadings
     }
 
     /// <summary>
-    ///     Reads the plural of an initialism: its letters and a plain <c>s</c> on the last one (<c>CEOs</c> is "C E Os", R31).
+    ///     Reads the plural of an initialism: its letters and a plain <c>s</c> on the last one (<c>CEOs</c> is "C E Os", R31); a stem that
+    ///     ends in the letter S or X takes <c>es</c>, said as the plural of the letter name (<c>OSes</c> is "O Esses", R53).
     /// </summary>
     /// <param name="data">The word lists.</param>
-    /// <param name="word">Two or more capitals and an <c>s</c>, or three or more capitals and an <c>S</c>.</param>
+    /// <param name="word">Two or more capitals and an <c>s</c>, three or more capitals and an <c>S</c>, or two or more capitals ending in S or X and <c>es</c>.</param>
     /// <returns>The spoken words, or <see langword="null"/> when the word is no plural of an initialism.</returns>
     internal static string? PluralLetters(NormalizationData data, string word)
     {
         var last = word[^1];
+        if (word.Length >= 4 && word.EndsWith("es", StringComparison.Ordinal) && word[^3] is 'S' or 'X' && IsUpperLetters(word.AsSpan(0, word.Length - 2)))
+        {
+            return EsPluralLetters(data, word[..^2]);
+        }
+
         var stem = word[..^1];
         if (stem.Length < 2 || !IsUpperLetters(stem) || (last != 's' && !(last == 'S' && stem.Length >= 3)))
         {
@@ -395,6 +401,35 @@ internal static class WordReadings
         }
 
         return last == 's' && IsSpelledByFallback(stem, false) ? Verbalizers.Letters(stem) + last : null;
+    }
+
+    /// <summary>
+    ///     Reads an initialism that ends in the letter S or X with the plural <c>es</c> (<c>OSes</c>): its letters, the last one as the
+    ///     plural of its name ("Esses", "Exes"), because "Ses" would be read as a word.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="stem">Two or more capitals that end in S or X.</param>
+    /// <returns>The spoken words, or <see langword="null"/> when the stem is no initialism that is spelled.</returns>
+    private static string? EsPluralLetters(NormalizationData data, string stem)
+    {
+        string? letters;
+        if (data.TryGetAcronym(stem, out var info))
+        {
+            letters = info.Mode == AcronymMode.Letters ? info.Spoken : null;
+        }
+        else
+        {
+            letters = IsSpelledByFallback(stem, false) ? Verbalizers.Letters(stem) : null;
+        }
+
+        // The listed letters must end in the letter itself (O S), not in a word that stands for it
+        var letter = stem[^1];
+        if (letters is null || letters[^1] != letter || (letters.Length > 1 && letters[^2] != ' '))
+        {
+            return null;
+        }
+
+        return letters[..^1] + (letter == 'S' ? "Esses" : "Exes");
     }
 
     /// <summary>Reads a count of one to three digits with no leading zero as its cardinal and an ending (<c>3's</c> is "threes"); <see langword="null"/> for any other digits.</summary>
@@ -881,7 +916,8 @@ internal static class WordReadings
 
     /// <summary>
     ///     Reads letters joined by <c>/</c> or <c>&amp;</c> (I-50): a listed compound drops the slash, two names or initialisms say
-    ///     "slash", two words "or", two lower-case letters "over", an ampersand "and".
+    ///     "slash", two words "or", two lower-case letters "over", an ampersand "and". A pair of switch-state words in capitals (<c>ON/OFF</c>)
+    ///     is read as the words, with "slash" (R53).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="index">The index of the compound piece.</param>
@@ -923,7 +959,9 @@ internal static class WordReadings
         }
 
         var connector = Connector(separator, allCaps, allLetters);
-        var spoken = string.Join(connector, parts.Select(part => IsUpperLetters(part) ? SpellOrKeep(cue.Data, part) : part));
+        // T-14.5 (R53) A slash pair of switch-state words in capitals (ON/OFF, OPEN/CLOSED, YES/NO) is read as the words: the fallback of I-49 would spell ON and NO
+        var states = separator == '/' && Array.TrueForAll(parts, cue.Data.IsStateWord);
+        var spoken = string.Join(connector, parts.Select(part => !states && IsUpperLetters(part) ? SpellOrKeep(cue.Data, part) : part));
         reading = Reading.Say("I-50", "T-14.5", NormalizationKind.Symbol, piece.Start, piece.Length, spoken + possessive);
         return true;
     }

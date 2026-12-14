@@ -309,6 +309,12 @@ internal sealed class NormalizationData
     internal bool TryGetLetterCompound(string form, [MaybeNullWhen(false)] out LetterCompoundInfo info) =>
         _compounds.TryGetValue(form, out info);
 
+    /// <summary>Tells whether a token is a switch-state word of the compound list (<c>ON</c>, <c>OFF</c>, <c>OPEN</c>), written in capitals as listed; the lower-case and capitalized words are no state words here.</summary>
+    /// <param name="form">The token as written.</param>
+    /// <returns><see langword="true"/> when the form is a row of kind <c>state</c>.</returns>
+    internal bool IsStateWord(string form) =>
+        _compounds.TryGetValue(form, out var info) && info.Kind == LetterCompoundKind.State;
+
     /// <summary>Tells whether a hyphenated token is an established compound of a letter and a word that keeps its hyphen (<c>T-shirt</c>, <c>X-rays</c>); the case and a plural or possessive ending do not matter.</summary>
     /// <param name="form">The token as written.</param>
     /// <returns><see langword="true"/> when the form, or the form without a final <c>s</c> or <c>'s</c>, is a row of kind <c>hyphen</c>.</returns>

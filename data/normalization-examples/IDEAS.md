@@ -3,7 +3,7 @@
 This catalog is the **specification step before the rewrite** of the English text normalizer
 (`src/DemaConsulting.Speech.Text.En`). It is derived from the labeled corpus in [examples.tsv](examples.tsv) and the
 owner's decisions in [CONVENTIONS.md](CONVENTIONS.md) (round 1 `Q1` to `Q35`, round 2 `R1` to `R30`, technical decisions
-`R31` to `R43`, owner decisions `R44` to `R52`; the later decision wins); the existing normalizer code was deliberately
+`R31` to `R43`, owner decisions `R44` to `R53`; the later decision wins); the existing normalizer code was deliberately
 not consulted. The `ideas` column of `examples.tsv` records, for every row, the ideas below that produce its `ideal`.
 
 > Status: derived in three passes over all 9,812 rows, then revised after an independent review and the owner's
@@ -930,7 +930,10 @@ matches decides, and the last rule of every group is the default.
 - **Trigger**: `he/she`, `TCP/IP`, `A/B`, `I/O`, `N/A`, `US/UK`, `and/or`, `Q&A`, `TL;DR`, `w/o`.
 - **Output**: "he or she", "T C P I P", "not applicable", "U S slash U K"; `and/or` "and or"; `Q&A` "Q and A".
 - **Also**: A slash between names or letter groups that are not on L-03 says "slash" (`ACME/DOE` "ACME slash D O E",
-  R34).
+  R34). A slash pair whose every part is a switch-state word on L-03 (kind `state`) is read as the words and not
+  spelled (`ON/OFF` "ON slash OFF", `YES/NO` "YES slash NO", `IN/OUT`), in either order; the same words alone, or
+  next to a word that is not listed, are left to T-10 (the state codes `Portland, OR` and `Indianapolis, IN` stay the
+  states) (R53).
 - **Decided by**: T-12, T-14.
 - **Coverage**: 108 rows (1.1%); flagged: 1 conflict, 0 misfit, 1 partial.
 - **Examples**:
@@ -1004,7 +1007,9 @@ matches decides, and the last rule of every group is the default.
   plural of a number is the plural of its reading, a decade being the plural of a year (R9).
 - **Trigger**: `CSPs`, `PhDs`, `CEOs`, `5s`, `90s`, `'90s`, `1990s`, `00s`, `1995s`.
 - **Output**: "C S Ps", "P H Ds", "C E Os" (a plain `s`, R31, to verify with the phonemizer); "fives",
-  "nineties", "nineteen nineties", "two thousands"; word acronyms keep the plain suffix (`NASAs`).
+  "nineties", "nineteen nineties", "two thousands"; word acronyms keep the plain suffix (`NASAs`). A listed or
+  spelled initialism that ends in the letter S or X and takes `es` (`OSes`, `PBXes`) is its letters with the last one
+  said as the plural of its name ("O Esses", "P B Exes"): "O Ses" would be read as a word (R53).
 - **Decided by**: T-08, T-16.
 - **Coverage**: 235 rows (2.4%); flagged: 2 conflict, 1 misfit, 1 partial.
 - **Examples**:
@@ -1530,8 +1535,10 @@ that is not on it. Entries are samples, not the full list; `->` separates the wr
   hyphen compounds of a letter and a word (I-50, I-48, I-57).
   - Entries: TCP/IP -> T C P I P, A/B -> A B, I/O -> I O, Q&A -> Q and A, AT&T -> A T and T, N/A -> not
     applicable, S/N -> serial number, TL;DR -> T L D R; gr8 -> great, 4u -> for you, l8r -> later; kind `hyphen`
-    (stays as written, R52): T-shirt, X-ray, A-list, U-turn, V-neck, D-Day, e-mail.
-  - Not on the list: `X/Y` of letters says "slash", of words "or"; `Class-A` and `S-wave` read apart (R52).
+    (stays as written, R52): T-shirt, X-ray, A-list, U-turn, V-neck, D-Day, e-mail; kind `state` (read as the word
+    in a slash pair, R53): ON, OFF, OPEN, CLOSED, YES, NO, IN, OUT, START, STOP, HIGH, LOW, UP, DOWN.
+  - Not on the list: `X/Y` of letters says "slash", of words "or"; `Class-A` and `S-wave` read apart (R52); `ON`,
+    `IN`, `NO` or `UP` outside a slash pair of state words are not read by this list (R53).
 - **L-04 Title and position abbreviations**: expansion plus the position rule (I-13, I-46, I-52).
   - Entries: Mr -> Mister, Ms -> Miz, Mrs -> Missus, Dr, Prof, Rev, Hon, Rep, Jr, Sr, St, Co, Inc, Corp, Cir,
     Nos., vs -> versus, sq. ft., Mon..Sun, Jan..Dec; place names St. Louis, St. Paul, Ft. Worth, Mt. Rainier.
