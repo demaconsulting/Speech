@@ -1,5 +1,2 @@
 set	id	gold	previous	current	change
-generalization	gen-0145	lead.metal	lead.metal	lead.guide	broken
-generalization	gen-0150	lead.metal	lead.metal	lead.guide	broken
-holdout-independent	hind-1175	lead.metal	lead.metal	lead.guide	broken
-holdout-independent	hind-251	bow.weapon	bow.weapon	bow.bend	broken
+holdout-natural	harvest-00483	present.verb	present.verb	present.adj-noun	broken

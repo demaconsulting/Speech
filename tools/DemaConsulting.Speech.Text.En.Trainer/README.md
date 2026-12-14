@@ -283,8 +283,8 @@ The learned classifier is judged on four scored sets, not per golden sentence. A
 | --- | ---: | ---: | ---: |
 | `generalization` | 242 | 69.02% | 77.27% |
 | `holdout-independent` | 1,972 | 94.83% | 97.21% |
-| `holdout-natural` | 1,167 | 95.20% | 97.60% |
-| `regression` | 641 | 96.01% | 98.44% |
+| `holdout-natural` | 1,167 | 95.20% | 97.51% |
+| `regression` | 643 | 96.01% | 98.44% |
 
 The record's `gate-rows.tsv` and `flips.tsv` hold every gate row's labeled, previous and current reading and the rows
 that changed (ids only); `margin.tsv` holds the margin of the four sets. Timings (`--bench`) are never recorded.
