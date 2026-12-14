@@ -172,6 +172,23 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 117 | #117 (planned number), *Listening Fixes 16* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 1 (`L117-01`) | reconstructed |
 | 118 | #118 (planned number), *Listening Fixes 17* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 3 (`L118-01` to `L118-03`) | reconstructed |
 | 122 | #122 (planned number), *Listening Fixes 18* | <=2026-12-09 | Kokoro v1.0, `am_adam` | 23 (`L122-01` to `L122-23`): 21 findings, 1 voice finding and 1 control | reconstructed |
+| 135 | #135 (planned number) | 2026-12-13 | Kokoro v1.0, `am_adam` | 14 (`L135-01` to `L135-14`): 12 fixed, 1 residual and 1 voice finding | export |
+
+Batch 135 notes. The Proofreader flags of 2026-12-13 (Kokoro v1.0, `am_adam`): one export of one flag (`L135-01`) and one
+export of 13 flags (`L135-02` to `L135-14`, in export order); the exports stay local and their sentences are not stored, so each
+row has the issue, a described context and a self-authored replay example, and the phonemes at the time are the export's. The
+planned pull request number 135 may change: rename the ids, the batch column and the test registry before it is merged. The
+`commit` column holds the hashes of the branch commits, which change if the branch is rebased. Classes: `L135-01`
+`switch-state-slash-pair` (R53); `L135-02` `code-number-reading`, a **residual**: the digits of the series designation are
+read digit by digit and the fix (the scorer of convention R55) is a separate change that needs the owner's approval of the
+labels it moves, so the row pins the wrong output and the target and has to be promoted when it is fixed; `L135-03` and
+`L135-13` `re-prefix-full-vowel`; `L135-04`, `L135-05`, `L135-06` and `L135-14` `hyphen-letter-part` (R52); `L135-07` and
+`L135-12` `heteronym-noun-neighbor-training` (training rows written knowing the failing sentences, so not independent
+evidence); `L135-08` `initialism-plural-possessive` (R53, the plural with es); `L135-09` `kokoro-ing-compound-apart` (R52);
+`L135-11` `en-dash-minus` (R54). `L135-10` is a **voice finding** (class `kokoro-weak-final-syllable`): the last word of an
+unterminated heading of 37 phoneme tokens fades almost silently, the phonemes are right, the tail cap of the short-utterance fix
+does not apply (it needs a noise burst and at most 32 tokens), and the cause is not clear; the measurements and the lead (the
+style vector row of that token count) are in the row and the class, and nothing was changed.
 
 Batch 122 notes. The owner listened live with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `9773f545` and reported the
 items in issue #119 (the numbering of the issue is in the `note` column where it matters): there is no export file, so every row is
