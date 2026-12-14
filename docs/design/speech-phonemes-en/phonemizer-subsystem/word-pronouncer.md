@@ -7,11 +7,12 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
 
 - `WordPronouncer`: immutable, holding the `CmuLexicon`, the `ReadingPronunciations`, the two `LexiconCorrections`
   tables (the corrections and the additions) and the `LetterToSound` converter it was built with; thread-safe
-- `PronouncedWord(Pronunciation, Source, ElementStarts)`: the answer; `ElementStarts` lists, for a hyphenated compound
-  that was pronounced part by part, the index of the first phone of every element after the first (`state-of-the-art` is
-  `[4, 6, 8]`), otherwise it is `null`. The derived `CompoundBreak` is the first of them (the start of the second
-  element), or -1 for a word that is not such a compound. A renderer reads the element starts to keep a sound rule
-  inside one element (the vowel-before-`r` rules, the stress of a compound) and does not apply it across a hyphen
+- `PronouncedWord(Pronunciation, Source, ElementStarts, Apart)`: the answer; `ElementStarts` lists, for a hyphenated
+  compound that was pronounced part by part, the index of the first phone of every element after the first
+  (`state-of-the-art` is `[4, 6, 8]`), otherwise it is `null`. The derived `CompoundBreak` is the first of them (the
+  start of the second element), or -1 for a word that is not such a compound. A renderer reads the element starts to
+  keep a sound rule inside one element (the vowel-before-`r` rules, the stress of a compound) and does not apply it
+  across a hyphen
 - Tables: the productive prefixes with their sounds (`counter`, `under`, `super`, `inter`, `multi`, `semi`, `anti`,
   `over`, `non`, `out`, `sub`, `dis`, `mis`, `pre`, `un`, `re`), the small function words that are unstressed in a later
   part of a compound, the reduced forms of `to` and `of` inside a compound, and the British-spelling rules (pattern and
@@ -44,22 +45,25 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   the plural of `ba`; `Morphology`); a prefix and a remainder of at least four letters that this lookup lists or the
   morphology derives (`Morphology`; the remainder is the reviewed correction of a wrong dictionary entry when it has
   one, so `reanimating` is built from the corrected `animating`, and the same holds for the closed spelling of a
-  compound and for the respelling of a British spelling); for a word that is `here`, `there` or `where` followed by one
-  of the prepositions `after at by for from in into of on to unto upon with under` (`whereon`, `hereof`, `therewith`;
-  `TryArchaicCompound`), the adverb with a reduced vowel (`HH IH0 R`, `DH EH0 R`, `W EH0 R`) and the preposition with
-  its primary stress (its variant that has one, else its first variant with its first vowel stressed: `whereon` is
-  `W EH0 R AA1 N`; `Morphology`), whatever the case of the first letter, since no name has the shape and a sentence may
-  start with it; for a word not written with a capital, a British spelling respelled by the rules above, alone and up to
-  three together (fewest first), into a word the dictionary lists (`manoeuvring` is `maneuvering`, `analyse` is
-  `analyze`; `Morphology`); for a word not written with a capital, the prefix `co` and a remainder of at least four
-  letters that is listed, corrected or added (`TryCoCompound`: `codriver` is `K OW1 D R AY2 V ER0`, `cocreator` is
-  `K OW2 K R IY0 EY1 T ER0`; the prefix has the secondary stress before a root that keeps its stress, three or more
-  syllables or a primary stress that is not on the first, and the primary stress before any other root, whose own
-  primary stress becomes secondary; after the British spellings, so `colour` is not *co-lour*; `Morphology`); for a word
-  written with a capital, an English place name in `-mouth` after at least two letters, whose first element is
-  pronounced as a word of its own and whose `-mouth` is `M AH0 TH` (`Rhinemouth`; `Morphology`); for a word that is not
-  written as an initialism (a lower-case or a capitalized word: a sentence may start with `Tsunamis`), the plural of a
-  listed word that ends in `i` or `u`, which the plural guard of the morphology refuses (`tsunamis`, `Tsunamis`,
+  compound and for the respelling of a British spelling; the prefix `re` has its full vowel `R IY2` before a remainder
+  that begins with a consonant, so `recontainment` and `refiring` are *ree*-words and not *ruh*-words: the list of such
+  prefixes, `FullVowelPrefixes`, is separate from the prefix table, which also feeds the hyphenated forms, so `rebuild`,
+  `re-firing` and the vowel-first `reanimating` are as before); for a word that is `here`, `there` or `where` followed
+  by one of the prepositions `after at by for from in into of on to unto upon with under` (`whereon`, `hereof`,
+  `therewith`; `TryArchaicCompound`), the adverb with a reduced vowel (`HH IH0 R`, `DH EH0 R`, `W EH0 R`) and the
+  preposition with its primary stress (its variant that has one, else its first variant with its first vowel stressed:
+  `whereon` is `W EH0 R AA1 N`; `Morphology`), whatever the case of the first letter, since no name has the shape and a
+  sentence may start with it; for a word not written with a capital, a British spelling respelled by the rules above,
+  alone and up to three together (fewest first), into a word the dictionary lists (`manoeuvring` is `maneuvering`,
+  `analyse` is `analyze`; `Morphology`); for a word not written with a capital, the prefix `co` and a remainder of at
+  least four letters that is listed, corrected or added (`TryCoCompound`: `codriver` is `K OW1 D R AY2 V ER0`,
+  `cocreator` is `K OW2 K R IY0 EY1 T ER0`; the prefix has the secondary stress before a root that keeps its stress,
+  three or more syllables or a primary stress that is not on the first, and the primary stress before any other root,
+  whose own primary stress becomes secondary; after the British spellings, so `colour` is not *co-lour*; `Morphology`);
+  for a word written with a capital, an English place name in `-mouth` after at least two letters, whose first element
+  is pronounced as a word of its own and whose `-mouth` is `M AH0 TH` (`Rhinemouth`; `Morphology`); for a word that is
+  not written as an initialism (a lower-case or a capitalized word: a sentence may start with `Tsunamis`), the plural of
+  a listed word that ends in `i` or `u`, which the plural guard of the morphology refuses (`tsunamis`, `Tsunamis`,
   `yetis`, `emus`: the stem and the plural ending, by `Morphology.TryDeriveVowelFinalPlural`, the stem read as a word on
   its own so that the reviewed `tsunami`, the sound without the audible t, gives `tsunamis` the same sound:
   `S UW0 N AA1 M IY0 Z`; a name the dictionary lists never reaches it and an initialism such as `HSUS` keeps its letter
@@ -137,7 +141,16 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   one syllable (`biomass`, `microchip`). A word the dictionary lacks that is a combining form and a dictionary word
   keeping its stress by the same test is pronounced the same way (`biomechanical`; `Morphology`).
   `PronouncedWord.ElementStarts` lists where each element after the first starts, so that a renderer can keep a sound
-  rule inside one element
+  rule inside one element. **Separate words**: an unlisted compound (the dictionary has no closed spelling) whose every
+  element is a word of three or more letters that the dictionary or the morphology knows (no prefix, combining form,
+  letter, function word or letter-to-sound guess) and whose last element is an `-ing` participle of five or more letters
+  (`IsParticiple`: the stem, the stem with a final `e` or the stem with a doubled consonant undone is a lexicon word, so
+  `bending`, `manipulating` and `running` are participles and `thing` and `spring` are not) also carries
+  `PronouncedWord.Apart`, the phones of all elements as they are before the compound stress demotes a later primary
+  stress (`reality-bending`: `R IY2 AE1 L AH0 T IY2 B EH1 N D IH0 NG`). The pronunciation itself is unchanged (it keeps
+  the stress of one word, which Piper renders), and a renderer for a voice that speaks the elements as words uses
+  `Apart` and `ElementStarts`; the narrow predicate keeps every other compound (`long-term`, `well-known`, `ice-cream`,
+  `A-list`) as it was
 - **Letter(c)**, **Digit(c)**: a letter by its name (source `Spelled`) and a digit by the dictionary word for it (source
   `Digits`)
 

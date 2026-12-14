@@ -895,7 +895,7 @@ internal static class DecisionTable
         // T-08.1 An identifier head before: the letter stays a letter (I-23)
         if (IsLetteredIdentifier(sign, number, suffix) && HasLetterHeadBefore(cue, index))
         {
-            return Spoken(piece, "I-23", "T-08.1", TechnicalReadings.DashedComponent(number) + " " + Verbalizers.Letters(suffix));
+            return Spoken(piece, "I-23", "T-08.1", TechnicalReadings.DesignationComponent(number) + " " + Verbalizers.Letters(suffix));
         }
 
         // T-08.2 A listed name (3D, 4K, 401k) or a K that names a race or a display: the letter stays (I-23, I-32)
@@ -981,7 +981,7 @@ internal static class DecisionTable
         // T-08.default A whole number and one to three capital letters is an identifier and its letters (12B); anything else stays as written (I-23)
         if (IsLetteredIdentifier(sign, number, suffix) && (suffix.Length == 1 || suffix.All(char.IsAsciiLetterUpper)))
         {
-            return Spoken(piece, "I-23", "T-08.default", TechnicalReadings.DashedComponent(number) + " " + Verbalizers.Letters(suffix));
+            return Spoken(piece, "I-23", "T-08.default", TechnicalReadings.DesignationComponent(number) + " " + Verbalizers.Letters(suffix));
         }
 
         return Default(cue, index, "T-08.default");

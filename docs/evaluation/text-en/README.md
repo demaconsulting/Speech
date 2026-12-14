@@ -80,18 +80,20 @@ seed 7) is reported and does not decide.
 
 | Gate set | Rows | Clusters | Correct | Accuracy | 95 % interval | Threshold | Pass |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
-| `regression` | 641 | 641 | 631 | 98.44% | 97.35% to 99.38% | 96.01% | yes |
-| `holdout-natural` | 1,167 | 266 | 1,139 | 97.60% | 96.04% to 98.99% | 95.20% | yes |
+| `regression` | 643 | 643 | 633 | 98.44% | 97.36% to 99.38% | 96.01% | yes |
+| `holdout-natural` | 1,167 | 266 | 1,138 | 97.51% | 95.98% to 98.90% | 95.20% | yes |
 | `holdout-independent` | 1,972 | 1,972 | 1,917 | 97.21% | 96.45% to 97.92% | 94.83% | yes |
 | `generalization` | 242 | 64 | 187 | 77.27% | 71.31% to 82.95% | 69.02% | yes |
 
 The `regression` set is the regression overlay: goldens, analyzer tests, listening flags and selected data rows.
 **Verdict: pass.** The flip report against the previous model (the record before this one; `flips.tsv`) has, per set
-(fixed / broken): `generalization` 0 / 2, `holdout-independent` 0 / 2, `holdout-natural` 0 / 0 and `regression` 0 / 0:
-the four rows `gen-0145`, `gen-0150`, `hind-1175` (all `lead.metal` read as `lead.guide`) and `hind-251` (`bow.weapon`
-read as `bow.bend`), which the 16 removed rows had made right. Against the committed model of the base of the branch
+(fixed / broken): `generalization` 0 / 0, `holdout-independent` 0 / 0, `holdout-natural` 0 / 1 and `regression` 0 / 0:
+the one row `harvest-00483` (a natural sentence with *have him present fully the PR*, `present.verb` read as
+`present.adj-noun`), the cost of the 38 rows of the seventh batch of the data (`present` and `resume`; the flip report
+against the model before them lists only these two words, and its other fixes are in the training, development,
+holdout-independent and regression sets). Against the committed model of the base of the branch
 (the averaged perceptron) the shipped model has `generalization` 180 to 187, `holdout-independent` 1,884 to 1,917,
-`holdout-natural` 1,125 to 1,139 and `regression` 625 to 631 right rows; the per-row flips of that change of generation
+`holdout-natural` 1,125 to 1,139 and `regression` 625 to 633 right rows; the per-row flips of that change of generation
 are in the RUN-LOG and in the earlier version of this record (commit `b89be0de`).
 
 ### How the Floors Work
@@ -117,12 +119,12 @@ pessimistic about the shipped model. The margin is information, not a gate; a re
 
 | Gate set | Floor | Shipped | Refit mean | SD | Mean minus 2 SD | Fewest and most correct of 10 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `regression` | 9,601 bp | 9,844 bp | 9,702 bp | 37 bp | 9,627 bp | 617 and 625 of 641 |
-| `holdout-natural` | 9,520 bp | 9,760 bp | 9,666 bp | 62 bp | 9,542 bp | 1,116 and 1,140 of 1,167 |
+| `regression` | 9,601 bp | 9,844 bp | 9,700 bp | 35 bp | 9,629 bp | 619 and 627 of 643 |
+| `holdout-natural` | 9,520 bp | 9,751 bp | 9,659 bp | 64 bp | 9,531 bp | 1,115 and 1,140 of 1,167 |
 | `holdout-independent` | 9,483 bp | 9,721 bp | 9,685 bp | 31 bp | 9,623 bp | 1,897 and 1,918 of 1,972 |
 | `generalization` | 6,902 bp | 7,727 bp | 7,640 bp | 130 bp | 7,380 bp | 181 and 191 of 242 |
 
-On every set the mean minus two deviations is above the floor, by 22 basis points on `holdout-natural` and 26 on
+On every set the mean minus two deviations is above the floor, by 11 basis points on `holdout-natural` and 28 on
 `regression` (the thin margins), by 140 on `holdout-independent` and 478 on `generalization`. The mean of the
 refits is below the shipped model on every set, as expected for models that see fewer distinct rows.
 
@@ -220,13 +222,14 @@ README, "Evaluation Overlays"): the **regression overlay** (`regression.tsv`: ow
 golden test targets and selected training and development rows, each marked as seen or unseen in training) and the
 **generalization set** (`generalization.tsv`: 242 rows written blind by another model family, frozen before any model
 output on it existed, and checked new against the training and development data). Both are gate sets of the statistical
-gate (see "Quality Gate"). The regression overlay has 641 rows (529 since the cleanup after PR B, plus three rows of the
+gate (see "Quality Gate"). The regression overlay has 643 rows (529 since the cleanup after PR B, plus three rows of the
 auxiliary cue, four of the postnominal adjective cue, four of the unit-modifier cue, the known miss of `affects`, which
-no cue applies to, nine rows of the read cues and the `reread` forms, nine rows of the material cue of the metal
-`lead` and seventeen rows of the table and position cues of the line `row` and twelve rows of the structural cue of the
-guide `lead`, and 53 rows of the lemma `id`: three listening frames, 47 held-out analyzer-test sentences, three of them
-known misses of the model, and three readings-golden rows): the ambiguous golden *I read every night
-before bed.* was forked into a present and a past sentence, and 9 formerly forced readings-golden rows were added.
+no cue applies to, nine rows of the read cues and the `reread` forms, nine rows of the material cue of the metal `lead`
+and seventeen rows of the table and position cues of the line `row` and twelve rows of the structural cue of the guide
+`lead`, and 53 rows of the lemma `id`: three listening frames, 47 held-out analyzer-test sentences, three of them known
+misses of the model, and three readings-golden rows, and two listening flags of `present` and `resume`): the ambiguous
+golden *I read every night before bed.* was forked into a present and a past sentence, and 9 formerly forced
+readings-golden rows were added.
 
 Each overlay is measured twice with the same shipped model on the same path:
 

@@ -15,14 +15,17 @@ ascending, disjoint `InvisibleRun(Start, Length, IsSpace)` records of the invisi
 white space. The folding is one UTF-16 unit for one unit, so a span over the view is a span over the original.
 
 *Preparation rules* (`TextPreparer.Prepare`): full-width ASCII (U+FF01 to U+FF5E) becomes the plain character, the
-decimal digits of other scripts become `0` to `9` and the minus sign U+2212 becomes `-`; these folds have no span of
-their own. The soft hyphen, zero-width space, word joiner, byte-order mark, the direction marks and the bidirectional
-embedding and isolate controls (`IsDroppedCharacter`), and a combining mark directly after a digit, become a space
-of the view and are spoken as nothing (rule `P-01`, a `Dropped` span emitted by the normalizer); a zero-width joiner or
-non-joiner between two letters or digits becomes a space of the view and is spoken as one space (rule `P-02`), and
-anywhere else it is kept, because it glues emoji. Consecutive invisible characters of the same kind are one run.
-Supplementary-plane mathematical letters, single-character Roman numerals and superscript digits are not folded
-because they would change the length; the later groups of the decision table read them.
+decimal digits of other scripts become `0` to `9` and the minus sign U+2212 becomes `-`, and so does an en dash (U+2013)
+that is a minus sign (`IsEnDashSign`, R54: directly followed by a digit or a point and a digit, at the start or after
+white space or an opening bracket or quote, and the word before it holds no digit, so `from –107.4°C` is a minus and
+`5 –10`, `5–10` and `Mon–Fri` are not); these folds have no span of their own. The soft hyphen, zero-width space, word
+joiner, byte-order mark, the direction marks and the bidirectional embedding and isolate controls
+(`IsDroppedCharacter`), and a combining mark directly after a digit, become a space of the view and are spoken as
+nothing (rule `P-01`, a `Dropped` span emitted by the normalizer); a zero-width joiner or non-joiner between two letters
+or digits becomes a space of the view and is spoken as one space (rule `P-02`), and anywhere else it is kept, because it
+glues emoji. Consecutive invisible characters of the same kind are one run. Supplementary-plane mathematical letters,
+single-character Roman numerals and superscript digits are not folded because they would change the length; the later
+groups of the decision table read them.
 
 *Piece* (`Piece(Start, Length, Shape, PrefixLength)`, internal record struct): a core of one shape, with the offsets of
 the original text. `PrefixLength` is the number of leading characters, at most two, that are a sign, an approximation

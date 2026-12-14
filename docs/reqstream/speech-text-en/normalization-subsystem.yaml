@@ -321,6 +321,7 @@ sections:
               words are spoken, so the library, not each model package, owns the reading.
             children:
               - SpeechTextEn-Normalization-TechnicalReadings-Identifiers
+              - SpeechTextEn-Normalization-TechnicalReadings-DesignationCardinal
               - SpeechTextEn-Normalization-TechnicalReadings-VersionsAddressesPhones
               - SpeechTextEn-Normalization-DialectReadings-Dialects
               - SpeechTextEn-Normalization-DialectReadings-Names
@@ -363,6 +364,7 @@ sections:
             children:
               - SpeechTextEn-Normalization-DialectReadings-Marks
               - SpeechTextEn-Normalization-DialectReadings-Hyphens
+              - SpeechTextEn-Normalization-DialectReadings-HyphenLetters
               - SpeechTextEn-Normalization-SpanClassifier-Preparation
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
@@ -384,6 +386,8 @@ sections:
               would be wrong, so a spelled value is a letter sequence that is marked as such.
             children:
               - SpeechTextEn-Normalization-WordReadings-Initialisms
+              - SpeechTextEn-Normalization-WordReadings-SwitchStatePairs
+              - SpeechTextEn-Normalization-WordReadings-PluralInitialismEs
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
               - NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm

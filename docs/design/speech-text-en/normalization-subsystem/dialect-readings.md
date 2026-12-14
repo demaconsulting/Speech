@@ -51,9 +51,15 @@ kebab id of four or more lower-case parts) stays. The token is looked up first a
 two single letters (`A-Z`) says "to", a weekday range "through", a number that leads a chain of lower-case words
 (`12-year-old`) has every hyphen silent, a hyphen between two capital groups (`T-SQL`) is silent while two ordinary
 capital words (`POST-TROPICAL`) keep it, a dangling hyphen (`pre-`) is silent, and a lone capital `A` beside a changed
-part is spelled so a voice does not say the article. One span covers each run of changed parts with the hyphens next to
-the run; a hyphen next to an empty part belongs to a run of hyphens and stays as written. A token with a symbol in it
-is left.
+part is spelled so a voice does not say the article. A lone capital letter beside an unchanged plain word (`Division-P`,
+`S-wave`, `Class-A`, `Plan-B`), or beside an unlisted run of two to four capitals outside shouted text (`GRU-P's`,
+`GRU-P`, whose run is spelled too, the possessive staying on the letter; two capital groups kept silent by the capital
+hyphen rule still spell the run), is spoken as the letter with a silent hyphen (rule T-11.5, R52); a camel-case word
+(`LibriTTS-R`) beside the letter is not a plain word and is left. An established compound of a letter and a word is a
+row of kind `hyphen` of the letter-compound list (`T-shirt`, `X-ray`, `A-list`, `U-turn`, `Epi-X`); it is matched in
+every case and with a plural or possessive `s`, and the token keeps its hyphen and is left to the word pronouncer. One
+span covers each run of changed parts with the hyphens next to the run; a hyphen next to an empty part belongs to a run
+of hyphens and stays as written. A token with a symbol in it is left.
 
 *Marks and symbols.* A symbol of the symbol table glued to a number or letters is read by its name for that position
 (`~10`, `#5` "number five", `≥3`, `§12`, `√9`, `∆t`, `±√2`), marks alone or glued to letters by their names (`™®`,
@@ -73,7 +79,8 @@ element list and at least one digit follows, with each symbol spelled and each d
   the barrier-safe cut; **HexWords**, **TagWords**, **EntitySymbol**, **BacktickWord**, **Marks**, **MarkSpans**,
   **MixedWords**, **NamedToken**, **GluedTitle**, **BracketedAcronym** (private), **WeekdaysThrough**,
   **ProtocolVersion**: the readings of the dialects above
-- **Hyphenated(cue, index)**: the hyphen reading, returning one span for each run of changed parts
+- **Hyphenated(cue, index)**: the hyphen reading, returning one span for each run of changed parts; **SpellLoneLetters**
+  (private) gives a lone capital letter its own spoken form (R52)
 - **PrefixedNumber**, **NumberedHashtag**, **HashReading**, **MarkNames**, **GluedSymbol** (private): the marks and
   symbols
 - **CamelWords(data, word)**, **Formula(data, token)**: the camel case and formula readings

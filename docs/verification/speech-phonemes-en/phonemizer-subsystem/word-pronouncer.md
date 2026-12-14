@@ -199,6 +199,20 @@ still gives `reanimating` the extra final G; the words built from an uncorrected
 entry when it lists the word), a stem that really ends in `NG G` keeps it, and `nobly` is still the corrected
 `N OW1 B L IY0`.
 
+##### The prefix re before a word the dictionary lacks
+
+**Tests**: `WordPronouncer_Pronounce_RePrefixOnAKnownWordTheDictionaryLacks_HasTheFullVowel`,
+`RenderingSubsystem_Prefix_ReBeforeAKnownWordTheDictionaryLacks_IsAFullVowelInKokoro` (see *RenderingSubsystem
+Verification*)
+
+`recontainment` is `R IY2 K AH0 N T EY1 N M AH0 N T` and `refiring` `R IY2 F AY1 R IH0 NG` (source `Morphology`), which
+Kokoro renders `ɹˌikəntˈAnmənt` and `ɹifˈIɹɪŋ` where the reduced prefix gave `ɹəkəntˈAnmənt` and `ɹəfˈIɹɪŋ`; the words
+built from a corrected stem (`rebuilding` under the prefix) have the same prefix. Counter-examples that must not change:
+the listed `rebuild` (`R IY0 B IH1 L D`), the vowel-first `reanimating` (`R IY0 AE2 ...`, which the renderers already
+read with a tense *i*), the hyphenated `re-firing` (`R IY0 F AY1 R IH0 NG`), `unfollow` and a word with an unknown
+remainder (the letter-to-sound model). The 150 golden sentences and the out-of-vocabulary words contain no such word, so
+no golden changes; Piper's rendering of such a word changes in the same way (`ɹˌiːkəntˈeɪnmənt` for `recontainment`).
+
 ##### Forms of reviewed stems
 
 **Test**: `WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem`
@@ -301,6 +315,18 @@ stress marks (`tˌɛɾətˈɛt` for Piper and for Kokoro: the secondary stress i
 and the primary one in the last element). The 150 golden sentences and the 115 out-of-vocabulary words contain no such
 phrase, so no sentence, Kokoro or Piper golden changes (the compound golden and the pipeline row `j26` gain the new
 pins).
+
+##### Compounds that end in an -ing participle
+
+**Test**: `RenderingSubsystem_Compounds_IngParticiple_IsSpokenAsSeparateWordsByKokoroOnly` (see *RenderingSubsystem
+Verification*)
+
+`reality-bending` and `reality-manipulating` (unlisted compounds of known words that end in the participle of a known
+verb) keep the one-word pronunciation, `R IY2 AE1 L AH0 T IY2 B EH2 N D IH0 NG`, and carry the stress each element has
+as a word for a voice that speaks them apart; `mind-numbing` is the same shape. Counter-examples that must stay one word
+in the Kokoro text: `long-term` and `well-known` (no participle), `sea-thing` (`thing` is no participle: the stem `th`
+is no word), `up-and-coming` (a function word inside), `A-list` (a letter first), `re-entering` (a prefix first). The
+150 golden sentences, the compound golden and the pipeline rows contain no such compound, so no golden changes.
 
 ##### Diacritics, compounds and non-words
 

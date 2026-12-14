@@ -737,7 +737,6 @@ ex-006722	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, 
 ex-006724	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct
 ex-006728	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006730	no rule yet: the label reads 'by' where the engine says 'times' (I-35+I-31+I-59)
-ex-006738	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006741	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006743	(text family): hyphen between a letter and a number as an operand (x-5=0)
 ex-006745	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
@@ -892,7 +891,6 @@ ex-008115	numeric idea (I-34), or numeric context decides
 ex-008117	(text family): hyphen, kebab and code dialect (T-11, T-14): dash, version and separator words in names, paths, URLs, flags, JSON, hex, license ids
 ex-008118	(text family): hyphen, kebab and code dialect (T-11, T-14): dash, version and separator words in names, paths, URLs, flags, JSON, hex, license ids
 ex-008137	M:SS written 3:42 with no duration cue: the label reads minutes and seconds, T-06.4 reads a clock time (ex-000540 style)
-ex-008157	hyphen kept or silent by the word class (T-minus, pre--S, post-9/11, mid-2027); one-off
 ex-008175	numeric idea (I-26), or numeric context decides
 ex-008184	numeric idea (I-26), or numeric context decides
 ex-008186	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)

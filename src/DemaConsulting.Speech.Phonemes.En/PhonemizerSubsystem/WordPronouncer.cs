@@ -12,7 +12,8 @@ namespace DemaConsulting.Speech.Phonemes.En.PhonemizerSubsystem;
 /// <param name="Pronunciation">The ARPAbet pronunciation.</param>
 /// <param name="Source">The source.</param>
 /// <param name="ElementStarts">The index of the first phone of each element after the first of a hyphenated compound pronounced part by part, or <see langword="null"/> for any other word.</param>
-internal sealed record PronouncedWord(Pronunciation Pronunciation, PronunciationSource Source, IReadOnlyList<int>? ElementStarts = null)
+/// <param name="Apart">The phones of a compound that is spoken as separate words, each element with the stress it has as a word (the primary stress of a later element is not demoted), or <see langword="null"/> for any other word; it is the same length as the pronunciation and its elements start at <paramref name="ElementStarts"/>.</param>
+internal sealed record PronouncedWord(Pronunciation Pronunciation, PronunciationSource Source, IReadOnlyList<int>? ElementStarts = null, Pronunciation? Apart = null)
 {
     /// <summary>Gets the index of the first phone of the second part of a compound pronounced part by part, or -1 for any other word.</summary>
     public int CompoundBreak => ElementStarts is { Count: > 0 } ? ElementStarts[0] : -1;
@@ -44,6 +45,12 @@ internal sealed class WordPronouncer
 {
     /// <summary>The shortest remainder after a prefix for the split to be trusted.</summary>
     private const int MinPrefixedRemainder = 4;
+
+    /// <summary>The fewest letters of every element of a compound that a voice speaks as separate words (a shorter element is a letter, a particle or a function word).</summary>
+    private const int MinApartElement = 3;
+
+    /// <summary>The fewest letters of the <i>-ing</i> participle that ends such a compound.</summary>
+    private const int MinParticipleLength = 5;
 
     /// <summary>The spelling of the prefix <i>co</i> (<i>codriver</i>), which is not one of <see cref="Prefixes"/> because the dictionary's stress for it is a toss-up and it is applied after the British spellings.</summary>
     private const string CoLetters = "co";
@@ -103,6 +110,17 @@ internal sealed class WordPronouncer
         ("un", Pronunciation.Parse("AH0 N")),
         ("re", Pronunciation.Parse("R IY0")),
     ];
+
+    /// <summary>
+    ///     The prefixes of <see cref="Prefixes"/> that keep their full vowel, with a secondary stress, before a consonant in a word the dictionary lacks
+    ///     (<i>recontainment</i>, <i>refiring</i> read as <i>ree-containment</i>, not with the schwa of <i>ruh-</i>). A curated list kept
+    ///     apart from <see cref="Prefixes"/>, which also feeds <see cref="CompoundPrefixForms"/>, so a hyphenated <i>re-enter</i> and a word the dictionary lists
+    ///     (<i>rebuild</i>) are unchanged.
+    /// </summary>
+    private static readonly Dictionary<string, Pronunciation> FullVowelPrefixes = new(StringComparer.Ordinal)
+    {
+        ["re"] = Pronunciation.Parse("R IY2"),
+    };
 
     /// <summary>
     ///     The prefixes that, written with a hyphen before a word, keep the primary stress on that word (<c>re-enter</c>,
@@ -691,7 +709,7 @@ internal sealed class WordPronouncer
     /// <returns>The pronunciation, or <see langword="null"/> when no prefix applies.</returns>
     private Pronunciation? TryPrefixed(string word)
     {
-        foreach (var (prefix, phones) in Prefixes)
+        foreach (var (prefix, reduced) in Prefixes)
         {
             if (word.Length - prefix.Length < MinPrefixedRemainder || !word.StartsWith(prefix, StringComparison.Ordinal))
             {
@@ -702,12 +720,12 @@ internal sealed class WordPronouncer
             var listed = ListedOrCorrectedOrAdded(remainder);
             if (listed.Count > 0)
             {
-                return phones.Append(listed[0].Phones);
+                return WithPrefix(prefix, reduced, listed[0]);
             }
 
             if (Morphology.TryDerive(remainder, ListedOrCorrectedOrAdded, out var derivation))
             {
-                return phones.Append(derivation.Pronunciations[0].Phones);
+                return WithPrefix(prefix, reduced, derivation.Pronunciations[0]);
             }
         }
 
@@ -727,6 +745,21 @@ internal sealed class WordPronouncer
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     Joins a prefix and the pronunciation of the word it stands before. A prefix of <see cref="FullVowelPrefixes"/> has its full vowel with a
+    ///     secondary stress before a consonant (<i>recontainment</i>, <i>refiring</i>), where a voice would reduce the unstressed vowel to a
+    ///     schwa; before a vowel (<i>reanimating</i>, <i>reorientation</i>) it keeps its sound, which the renderers already read as a tense <i>i</i>.
+    /// </summary>
+    /// <param name="prefix">The prefix as written.</param>
+    /// <param name="reduced">The sound of the prefix in the table of productive prefixes.</param>
+    /// <param name="remainder">The pronunciation of the word after the prefix.</param>
+    /// <returns>The pronunciation of the whole word.</returns>
+    private static Pronunciation WithPrefix(string prefix, Pronunciation reduced, Pronunciation remainder)
+    {
+        var phones = FullVowelPrefixes.TryGetValue(prefix, out var full) && remainder.Count > 0 && !remainder[0].IsVowel ? full : reduced;
+        return phones.Append(remainder.Phones);
     }
 
     /// <summary>
@@ -1079,6 +1112,7 @@ internal sealed class WordPronouncer
         var result = Pronunciation.Empty;
         var source = PronunciationSource.Lexicon;
         var starts = new List<int>();
+        var plainWords = parts.Length > 1;
         for (var i = 0; i < parts.Length; i++)
         {
             var part = parts[i];
@@ -1099,6 +1133,9 @@ internal sealed class WordPronouncer
             }
             var pronounced = prefixForm is null ? PronounceSimple(part, null, capitalized && i == 0) : new PronouncedWord(prefixForm, PronunciationSource.Lexicon);
             source = (PronunciationSource)Math.Max((int)source, (int)pronounced.Source);
+
+            // An element is a plain word when it is no prefix, combining form, letter or function word and the dictionary or the morphology knows it
+            plainWords &= prefixForm is null && part.Length >= MinApartElement && pronounced.Source <= PronunciationSource.Morphology && !UnstressedCompoundParts.Contains(part) && !ShortCompoundWords.Contains(part);
             var phones = pronounced.Pronunciation.Phones;
             if (i > 0 && UnstressedCompoundParts.Contains(part))
             {
@@ -1117,7 +1154,26 @@ internal sealed class WordPronouncer
         // A single letter as the first element (e-mail) is spoken by its name with its own stress, so the closed spelling's pattern does not apply
         var closedSpelling = parts[0].Length == 1 ? Array.Empty<Pronunciation>() : listed;
         var stressedPhones = frenchPhrase && starts.Count == 2 ? FrenchPhraseStress(result, starts[1]) : CompoundStress(result, starts, closedSpelling);
-        return new PronouncedWord(stressedPhones, source, starts);
+
+        // An unlisted compound of known words that ends in an -ing participle (reality-bending) is two words to a voice that stresses each: keep the stress each element has
+        var apart = plainWords && !frenchPhrase && listed.Count == 0 && IsParticiple(parts[^1]) ? result : null;
+        return new PronouncedWord(stressedPhones, source, starts, apart);
+    }
+
+    /// <summary>
+    ///     Tells whether a word is the <i>-ing</i> participle of a known verb (<c>bending</c>, <c>manipulating</c>, <c>running</c>), not a noun that merely ends in the letters (<c>thing</c>, <c>spring</c>).
+    /// </summary>
+    /// <param name="word">The normalized word.</param>
+    /// <returns><see langword="true"/> when the word has at least <see cref="MinParticipleLength"/> letters, ends in <c>ing</c> and the lexicon has its stem, with the final <c>e</c> restored or a doubled consonant undone.</returns>
+    private bool IsParticiple(string word)
+    {
+        if (word.Length < MinParticipleLength || !word.EndsWith("ing", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var stem = word[..^3];
+        return _lexicon.Contains(stem) || _lexicon.Contains(stem + "e") || (stem[^1] == stem[^2] && _lexicon.Contains(stem[..^1]));
     }
 
     /// <summary>

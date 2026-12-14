@@ -33,6 +33,8 @@ between two digits. The direct tests build a span from `CodeWords` over a web ad
   not between two digits, whatever the token
 - **Hyphens**: a hyphen next to a changed part is silent, between digit groups says "dash", and stays in a compound
   word
+- **Hyphenated letters**: a capital letter beside a word, or after an unlisted capital run, is spoken as the letter
+  with a silent hyphen; a listed letter-and-word compound keeps its hyphen
 - **Marks and symbols**: symbols, hash signs, emoticons, bracketed marks and heading markers are spoken by their
   symbol-table name or dropped as silent marks
 - **Names**: camel and Pascal case words are split into known words, acronyms and spelled pieces or read as listed;
@@ -74,6 +76,21 @@ A hyphen is silent next to a changed part (`pre-SCP-035` "S C P zero three five"
 `i7-12700K`, `o5-2`) and stays in an ordinary compound (`well-known`, `state-of-the-art`, `Epi-X`, `POST-TROPICAL`); a
 listed name such as `WI-FI` is said as listed. A standalone `--` is "dash dash", a dangling `COVID-` is silent and a
 spaced dash after a magnitude is left.
+
+##### Hyphenated letters
+
+**Tests**: `WordGroups_HyphensRules_LetterNextToAWord_IsSpelledApartAsAnInitialism`,
+`WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept`,
+`NormalizationData_IsHyphenCompound_ListedForm_MatchesInEveryCaseAndWithAPlural`
+
+A capital letter beside a plain word is the letter, spoken apart as a spelled span with the hyphen silent (`Division-P`
+"P", `S-wave` "S", `Class-A` "A", `Plan-B` "B"), an unlisted capital run before a lone letter is spelled with it
+(`GRU-P's` "G R U P's", `GRU-P` "G R U P"), and every span is an `Initialism`. A listed compound keeps its hyphen and
+has no span (`T-shirt`, `X-rays` with the plural), and so does a camel-case name beside a letter (`LibriTTS-R`); a range
+of two letters still says "to" (`A-Z`). The lookup of the list matches `T-shirt` in any case and `X-rays` and `A-list's`
+with an ending, and does not match `S-wave` or `Class-A`. The examples corpus
+(`NormalizationExamples_Normalize_EveryRow_...`) holds the sentences of the proofreader flags and their
+counter-examples.
 
 ##### Marks, brackets and symbols
 

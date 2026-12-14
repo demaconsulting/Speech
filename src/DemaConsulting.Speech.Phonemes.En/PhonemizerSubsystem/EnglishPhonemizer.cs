@@ -304,7 +304,8 @@ public sealed class EnglishPhonemizer
             && host.Pronunciation.Count > 0 && TryCliticKind(text[1..], out var kind))
         {
             var joined = Morphology.AppendClitic(host.Pronunciation, kind);
-            items[^1] = new PhonemizedItem(PhonemizedItemKind.Word, host.Text + text, joined, host.Source, host.ReadingId, elementStarts: host.ElementStarts);
+            var apart = host.Apart is null ? null : Morphology.AppendClitic(host.Apart, kind);
+            items[^1] = new PhonemizedItem(PhonemizedItemKind.Word, host.Text + text, joined, host.Source, host.ReadingId, elementStarts: host.ElementStarts, apart: apart);
             return true;
         }
 
@@ -418,7 +419,7 @@ public sealed class EnglishPhonemizer
 
             // The word's normal pronunciation travels with the IPA: a renderer whose voice cannot represent the IPA speaks it instead
             var normal = _pronouncer.Pronounce(text, null);
-            return new PhonemizedItem(PhonemizedItemKind.Word, text, normal?.Pronunciation, PronunciationSource.Override, null, ipa, normal?.ElementStarts);
+            return new PhonemizedItem(PhonemizedItemKind.Word, text, normal?.Pronunciation, PronunciationSource.Override, null, ipa, normal?.ElementStarts, apart: normal?.Apart);
         }
 
         var parsed = ParseArpabet(phonemes);
@@ -515,5 +516,5 @@ public sealed class EnglishPhonemizer
     private static PhonemizedItem Item(string text, PronouncedWord? pronounced, string? readingId) =>
         pronounced is null
             ? new PhonemizedItem(PhonemizedItemKind.Unsupported, text, null, PronunciationSource.None)
-            : new PhonemizedItem(PhonemizedItemKind.Word, text, pronounced.Pronunciation, pronounced.Source, readingId, elementStarts: pronounced.ElementStarts);
+            : new PhonemizedItem(PhonemizedItemKind.Word, text, pronounced.Pronunciation, pronounced.Source, readingId, elementStarts: pronounced.ElementStarts, apart: pronounced.Apart);
 }

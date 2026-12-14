@@ -37,6 +37,7 @@ sections:
               and are covered by its unit requirement.
             children:
               - SpeechPhonemesEn-Phonemizer-WordPronouncer-Priority
+              - SpeechPhonemesEn-Phonemizer-WordPronouncer-RePrefix
             tests:
               - PhonemizerSubsystem_Phonemize_PronunciationOverride_BeatsReadingAndLexicon
               - PhonemizerSubsystem_Phonemize_HeadwordAnnotationsWithClitic_ApplyForBothApostrophes
@@ -105,6 +106,7 @@ sections:
             children:
               - SpeechPhonemesEn-Phonemizer-WordTokenizer-Tokens
               - SpeechPhonemesEn-Phonemizer-WordPronouncer-Priority
+              - SpeechPhonemesEn-Phonemizer-WordPronouncer-ParticipleCompounds
             tests:
               - PhonemizerSubsystem_Phonemize_Punctuation_PassesThrough
               - PhonemizerSubsystem_Phonemize_ContractionsPossessivesAndCompounds_AreOneWord

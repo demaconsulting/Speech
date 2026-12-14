@@ -45,6 +45,51 @@ public sealed class TextPreparerTests
         Assert.Empty(prepared.Runs);
     }
 
+    /// <summary>Proves an en dash directly before a number is a minus sign of the view, unless a number comes before it or it is glued to the word before it (R54).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The folded view.</param>
+    [Theory]
+    [InlineData("from \u2013107.4\u00B0C", "from -107.4\u00B0C")]
+    [InlineData("\u20135 degrees", "-5 degrees")]
+    [InlineData("to \u2013.5 now", "to -.5 now")]
+    [InlineData("(\u20133) and \u201C\u20137\u201D", "(-3) and \u201C-7\u201D")]
+    [InlineData("Highs of \u20135 to \u201310 \u00B0C", "Highs of -5 to -10 \u00B0C")]
+    [InlineData("5 \u201310", "5 \u201310")]
+    [InlineData("2020 \u20132024", "2020 \u20132024")]
+    [InlineData("20\u00B0C \u201310\u00B0C", "20\u00B0C \u201310\u00B0C")]
+    [InlineData("pages 5\u201310", "pages 5\u201310")]
+    [InlineData("Mon\u2013Fri", "Mon\u2013Fri")]
+    [InlineData("it \u2013 5", "it \u2013 5")]
+    [InlineData("it \u2013x", "it \u2013x")]
+    [InlineData("end \u2013", "end \u2013")]
+    public void TextPreparer_Prepare_EnDashBeforeANumber_IsAMinusSignUnlessANumberPrecedesIt(string text, string expected)
+    {
+        // Act
+        var prepared = TextPreparer.Prepare(text);
+
+        // Assert: the view changes only the dashes that became a minus sign and keeps every offset
+        Assert.Equal(expected, prepared.View);
+        Assert.Equal(text.Length, prepared.View.Length);
+        Assert.Equal(text.Count(c => c == '\u2013') - expected.Count(c => c == '\u2013'), text.Where((c, i) => c != prepared.View[i]).Count());
+        Assert.Empty(prepared.Runs);
+    }
+
+    /// <summary>Proves an en dash before a non-ASCII decimal digit follows the same rule as before an ASCII digit, as the digit folds to ASCII (R54).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The folded view.</param>
+    [Theory]
+    [InlineData("from \u2013\u0661\u0660\u0667 C", "from -107 C")]
+    [InlineData("\u0661\u0660 \u2013\u0665", "10 \u20135")]
+    public void TextPreparer_Prepare_EnDashBeforeAUnicodeDigit_FollowsTheAsciiDigitRule(string text, string expected)
+    {
+        // Act
+        var prepared = TextPreparer.Prepare(text);
+
+        // Assert: the dash and the digits fold, and every offset is kept
+        Assert.Equal(expected, prepared.View);
+        Assert.Equal(text.Length, prepared.View.Length);
+    }
+
     /// <summary>Proves a zero-width space, a soft hyphen and a byte order mark are whitespace of the view and spoken as nothing.</summary>
     /// <param name="text">The text.</param>
     /// <param name="expectedView">The folded view.</param>

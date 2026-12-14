@@ -55,7 +55,8 @@ internal sealed class PreparedText
 ///     <para>
 ///     Folded (no span of its own, so no rule id): full-width ASCII, the decimal digits of other scripts and the minus sign
 ///     U+2212 become their plain characters, one unit for one unit, so the spans the readings make over the view are the
-///     spans over the original text. Invisible: the soft hyphen, zero-width space, word joiner, byte
+///     spans over the original text; so does an en dash that is a minus sign (directly before a number, after white space or an
+///     opening mark, and not after a number: <c>from –107.4°C</c>, but <c>5 –10</c> is a range, R54). Invisible: the soft hyphen, zero-width space, word joiner, byte
 ///     order mark and bidirectional marks and a combining mark after a digit are spoken as nothing (rule <c>P-01</c>, a
 ///     <see cref="NormalizationKind.Dropped"/> span); a zero-width joiner or
 ///     non-joiner between two letters or digits is spoken as one space (rule <c>P-02</c>). Both are whitespace of the view, so a chunk never
@@ -188,11 +189,59 @@ internal static class TextPreparer
         {
             folded = '-';
         }
+        else if (c == '\u2013' && IsEnDashSign(text, index))
+        {
+            folded = '-';
+        }
         else if (c > '\u007F' && char.IsDigit(c))
         {
             folded = (char)('0' + CharUnicodeInfo.GetDecimalDigitValue(c));
         }
 
         return InvisibleKind.None;
+    }
+
+    /// <summary>
+    ///     Tells whether an en dash is a minus sign (R54): it is directly followed by a digit (or a point and a digit), stands at the start of
+    ///     the text or after white space or an opening mark, and the word before it holds no digit, because a number before it makes it a range
+    ///     (<c>5 –10</c> stays a range, <c>from –107.4°C</c> is a minus).
+    /// </summary>
+    /// <param name="text">The original text.</param>
+    /// <param name="index">The index of the en dash.</param>
+    /// <returns><see langword="true"/> when the en dash is read as a minus sign.</returns>
+    private static bool IsEnDashSign(string text, int index)
+    {
+        var next = index + 1;
+        if (next < text.Length && text[next] == '.')
+        {
+            next++;
+        }
+
+        if (next >= text.Length || !char.IsDigit(text[next]))
+        {
+            return false;
+        }
+
+        if (index > 0 && !char.IsWhiteSpace(text[index - 1]) && text[index - 1] is not ('(' or '[' or '{' or '"' or '\'' or '\u201C' or '\u2018'))
+        {
+            return false;
+        }
+
+        // The word before the dash: a number there makes the dash the middle of a range
+        var i = index - 1;
+        while (i >= 0 && char.IsWhiteSpace(text[i]))
+        {
+            i--;
+        }
+
+        for (; i >= 0 && !char.IsWhiteSpace(text[i]); i--)
+        {
+            if (char.IsDigit(text[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

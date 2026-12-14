@@ -342,6 +342,66 @@ public sealed class DecisionTableTests
         Assert.Equal(rule, decidedBy);
     }
 
+    /// <summary>Proves the number of a designation (R55): four digits with no leading zero and zeros in the hundreds and tens places are the cardinal (T-02.5), and every other number keeps the identifier reading.</summary>
+    /// <param name="digits">The digits.</param>
+    /// <param name="expected">The expected words.</param>
+    /// <param name="rule">The expected rule.</param>
+    [Theory]
+    [InlineData("5001", "five thousand one", "T-02.5")]
+    [InlineData("3008", "three thousand eight", "T-02.5")]
+    [InlineData("9001", "nine thousand one", "T-02.5")]
+    [InlineData("1001", "one thousand one", "T-02.5")]
+    [InlineData("9009", "nine thousand nine", "T-02.5")]
+    [InlineData("2000", "two thousand", "T-02.3")]
+    [InlineData("5010", "fifty ten", "T-02.4")]
+    [InlineData("5100", "fifty one hundred", "T-02.3")]
+    [InlineData("9999", "nine nine nine nine", "T-02.default")]
+    [InlineData("0123", "zero one two three", "T-02.default")]
+    [InlineData("1005", "one thousand five", "T-02.5")]
+    [InlineData("1050", "ten fifty", "T-02.4")]
+    [InlineData("128", "one twenty eight", "T-02.2")]
+    [InlineData("173", "one seventy three", "T-02.2")]
+    [InlineData("305", "three oh five", "T-02.2")]
+    [InlineData("049", "zero four nine", "T-02.default")]
+    [InlineData("007", "zero zero seven", "T-02.default")]
+    [InlineData("50012", "five zero zero one two", "T-02.default")]
+    public void DecisionTable_DesignationDigits_FourDigitsWithZeroHundredsAndTens_AreTheCardinal(string digits, string expected, string rule)
+    {
+        // Act
+        var (words, decidedBy) = TechnicalReadings.DesignationDigits(digits);
+
+        // Assert
+        Assert.Equal(expected, words);
+        Assert.Equal(rule, decidedBy);
+    }
+
+    /// <summary>Proves the cardinal of a designation follows a designation head and not a head of a fixed format: a PIN, a code, a port, an extension, a line, a page, a phone cue or a street number keep the identifier rules (R55).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <param name="spoken">The expected words.</param>
+    /// <param name="rule">The expected rule.</param>
+    [Theory]
+    [InlineData("Ship Model 3007 today.", 2, "three thousand seven", "T-02.5")]
+    [InlineData("The Room 305 is on the left.", 2, "three oh five", "T-02.2")]
+    [InlineData("Take Route 128 around Boston.", 2, "one twenty eight", "T-02.2")]
+    [InlineData("The gate code 1001 opens.", 3, "one zero zero one", "T-02.default")]
+    [InlineData("Enter PIN 1001 now.", 2, "one zero zero one", "T-02.default")]
+    [InlineData("Allow traffic on port 8001 only.", 4, "eight zero zero one", "T-02.default")]
+    [InlineData("Dial extension 4001 and ask.", 2, "four zero zero one", "T-02.default")]
+    [InlineData("See line 1001 now.", 2, "one zero zero one", "T-02.default")]
+    [InlineData("See page 1001 now.", 2, "one zero zero one", "T-02.default")]
+    [InlineData("Fly the Boeing 747 today.", 3, "seven forty seven", "T-02.2")]
+    [InlineData("Call 555 now.", 1, "five fifty five", "T-02.2")]
+    public void DecisionTable_Decide_ADesignationCue_ReadsThousandsAndAFixedFormatIsNot(string text, int index, string spoken, string rule)
+    {
+        // Act
+        var reading = DecisionTable.Decide(Create(text), index);
+
+        // Assert
+        Assert.Equal(rule, reading.RuleId);
+        Assert.Equal(spoken, Assert.Single(reading.Spans!).Spoken);
+    }
+
     /// <summary>Proves the rule and idea recorded for a dotted group, including the clock time that a meridiem or an at makes (T-03.5).</summary>
     /// <param name="text">The text.</param>
     /// <param name="index">The index of the dotted piece.</param>

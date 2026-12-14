@@ -74,7 +74,6 @@ dev	alternate.adj-noun	11	10	9091	11
 dev	confederate.adj-noun	11	10	9091	10
 dev	minute.tiny	11	10	9091	3
 dev	put.verb	12	11	9167	12
-dev	present.adj-noun	13	12	9231	12
 dev	transport.noun	13	12	9231	12
 dev	august.month	14	13	9286	0
 dev	live.verb	31	29	9355	29
@@ -320,6 +319,7 @@ dev	precipitate.adj-noun	5	5	10000	5
 dev	precipitate.verb	5	5	10000	5
 dev	predicate.noun	4	4	10000	4
 dev	predicate.verb	5	5	10000	5
+dev	present.adj-noun	13	13	10000	12
 dev	present.verb	10	10	10000	10
 dev	proceeds.verb	7	7	10000	7
 dev	produce.noun	4	4	10000	4
@@ -799,6 +799,7 @@ holdout-natural	live.adj	5	3	6000	3
 holdout-natural	august.month	6	4	6667	0
 holdout-natural	mobile.movable	6	4	6667	5
 holdout-natural	recall.verb	3	2	6667	3
+holdout-natural	present.verb	11	9	8182	10
 holdout-natural	read.past	17	14	8235	17
 holdout-natural	analysis.plural	6	5	8333	6
 holdout-natural	reading.act	29	25	8621	29
@@ -807,7 +808,6 @@ holdout-natural	row.line	8	7	8750	0
 holdout-natural	use.habitual	8	7	8750	8
 holdout-natural	read.present	20	18	9000	2
 holdout-natural	minute.time	11	10	9091	11
-holdout-natural	present.verb	11	10	9091	10
 holdout-natural	use.noun	28	27	9643	27
 holdout-natural	abstract.adj-noun	3	3	10000	3
 holdout-natural	abuse.noun	9	9	10000	9
@@ -1285,7 +1285,7 @@ regression	precipitate.adj-noun	1	1	10000	1
 regression	precipitate.verb	1	1	10000	1
 regression	predicate.noun	1	1	10000	1
 regression	predicate.verb	1	1	10000	1
-regression	present.adj-noun	4	4	10000	2
+regression	present.adj-noun	5	5	10000	2
 regression	present.verb	4	4	10000	4
 regression	primer.paint	1	1	10000	1
 regression	primer.textbook	1	1	10000	0
@@ -1333,7 +1333,7 @@ regression	rerelease.verb	1	1	10000	1
 regression	research.noun	1	1	10000	1
 regression	research.verb	1	1	10000	1
 regression	resume.noun	1	1	10000	1
-regression	resume.verb	1	1	10000	1
+regression	resume.verb	2	2	10000	1
 regression	retard.noun	1	1	10000	1
 regression	retard.verb	1	1	10000	1
 regression	rodeo.drive	1	1	10000	1

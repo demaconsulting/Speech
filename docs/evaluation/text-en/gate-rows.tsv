@@ -142,12 +142,12 @@ generalization	gen-0141	lead.guide	lead.guide	lead.guide
 generalization	gen-0142	lead.guide	lead.guide	lead.guide
 generalization	gen-0143	lead.guide	lead.guide	lead.guide
 generalization	gen-0144	lead.guide	lead.guide	lead.guide
-generalization	gen-0145	lead.metal	lead.metal	lead.guide
+generalization	gen-0145	lead.metal	lead.guide	lead.guide
 generalization	gen-0146	lead.metal	lead.metal	lead.metal
 generalization	gen-0147	lead.metal	lead.metal	lead.metal
 generalization	gen-0148	lead.metal	lead.metal	lead.metal
 generalization	gen-0149	lead.metal	lead.metal	lead.metal
-generalization	gen-0150	lead.metal	lead.metal	lead.guide
+generalization	gen-0150	lead.metal	lead.guide	lead.guide
 generalization	gen-0151	lead.metal	lead.guide	lead.guide
 generalization	gen-0152	lead.metal	lead.guide	lead.guide
 generalization	gen-0153	lead.metal	lead.guide	lead.guide
@@ -434,7 +434,7 @@ holdout-independent	hind-1171	lead.metal	lead.metal	lead.metal
 holdout-independent	hind-1172	lead.metal	lead.metal	lead.metal
 holdout-independent	hind-1173	lead.metal	lead.metal	lead.metal
 holdout-independent	hind-1174	lead.metal	lead.metal	lead.metal
-holdout-independent	hind-1175	lead.metal	lead.metal	lead.guide
+holdout-independent	hind-1175	lead.metal	lead.guide	lead.guide
 holdout-independent	hind-1176	learn.verb	learn.verb	learn.verb
 holdout-independent	hind-1177	learn.verb	learn.verb	learn.verb
 holdout-independent	hind-1178	learn.verb	learn.verb	learn.verb
@@ -1383,7 +1383,7 @@ holdout-independent	hind-248	bow.bend	bow.bend	bow.bend
 holdout-independent	hind-249	bow.bend	bow.bend	bow.bend
 holdout-independent	hind-25	abuse.noun	abuse.noun	abuse.noun
 holdout-independent	hind-250	bow.bend	bow.bend	bow.bend
-holdout-independent	hind-251	bow.weapon	bow.weapon	bow.bend
+holdout-independent	hind-251	bow.weapon	bow.bend	bow.bend
 holdout-independent	hind-252	bow.weapon	bow.bend	bow.bend
 holdout-independent	hind-253	bow.weapon	bow.bend	bow.bend
 holdout-independent	hind-254	bow.weapon	bow.weapon	bow.weapon
@@ -2606,7 +2606,7 @@ holdout-natural	harvest-00479	produce.verb	produce.verb	produce.verb
 holdout-natural	harvest-00480	separate.verb	separate.verb	separate.verb
 holdout-natural	harvest-00481	impact.noun	impact.noun	impact.noun
 holdout-natural	harvest-00482	use.verb	use.verb	use.verb
-holdout-natural	harvest-00483	present.verb	present.verb	present.verb
+holdout-natural	harvest-00483	present.verb	present.verb	present.adj-noun
 holdout-natural	harvest-00484	present.verb	present.verb	present.verb
 holdout-natural	harvest-00485	attribute.verb	attribute.verb	attribute.verb
 holdout-natural	harvest-00486	deliberate.adj	deliberate.adj	deliberate.adj
@@ -4021,3 +4021,5 @@ regression	reg-0645	id.psyche	id.identifier	id.identifier
 regression	reg-0646	id.identifier	id.identifier	id.identifier
 regression	reg-0647	id.contraction	id.contraction	id.contraction
 regression	reg-0648	id.psyche	id.psyche	id.psyche
+regression	reg-0649	present.adj-noun	-	present.adj-noun
+regression	reg-0650	resume.verb	-	resume.verb

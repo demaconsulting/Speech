@@ -8,6 +8,13 @@
 #   spoken  what is said (the slash of a compound is dropped or says "and", decision Q16)
 #   kind    compound  a slash, ampersand or semicolon compound of letters (TCP/IP is T C P I P, Q&A is Q and A, TL;DR is T L D R)
 #           textspeak a word written with a digit (gr8 is great, 4u is for you); not read after an identifier head (Room 4U)
+#           hyphen    an established compound of one letter and a word that keeps its hyphen and is left to the word pronouncer
+#                     (T-shirt, X-ray, A-list; the spoken column repeats the form). It is matched in every case, also with a
+#                     plural or possessive s (T-shirts). Any unlisted capital letter and word (Class-A, S-wave) is read apart (R52).
+#           state     a switch-state word written in capitals (ON, OFF, OPEN, CLOSED, YES, NO, IN, OUT, START, STOP, HIGH, LOW, UP, DOWN;
+#                     the spoken column repeats the form). It is read as the word, and not spelled, only when every part of a slash
+#                     pair is one (ON/OFF is "ON slash OFF"); alone, or next to a word that is not listed, it is left to the other rules
+#                     (the state codes OR, IN and ON after a city and a comma stay the states, R53).
 # Chat abbreviations (imo, brb) are rows of acronyms.tsv, and w/o, c/o of latin-abbreviations.tsv. A slash between letters or
 # names that is not listed says "slash" (ACME/DOE is ACME slash D O E, decision R34); between words it says "or".
 form	spoken	kind
@@ -70,3 +77,39 @@ b/c	because	textspeak
 km/h	kilometers per hour	compound
 kg/m	kilograms per meter	compound
 m/s	meters per second	compound
+A-frame	A-frame	hyphen
+A-list	A-list	hyphen
+A-side	A-side	hyphen
+A-team	A-team	hyphen
+B-side	B-side	hyphen
+D-Day	D-Day	hyphen
+e-book	e-book	hyphen
+e-commerce	e-commerce	hyphen
+e-mail	e-mail	hyphen
+E-Government	E-Government	hyphen
+Epi-X	Epi-X	hyphen
+I-beam	I-beam	hyphen
+T-bone	T-bone	hyphen
+T-shirt	T-shirt	hyphen
+U-boat	U-boat	hyphen
+U-turn	U-turn	hyphen
+V-neck	V-neck	hyphen
+V-shaped	V-shaped	hyphen
+x-axis	x-axis	hyphen
+X-Men	X-Men	hyphen
+X-ray	X-ray	hyphen
+y-axis	y-axis	hyphen
+CLOSED	CLOSED	state
+DOWN	DOWN	state
+HIGH	HIGH	state
+IN	IN	state
+LOW	LOW	state
+NO	NO	state
+OFF	OFF	state
+ON	ON	state
+OPEN	OPEN	state
+OUT	OUT	state
+START	START	state
+STOP	STOP	state
+UP	UP	state
+YES	YES	state

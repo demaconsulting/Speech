@@ -20369,3 +20369,41 @@ syn4-608	bow	bow.bend	The ferry's bow ramp lowered onto the pier.	12	15	syntheti
 syn4-609	bow	bow.bend	A wave struck the starboard bow of the trawler.	28	31	synthetic-v4	CC0-1.0	train
 syn4-610	bow	bow.bend	He would rather resign than bow to blackmail.	28	31	synthetic-v4	CC0-1.0	train
 syn4-611	bow	bow.bend	Refusing to bow to the sheriff, the farmer stayed on his land.	12	15	synthetic-v4	CC0-1.0	train
+syn4-628	present	present.adj-noun	The toxins present in the water were traced to an old copper mine.	11	18	synthetic-v4	CC0-1.0	train
+syn4-629	present	present.adj-noun	Few of the people present at the meeting spoke up.	18	25	synthetic-v4	CC0-1.0	train
+syn4-630	present	present.adj-noun	Traces of arsenic present in the soil exceeded the legal limit.	18	25	synthetic-v4	CC0-1.0	train
+syn4-631	present	present.adj-noun	Every student present during the fire drill received a certificate.	14	21	synthetic-v4	CC0-1.0	train
+syn4-632	present	present.adj-noun	The vitamins naturally present in fresh fruit break down during canning.	23	30	synthetic-v4	CC0-1.0	train
+syn4-633	present	present.adj-noun	Bacteria present on the surface of the cutting board can spread to other foods.	9	16	synthetic-v4	CC0-1.0	train
+syn4-634	present	present.adj-noun	Only the members present at the vote were counted.	17	24	synthetic-v4	CC0-1.0	train
+syn4-635	present	present.adj-noun	Minerals present within the rock give it a faint blue color.	9	16	synthetic-v4	CC0-1.0	train
+syn4-636	present	present.adj-noun	Allergens present throughout the kitchen forced the cafe to close for cleaning.	10	17	synthetic-v4	CC0-1.0	train
+syn4-637	present	present.adj-noun	Many of the witnesses present when the bridge fell have since moved away.	22	29	synthetic-v4	CC0-1.0	train
+syn4-638	present	present.adj-noun	Fossils present in these cliffs record millions of years of change.	8	15	synthetic-v4	CC0-1.0	train
+syn4-639	present	present.adj-noun	The conditions present at the site made repairs difficult.	15	22	synthetic-v4	CC0-1.0	train
+syn4-640	present	present.verb	Engineers present their findings in several different formats.	10	17	synthetic-v4	CC0-1.0	train
+syn4-641	present	present.verb	The two companies present a united front at every hearing.	18	25	synthetic-v4	CC0-1.0	train
+syn4-642	present	present.verb	Volunteers present small gifts to the winners at the end of each season.	11	18	synthetic-v4	CC0-1.0	train
+syn4-643	present	present.verb	Researchers present their results to the committee every March.	12	19	synthetic-v4	CC0-1.0	train
+syn4-644	present	present.verb	Defense lawyers present evidence in many different ways.	16	23	synthetic-v4	CC0-1.0	train
+syn4-645	present	present.verb	Several vendors present bids to the council in sealed envelopes.	16	23	synthetic-v4	CC0-1.0	train
+syn4-646	resume	resume.verb	The committee resumes its debate after the lunch recess.	14	21	synthetic-v4	CC0-1.0	train
+syn4-647	resume	resume.verb	Once the snow melts, the road crew resumes work on the highway.	35	42	synthetic-v4	CC0-1.0	train
+syn4-648	resume	resume.verb	The senator resumes her speech on the budget tomorrow.	12	19	synthetic-v4	CC0-1.0	train
+syn4-649	resume	resume.verb	Production resumes at the plant on the first of the month.	11	18	synthetic-v4	CC0-1.0	train
+syn4-650	resume	resume.verb	The ferry resumes its crossings as soon as the wind drops.	10	17	synthetic-v4	CC0-1.0	train
+syn4-651	resume	resume.verb	After the break, the choir resumes the second hymn.	27	34	synthetic-v4	CC0-1.0	train
+syn4-652	resume	resume.verb	The clinic resumes normal hours on Monday.	11	18	synthetic-v4	CC0-1.0	train
+syn4-653	resume	resume.verb	Our flight resumes boarding in ten minutes.	11	18	synthetic-v4	CC0-1.0	train
+syn4-654	resume	resume.verb	The patient resumes eating solid food a few days after surgery.	12	19	synthetic-v4	CC0-1.0	train
+syn4-655	resume	resume.verb	The orchestra resumes rehearsals next week under a new conductor.	14	21	synthetic-v4	CC0-1.0	train
+syn4-656	resume	resume.verb	Whenever the music stops, the dancer resumes her place at the edge of the floor.	37	44	synthetic-v4	CC0-1.0	train
+syn4-657	resume	resume.verb	The market resumes trading at nine o'clock.	11	18	synthetic-v4	CC0-1.0	train
+syn4-658	resume	resume.noun	The recruiter keeps the best resumes in a blue folder.	29	36	synthetic-v4	CC0-1.0	train
+syn4-659	resume	resume.noun	Several resumes arrived after the deadline had passed.	8	15	synthetic-v4	CC0-1.0	train
+syn4-660	resume	resume.noun	Applicants who send resumes by email get a quick reply.	20	27	synthetic-v4	CC0-1.0	train
+syn4-661	resume	resume.noun	She read through a stack of resumes before lunch.	28	35	synthetic-v4	CC0-1.0	train
+syn4-662	resume	resume.noun	The staffing agency collects resumes from local graduates.	29	36	synthetic-v4	CC0-1.0	train
+syn4-663	resume	resume.noun	Typed resumes look neater than handwritten ones.	6	13	synthetic-v4	CC0-1.0	train
+syn4-664	resume	resume.noun	The applicant resumes sat unread on the desk.	14	21	synthetic-v4	CC0-1.0	train
+syn4-665	resume	resume.noun	Company resumes are kept on file for one year.	8	15	synthetic-v4	CC0-1.0	train

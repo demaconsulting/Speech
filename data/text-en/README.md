@@ -18,18 +18,18 @@ recorded per file and per row. Nothing here is legal advice.
 | [forms.tsv](forms.tsv) | 863 | candidate readings per surface form (`form reading_id kind`): 506 forms | CC0-1.0 |
 | [whd-mapping.tsv](whd-mapping.tsv) | 326 | id-to-id mapping `whd_wordid reading_id` for the external evaluation (ids only, no text, no IPA, no gloss) | CC0-1.0 |
 | [bench-mapping.tsv](bench-mapping.tsv) | 60 | id-to-id mapping `bench_key reading_id` for the external evaluation: the benchmark's own reading key of a word to our reading id (ids only, no text, no IPA, no gloss) | CC0-1.0 |
-| [train.tsv](train.tsv) | 20,370 | training rows: 13,569 synthetic (9,242 first round, 3,172 second round, 650 third round, 521 fourth round, fifth and sixth batch), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
+| [train.tsv](train.tsv) | 20,408 | training rows: 13,607 synthetic (9,242 first round, 3,172 second round, 650 third round, 521 fourth round, fifth, sixth and seventh batch), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
 | [dev.tsv](dev.tsv) | 3,341 | development rows (model selection): 2,040 synthetic, 317 LLM-labeled natural, 984 UPOS-derived natural | per row |
 | [holdout-natural.tsv](holdout-natural.tsv) | 1,167 | natural rows reserved for the final accuracy gate, document-separated; never used for training or model selection (283 LLM-labeled, 884 UPOS-derived) | per row |
 | [holdout-independent.tsv](holdout-independent.tsv) | 1,972 | test-only rows, 5 per reading (2 for `jesus.spanish`), written blind by a different model family than the training data | CC0-1.0 |
 | [harvest-provenance.tsv](harvest-provenance.tsv) | 9,269 | per natural row: source document, PartOfSpeech corpus, sentence id, label method (`upos` or `llm`) | CC0-1.0 |
-| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,609 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
+| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,647 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
 | [exclusions.tsv](exclusions.tsv) | 70 | rows and candidates removed (evaluation-set overlap, audit and holdout-review drops, template conflicts, one skipped by the labeler) with reason | CC0-1.0 |
 | [gaps-v4.tsv](gaps-v4.tsv) | 398 | per reading: train natural/synthetic, dev, holdouts, synthetic and natural rows still needed | CC0-1.0 |
 | [extension-candidates.tsv](extension-candidates.tsv) | 61 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S); rank 61 is `id`, proposed by a listening finding and not by a corpus count | CC0-1.0 |
 | [extension-decisions.tsv](extension-decisions.tsv) | 61 | the decision per candidate (add or defer) with the CMUdict evidence | CC0-1.0 |
 | [leakage-report.tsv](leakage-report.tsv) | 96 | per evaluation set and split: exact, near-duplicate and 5-gram overlap counts | CC0-1.0 |
-| [regression.tsv](regression.tsv) | 641 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
+| [regression.tsv](regression.tsv) | 643 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
 | [generalization.tsv](generalization.tsv) | 242 | the blind generalization test set: 13 target words, 64 families, 135 `novel-vocabulary` and 107 `novel-construction` rows, 80 rows the curated cues cannot solve (see "Evaluation Overlays") | CC0-1.0 |
 | [cluster-sources.tsv](cluster-sources.tsv) | 336 | the public-domain corpus: every candidate Project Gutenberg book with its US public-domain basis, mirror URL and, for the 280 used books, the SHA-256 and size of its normalized body; 45 development and holdout books excluded and 11 domain candidates rejected, each with the reason; for every domain book, the publication year and its evidence (see "Public-Domain Corpus") | CC0-1.0 |
 | [cluster-removals.tsv](cluster-removals.tsv) | 6 | the corpus sentences the leakage audit removed, by book, paragraph, sentence and SHA-256 (no text) | CC0-1.0 |
@@ -107,7 +107,7 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   rows for the extension forms (`claude-sonnet-5.5`, 2026-11-16, [prompt](prompts/labeling-natural-v2.md); 1 candidate skipped as garbled). The 2 `recount`
   rows that the rule had produced were checked by hand and re-marked as labeled (owner decision).
 
-### Synthetic sentences: 15,609 rows
+### Synthetic sentences: 15,647 rows
 
 - **First round**: 10,528 rows, generated on 2026-11-15 by four GitHub Copilot CLI sub-agents (`general-purpose`) running Anthropic
   `claude-sonnet-5.5`, each writing from scratch for the (homograph, reading) pairs of its share, with no access to any test set, the web or
@@ -154,6 +154,16 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   rows `syn4-612` to `syn4-627` (6 `bow.bend` in the batch `bw8`, 2 `bow.weapon` in the batch `bw5` and 8 `lead.metal` with the bare noun) had been written after a read
   of the four gate sets had shown that the sentences `gen-0118`, `gen-0122`, `gen-0145` and `hind-1175` were still read wrongly. The numbers `syn4-612` to `syn4-627`
   are not reused, and the 87 rows that stay were written before that read (see the RUN-LOG for the timeline and its caveat).
+- **Seventh batch**: 38 rows, all `train` (2026-12-13), numbered `syn4-628` to `syn4-665` with `source` `synthetic-v4`, in the batches `syn4-<reading>-bw<n>` of
+  `synthetic-provenance.tsv` (`spike_id` `-`, at most 8 sentences per batch, `bw1` and `bw2` of each reading): 12 `present.adj-noun` (the adjective after the noun it
+  describes, before a preposition: *toxins present in the water*, *the people present at the meeting*), 6 `present.verb` (a plural noun as subject and an object
+  after the verb, the contrast), 12 `resume.verb` (the third person *resumes* after a noun subject) and 8 `resume.noun` (the plural *resumes* of the noun, also
+  after a noun, the contrast). They were written by the maintainer's coding agent from general usage, one construction per template, after two owner listening
+  flags (the adjective `present` after *properties* and `resumes` after *chamber*, read as the verb at 0.92 and as the noun at 0.54; both are rows of the
+  regression overlay, `reg-0649` and `reg-0650`). **They were written knowing the failing sentences, so they are not independent evidence**; they were not part
+  of the blind audit, and the external leakage check was not run for them. The two flagged sentences are not training rows, and `check-data` proves the separation
+  of every (reading, template) pair. Retraining with them changes the stored weights of the two words `present` and `resume` only (`evaluate --flips-against`
+  lists no other word). The four affected rows of `gaps-v4.tsv` were recounted.
 
   Rows of the training file may be added at any position and in any order: the fit sorts the rows by id and fits every headword from its own rows, so the order of
   `train.tsv` is not part of the model and the file is an ordinary editable file. **Isolation:** the stored weights of a
@@ -239,14 +249,14 @@ findings). The protocol and the pre-registered use of both are in the trainer's 
 subsystem (PR A)". Since the cleanup after PR B both are gate sets of the trainer's statistical quality gate, with the
 two holdouts (`evaluate --gate`; thresholds and figures in `docs/evaluation/text-en/README.md`).
 
-### Regression overlay: 641 rows
+### Regression overlay: 643 rows
 
 `regression.tsv` (`id lemma reading_id sentence start end origin ref seen_in_training license`) collects the sentences the
 model has to keep getting right. Every row refers to where it comes from (`origin` and `ref`):
 
 | Origin | Rows | Seen in training | Reference |
 | --- | ---: | ---: | --- |
-| `listening` | 22 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`), the `reread` of a long sentence (`read.past`, `reg-0551`), *The lead pipe leaked.* (`lead.metal`, `reg-0558`), *Each row of the table has a column.* (`row.line`, `reg-0567`) and the three frames of the guide `lead` (`reg-0584` to `reg-0586`) and the three self-authored frames of the lowercase `id` (`reg-0596` to `reg-0598`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
+| `listening` | 24 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`), the `reread` of a long sentence (`read.past`, `reg-0551`), *The lead pipe leaked.* (`lead.metal`, `reg-0558`), *Each row of the table has a column.* (`row.line`, `reg-0567`) and the three frames of the guide `lead` (`reg-0584` to `reg-0586`) and the three self-authored frames of the lowercase `id` (`reg-0596` to `reg-0598`) and the two flags of `present` and `resume` (`reg-0649`, `reg-0650`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
 | `analyzer-test` | 105 | 0 | the analyzer tests that assert a reading with the embedded model, 47 of them the fresh held-out set of `id` (44 right and 3 pinned known misses, `reg-0599` to `reg-0645`; three misses of the first model were read right by the model v2 and promoted) (`<Name>Tests.cs:<line>`) |
 | `golden-pipeline` | 38 | 0 | the heteronym targets of the Piper pipeline golden sentences (the Kokoro golden has the same sentences), labeled from the reviewed expected phonemes (`piper-pipeline-golden.tsv:<id>`) |
 | `golden-sentences` | 61 | 0 | the heteronym targets of the sentence golden whose expected phonemes match the reviewed readings golden of exactly one candidate, plus six inflected forms labeled from their phonemes and sentence (`sentences-golden.tsv:<id>`) |

@@ -80,6 +80,14 @@ public sealed class WordGroupsTests
     [InlineData("I AM FINE, THANK YOU.", 1, "T-10.1", "")]
     [InlineData("e.g. this", 0, "T-10.4", "for example")]
     [InlineData("The CEOs left.", 1, "T-10.8", "C E Os")]
+    [InlineData("The OSes ran.", 1, "T-10.8", "O Esses")]
+    [InlineData("Six PBXes shipped.", 1, "T-10.8", "P B Exes")]
+    [InlineData("Two PCs shipped.", 1, "T-10.8", "P Cs")]
+    [InlineData("The BIOSes ran.", 1, "T-10.default", "")]
+    [InlineData("Press ON/OFF now.", 1, "T-14.5", "ON slash OFF")]
+    [InlineData("Press OFF/ON now.", 1, "T-14.5", "OFF slash ON")]
+    [InlineData("Mark YES/NO or IN/OUT.", 1, "T-14.5", "YES slash NO")]
+    [InlineData("Mark YES/NO or IN/OUT.", 3, "T-14.5", "IN slash OUT")]
     [InlineData("It is imo true.", 2, "T-10.2", "I M O")]
     [InlineData("J. Smith left.", 0, "T-10.8", "J")]
     [InlineData("A MIX tape.", 1, "T-10.7", "")]
@@ -168,6 +176,30 @@ public sealed class WordGroupsTests
         Assert.Equal(cue[index + 1].End, reading.PeriodEnd);
     }
 
+    /// <summary>
+    ///     Proves a capital letter beside a word, or after an unlisted capital run, is spoken as the letter apart with a silent hyphen (T-11.5, R52).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("Her Division-P team.", 1, "P")]
+    [InlineData("The actual S-wave strengths.", 2, "S")]
+    [InlineData("A Class-A regimen.", 1, "A")]
+    [InlineData("All of GRU-P's attempts failed.", 2, "G R U P's")]
+    [InlineData("All of GRU-P deemed it fit.", 2, "G R U P")]
+    [InlineData("Switch to Plan-B now.", 2, "B")]
+    public void WordGroups_HyphensRules_LetterNextToAWord_IsSpelledApartAsAnInitialism(string text, int index, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.Hyphens(Create(text), index);
+
+        // Assert: the letters are spoken as spelled spans and the hyphen is silent
+        Assert.Equal("T-11.5", reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+        Assert.All(reading.Spans!, span => Assert.Equal(NormalizationKind.Initialism, span.Kind));
+    }
+
     /// <summary>Proves hyphens are silent next to a changed part, say "dash" between digit groups and stay in a compound word (T-11).</summary>
     /// <param name="text">The text.</param>
     /// <param name="index">The index of the piece.</param>
@@ -181,6 +213,10 @@ public sealed class WordGroupsTests
     [InlineData("The T-SQL part.", 1, "T-11.5", "T S Q L")]
     [InlineData("The prefix COVID- is common.", 2, "T-11.5", "")]
     [InlineData("A well-known fact.", 1, "T-11.6", "")]
+    [InlineData("He wore a T-shirt today.", 3, "T-11.6", "")]
+    [InlineData("The X-rays were clear.", 1, "T-11.6", "")]
+    [InlineData("The Piper LibriTTS-R voice.", 2, "T-11.6", "")]
+    [InlineData("Sort the A-Z list.", 2, "T-11.5", "A to Z")]
     [InlineData("Wait -- stop.", 1, "T-11.3", "\u2014")]
     [InlineData("Run git checkout -- file.txt now.", 3, "T-11.3", "dash dash")]
     [InlineData("Use `git diff -- src` now.", 3, "T-11.3", "dash dash")]
@@ -448,6 +484,46 @@ public sealed class WordGroupsTests
 
         // Assert
         Assert.Null(parts);
+    }
+
+    /// <summary>Proves a slash pair of switch-state words in capitals is read as the words, and the same words alone, the conjunction and the state codes keep their reading (R53).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The spoken text.</param>
+    [Theory]
+    [InlineData("1 switch labeled ON/OFF.", "One switch labeled ON slash OFF.")]
+    [InlineData("Set the valve to OPEN/CLOSED, then HIGH/LOW.", "Set the valve to OPEN slash CLOSED, then HIGH slash LOW.")]
+    [InlineData("Press START/STOP, then UP/DOWN.", "Press START slash STOP, then UP slash DOWN.")]
+    [InlineData("Mark it ON.", "Mark it ON.")]
+    [InlineData("Press ON/EXIT now.", "Press O N slash EXIT now.")]
+    [InlineData("Choose tea OR coffee, then walk IN or OUT.", "Choose tea OR coffee, then walk IN or OUT.")]
+    [InlineData("We visited Portland, OR; Indianapolis, IN and Toronto, ON.", "We visited Portland, Oregon; Indianapolis, Indiana and Toronto, Ontario.")]
+    [InlineData("Flip the on/off switch and tick Yes/No.", "Flip the on or off switch and tick Yes or No.")]
+    public void WordGroups_Normalize_SwitchStatePair_IsReadAsWordsAndNeverSpelled(string text, string expected)
+    {
+        // Act
+        var spoken = NormalizationHarness.NormalizeWith(TextNormalizer.Default, text).ApplySpokenForms();
+        var spokenWithTrailingSpace = NormalizationHarness.NormalizeWith(TextNormalizer.Default, text + " ").ApplySpokenForms();
+
+        // Assert
+        Assert.Equal(expected, spoken);
+        Assert.Equal(expected, spokenWithTrailingSpace.TrimEnd());
+    }
+
+    /// <summary>Proves the plural of an initialism that ends in S or X takes es as the plural of the letter name, and the plain s plural and a word acronym are unchanged (R53, R31).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The spoken text.</param>
+    [Theory]
+    [InlineData("Remove one OS from the OSes.", "Remove one O S from the O Esses.")]
+    [InlineData("Six PBXes and two PCs.", "Six P B Exes and two P Cs.")]
+    [InlineData("The BIOSes and the NASAs ran.", "The BIOSes and the NASAs ran.")]
+    [InlineData("The Oses ran.", "The Oses ran.")]
+    public void WordGroups_Normalize_PluralInitialismWithEs_IsTheLettersAndTheLetterNamePlural(string text, string expected)
+    {
+        // Act
+        var spoken = NormalizationHarness.NormalizeWith(TextNormalizer.Default, " " + text).ApplySpokenForms();
+
+        // Assert
+        Assert.Equal(" " + expected, spoken);
     }
 
     /// <summary>Proves a state code after a capitalized place name and a comma is the state whatever follows it, and ordinary or and OK are not (T-10.6, owner listening finding L131-01).</summary>

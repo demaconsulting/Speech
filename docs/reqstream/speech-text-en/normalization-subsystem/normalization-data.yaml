@@ -121,7 +121,8 @@ sections:
                   currency by sign or by code, a symbol by context and a separator by dialect with the
                   any-context row as the fallback, calendar spellings, month names and named denominators,
                   Roman numeral contexts, places by kind, the small lists, element symbols, word parts and
-                  clitic words per role, and cue words by group, case and position.
+                  clitic words per role, established letter-and-word compounds in any case with a plural or
+                  possessive ending, switch-state words in capitals, and cue words by group, case and position.
                 justification: |
                   The readings decide with the words of these lists and never with words written in code, so
                   the lookups must give the context, dialect, cue and case distinctions that the lists encode:
@@ -146,6 +147,8 @@ sections:
                   - NormalizationData_GetPlaces_StateCodeAndStreetType_AreFoundByKind
                   - NormalizationData_SmallLists_ReturnTheListedSpokenForms
                   - NormalizationData_IsElement_AndIsWordPart_FollowTheirCaseRules
+                  - NormalizationData_IsHyphenCompound_ListedForm_MatchesInEveryCaseAndWithAPlural
+                  - NormalizationData_IsStateWord_ListedCapitals_AreMatchedInCapitalsOnly
                   - NormalizationData_IsCliticWord_MatchesPerRoleInEveryCase_AndRejectsDefects
                   - NormalizationData_IsCue_YearGroup_MatchesWordAndPosition
                   - NormalizationData_IsCue_EitherSideWord_MatchesBothPositions

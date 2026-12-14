@@ -545,6 +545,21 @@ public sealed class RenderingSubsystemTests
         Assert.Equal("mˈAd bətwˈin", new MisakiRenderer(MisakiProfile.Us, useWeakForms: true).Render(demoted));
     }
 
+    /// <summary>Proves the prefix re- of a word the dictionary lacks is the full vowel "ree" in Kokoro and keeps the word after it (recontainment, refiring), where a listed word and a hyphenated form are unchanged.</summary>
+    [Fact]
+    public void RenderingSubsystem_Prefix_ReBeforeAKnownWordTheDictionaryLacks_IsAFullVowelInKokoro()
+    {
+        // Arrange
+        var unlisted = Phonemizer.Phonemize("performing recontainment itself. Prepare for refiring.");
+        var unchanged = Phonemizer.Phonemize("rebuild re-firing reanimating");
+
+        // Assert: ree plus the word, with the stress of the word
+        Assert.Equal("pəɹfˈɔɹmɪŋ ɹˌikəntˈAnmənt ɪtsˈɛlf. pɹipˈɛɹ fˈɔɹ ɹifˈIɹɪŋ.", new MisakiRenderer().Render(unlisted));
+
+        // Assert: a listed word, a hyphenated form and a vowel after the prefix are as before
+        Assert.Equal("ɹəbˈɪld ɹəfˈIɹɪŋ ɹiˌænəmˈAɾɪŋ", new MisakiRenderer().Render(unchanged));
+    }
+
     /// <summary>Proves both models stress the first part of a hyphenated compound and give the later parts a secondary stress, so the voice reads one compound word and not two stressed words with a break between them; a French <c>X-à-Y</c> phrase has its primary stress on the last element and a secondary stress on the first, in both models.</summary>
     [Fact]
     public void RenderingSubsystem_Compounds_StressTheFirstPartAndSecondTheLaterOnes()
@@ -564,6 +579,33 @@ public sealed class RenderingSubsystemTests
         var phrase = Phonemizer.Phonemize("a tête-à-tête and a vis-à-vis");
         Assert.Equal("ɐ tˌɛɾətˈɛt ænd ɐ vˌɪsəvˈɪs", new EspeakIpaRenderer().Render(phrase));
         Assert.Equal("ə tˌɛɾətˈɛt ənd ə vˌɪsəvˈɪs", new MisakiRenderer().Render(phrase));
+    }
+
+    /// <summary>
+    ///     Proves an unlisted compound of known words that ends in an <i>-ing</i> participle is spoken by Kokoro as separate words, each
+    ///     with its own primary stress (<i>reality-bending</i>), while Piper keeps the stress of one compound word, and every other
+    ///     compound (a noun last element, a function word, a letter or a prefix) is still one word in Kokoro.
+    /// </summary>
+    [Fact]
+    public void RenderingSubsystem_Compounds_IngParticiple_IsSpokenAsSeparateWordsByKokoroOnly()
+    {
+        // Arrange
+        var bending = Phonemizer.Phonemize("reality-bending properties");
+        var manipulating = Phonemizer.Phonemize("reality-manipulating");
+        var numbing = Phonemizer.Phonemize("mind-numbing");
+        var others = Phonemizer.Phonemize("a long-term plan with well-known sea-thing and up-and-coming, A-list, re-entering");
+
+        // Assert: each element has its own primary stress and no sound rule crosses the joint
+        Assert.Equal("ɹiˈæləɾi bˈɛndɪŋ pɹˈɑpəɹɾiz", new MisakiRenderer().Render(bending));
+        Assert.Equal("ɹiˈæləɾi mənˈɪpjəlˌAɾɪŋ", new MisakiRenderer().Render(manipulating));
+        Assert.Equal("mˈInd nˈʌmɪŋ", new MisakiRenderer().Render(numbing));
+
+        // Assert: Piper is unchanged, one compound word with a single primary stress
+        Assert.Equal("R IY2 AE1 L AH0 T IY2 B EH2 N D IH0 NG", bending.Items[0].Arpabet);
+        Assert.Equal("ɹˌiːˈælᵻtˌiːbˌɛndɪŋ pɹˈɑːpɚɾiz", new EspeakIpaRenderer().Render(bending));
+
+        // Assert: any other compound is one word, with one primary stress, in Kokoro
+        Assert.Equal("ə lˈɔŋtˌɜɹm plˈæn wˈɪð wˈɛlnˌOn sˈi θˈɪŋ ənd ˈʌpᵊndkˌʌmɪŋ, ˈAlˌɪst, ɹiˈɛntəɹɪŋ", new MisakiRenderer().Render(others));
     }
 
     /// <summary>

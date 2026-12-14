@@ -7,10 +7,10 @@ column follows them, and the `basis` column names the decision that set or chang
 `convention:Q5`). The number of a decision (`Q1` to `Q35`) is stable and never reused.
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
-`IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should
-verify, and a last group (`R44` to `R51`, owner decisions of the third review) closes the remaining questions. They
-refine the first round and **win where the two conflict**; the section "Where round 2 overrides
-round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
+`IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
+and a last group (`R44` to `R55`, owner decisions of the third review, the proofreader flags and the thousand reading of
+a designation) closes the remaining questions. They refine the first round and **win where the two conflict**; the
+section "Where round 2 overrides round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 ## Recurring principles
 
@@ -71,7 +71,8 @@ round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 - **Decision**: Identifier or value first; for a 4-digit identifier, pairs if neither pair starts with 0 and pairs are
   no longer than digits (ties go to pairs), else digit by digit with "zero"; 5 or more digits digit by digit; values as
-  cardinals with no "and".
+  cardinals with no "and". The number of a designation of the shape D00D (`SCP-5001`) is the exception, a cardinal by
+  R55.
 - **Examples**:
   - 4090 forty ninety
   - 8080 eighty eighty
@@ -110,7 +111,8 @@ round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 ### Q8b: Zero or "oh"
 
 - **Decision**: "oh" for a single zero among other digits; "zero" for repeated zeros and for a zero that is a whole
-  group or value.
+  group or value. It applies except for the designation shape D00D and D000 (`SCP-5001`), which R55 reads as a
+  cardinal.
 - **Examples**:
   - 307 three oh seven
   - 90210 nine oh two one oh
@@ -348,8 +350,9 @@ round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R51` (owner decisions of the third review) follow in their own sections and refine these
-rounds.
+decisions) and `R44` to `R55` (owner decisions of the third review, the proofreader flags and the thousand reading of a
+designation) follow in their own
+sections and refine these rounds.
 
 ### Where round 2 overrides round 1
 
@@ -783,3 +786,96 @@ The owner closed the last open groups of the catalog review. The numbers `R44` t
 - **Examples**:
   - WW1 → World War One
   - WW2 → World War Two
+
+## Owner decisions of the proofreader flags (2026-12-13)
+
+These decisions answer the flags of the listening review of the Kokoro voice (`kokoro-onnx-v1_0-en`, voice `am_adam`).
+Their numbers are stable and never reused.
+
+### R52: Hyphenated parts read on their own
+
+- **Decision**: In a hyphenated token each part is read on its own, by its own kind (classify the token first). A
+  capital letter beside a word (`Division-P`, `S-wave`, `Class-A`) is the letter, spoken apart; an unlisted capital run
+  of two to four letters before a lone capital letter (`GRU-P's`, also without the possessive: `GRU-P`) is a designation
+  and is spelled, the possessive staying on the last letter. The hyphen is silent. An established compound of a letter
+  and a word keeps its hyphen and is left to the word pronouncer: they are on a curated list (list L-03, kind `hyphen`:
+  `T-shirt`, `X-ray`, `A-list`, `U-turn`, `V-neck`, `D-Day`). A compound of two ordinary words is also read word by
+  word, each with its own stress, by the word pronouncer (not by the normalizer, which leaves it as written): the
+  owner's examples are `reality-manipulating` and `reality-bending`; the rule is narrow, an unlisted compound of known
+  words whose last element is an `-ing` participle (`mind-numbing`), because a general rule would change established
+  readings such as `long-term` and `ice-cream`. Number ranges, dates and identifiers such as `SCP-5001-A` keep their own
+  rules.
+- **Examples**:
+  - Division-P members → Division P members
+  - actual S-wave strengths → actual S wave strengths
+  - a Class-A regimen → a Class A regimen
+  - GRU-P's attempts → G R U P's attempts
+  - the Foundation and GRU-P deemed → the Foundation and G R U P deemed
+  - a T-shirt → a T-shirt
+  - reality-bending properties → reality-bending properties (the normalizer; the voice reads two words)
+
+### R53: Switch-state words in capitals and plural initialisms with `es`
+
+- **Decision**: Classify the token first. A switch-state word written in capitals (list L-03, kind `state`: `ON`,
+  `OFF`, `OPEN`, `CLOSED`, `YES`, `NO`, `IN`, `OUT`, `START`, `STOP`, `HIGH`, `LOW`, `UP`, `DOWN`) is a word, not a
+  letter group, and is read as written when it is paired with another such word by a slash, in either order; the
+  connector is the one of capital pairs (Q16, R34): "slash". The safe context is the pair only: the same words alone
+  (`labeled ON`), the conjunction `OR`, and the state codes `OR`, `IN` and `ON` after a city and a comma
+  (`Portland, OR`, `Indianapolis, IN`, `Toronto, ON`) keep their own rules. The plural of an initialism that ends in
+  the letter S or X and takes `es` (`OSes`, `PBXes`) is its letters with the last one said as the plural of its name,
+  "Esses" and "Exes", because "Ses" is read as a word (sounds like seize); the plain `s` plural (`PCs`, `CDs`: "P
+  Cs", "C Ds") is unchanged (R31).
+- **Examples**:
+  - 1 switch labeled ON/OFF. → One switch labeled ON slash OFF.
+  - Mark YES/NO → Mark YES slash NO
+  - Portland, OR; Indianapolis, IN → Portland, Oregon; Indianapolis, Indiana
+  - OSes → O Esses
+  - PBXes → P B Exes
+
+### R54: An en dash before a number is a minus sign
+
+- **Decision**: An en dash (U+2013) directly before a number is a minus sign, as the hyphen and the minus sign U+2212
+  already are (Q14): `from –107.4°C` is "from minus one hundred seven point four degrees Celsius" (a cardinal has no
+  "and", principle 5). The dash must be directly followed by a digit (or a point and a digit), stand at the start of the
+  text or after white space or an opening bracket or quote, and not follow a word that holds a digit: a number before
+  the dash makes it the middle of a range, so `5 –10` and `2020 –2024` stay ranges ("five to ten"), and a dash glued to
+  the word or number before it (`5–10`, `Mon–Fri`, `555–1234`) is never a sign. The fold is made before the text is
+  classified, one character for one character, so it changes no offset.
+- **Examples**:
+  - from –107.4°C → from minus one hundred seven point four degrees Celsius
+  - Highs of –5 to –10°C → Highs of minus five to minus ten degrees Celsius
+  - 5 –10 → five to ten
+  - 5–10 → five to ten
+
+### R55: The number of a designation of the shape D00D or D000 is a cardinal
+
+- **Decision**: In a code or designation context (`SCP-5001`, `ISO 9001`, `Model 3007`, `Badge 2000`, `D1001`), a
+  four-digit number with no leading zero whose hundreds and tens digits are both 0 (the shapes D00D and D000) is read as
+  the cardinal, "X thousand" or "X thousand Y", with no "and": `SCP-5001` is "S C P five thousand one", `SCP-3008` "S C
+  P three thousand eight", `ISO 9001` "I S O nine thousand one", `SCP-1001` "S C P one thousand one" and `Badge 2000`
+  "Badge two thousand". The owner chose this reading because "five zero zero one" stutters. Everything else keeps its
+  earlier reading: a leading zero (`SCP-049`, `007`, `0123`), three digits (`Route 128`, `AES-128`, `Room 305`,
+  `SCP-173`), a four-digit number with another shape (`SCP-5010` "fifty ten", `SCP-9999`, `RFC 8446`, `RFC 2119`), five
+  or more digits (`SCP-50012`) and a number after a head of a fixed format: a phone cue, a street number, a citation, a
+  counter or section head, a port, an extension, a line, a page, a named product (`Office 365`, `Boeing 747`) and the
+  heads PIN, code and passcode (`gate code 1001` stays "one zero zero one", `PIN 0123` stays digit by digit). The
+  fixed-number heads are the data group `fixed-number` of `cues.tsv`.
+- **History**: a general scorer was tried first. It generated the candidate readings of every code of three or four
+  digits (digits, digits with "oh" for every zero, the cardinal, the grouped form) and spoke the one with the fewest
+  syllables, adding a penalty for a repeated word. It moved 136 corpus rows and contradicted labels the owner had
+  approved: `AES-128` "one twenty eight" became "one two eight" (as did `Route 128` and `Flight UA 237`), `SCP-035`
+  "zero three five" became "oh three five" and `007` "zero zero seven" became "oh oh seven" (the zero or "oh" rule of
+  Q1 and Q8b), `RFC 2119` changed, `SCP-9999` became "ninety nine ninety nine", and a digit and a pair (Q8) became
+  digit by digit in about 36 rows. It was narrowed to the one shape above, where the owner's choice is clear. The
+  trial is described in `IDEAS.md` (T-02.5) and left as a backlog item.
+- **Examples**:
+  - SCP-5001 → S C P five thousand one
+  - SCP-3008 → S C P three thousand eight
+  - ISO 9001 → I S O nine thousand one
+  - SCP-1001 → S C P one thousand one
+  - Badge 2000 → Badge two thousand
+  - gate code 1001 → gate code one zero zero one
+  - PIN 0123 → PIN zero one two three
+  - SCP-5010 → S C P fifty ten
+  - SCP-173 → S C P one seventy three
+  - SCP-049 → S C P zero four nine

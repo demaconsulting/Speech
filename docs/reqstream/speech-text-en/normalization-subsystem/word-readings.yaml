@@ -65,3 +65,34 @@ sections:
                 tests:
                   - WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft
                   - WordGroups_ApostropheSRules_Piece_IsPluralOrPossessive
+
+              - id: SpeechTextEn-Normalization-WordReadings-SwitchStatePairs
+                title: >-
+                  The WordReadings unit shall read a slash pair of switch-state words written in capitals, every
+                  part being a state word of the compound list (ON, OFF, OPEN, CLOSED, YES, NO, IN, OUT, START,
+                  STOP, HIGH, LOW, UP, DOWN), as those words joined by slash, in either order, and shall not
+                  spell them, while a state word alone, the conjunction OR, a state code after a city and a pair
+                  with a part that is not listed keep their other readings.
+                justification: |
+                  The fallback test spells every two-letter capital word, so ON/OFF was heard as "O N slash OFF"
+                  and YES/NO as "YES slash N O" while OPEN/CLOSED was fine. The state words are a curated list
+                  and the safe context is the pair, because a lone IN, OR or ON after a city is a state code
+                  (Indianapolis, IN) and a lone OR is the conjunction.
+                tests:
+                  - WordGroups_Normalize_SwitchStatePair_IsReadAsWordsAndNeverSpelled
+                  - WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft
+                  - NormalizationData_IsStateWord_ListedCapitals_AreMatchedInCapitalsOnly
+
+              - id: SpeechTextEn-Normalization-WordReadings-PluralInitialismEs
+                title: >-
+                  The WordReadings unit shall read the plural of a spelled initialism that ends in the letter S or
+                  X and takes es (OSes, PBXes) as its letters with the last one said as the plural of its name
+                  (O Esses, P B Exes), and shall leave a word acronym with es (BIOSes) and the plain s plural
+                  (PCs, CDs) as they are.
+                justification: |
+                  Spoken as "O Ses" the plural is read as a word that sounds like seize, and left as written it is
+                  read as the wrong word. The plural of the letter name carries the sound the listener expects
+                  and does not depend on a pronunciation guess.
+                tests:
+                  - WordGroups_Normalize_PluralInitialismWithEs_IsTheLettersAndTheLetterNamePlural
+                  - WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft

@@ -3,7 +3,7 @@
 This catalog is the **specification step before the rewrite** of the English text normalizer
 (`src/DemaConsulting.Speech.Text.En`). It is derived from the labeled corpus in [examples.tsv](examples.tsv) and the
 owner's decisions in [CONVENTIONS.md](CONVENTIONS.md) (round 1 `Q1` to `Q35`, round 2 `R1` to `R30`, technical decisions
-`R31` to `R43`, owner decisions `R44` to `R51`; the later decision wins); the existing normalizer code was deliberately
+`R31` to `R43`, owner decisions `R44` to `R55`; the later decision wins); the existing normalizer code was deliberately
 not consulted. The `ideas` column of `examples.tsv` records, for every row, the ideas below that produce its `ideal`.
 
 > Status: derived in three passes over all 9,812 rows, then revised after an independent review and the owner's
@@ -48,7 +48,10 @@ matches decides, and the last rule of every group is the default.
   Arabic-Indic and mathematical letters and digits; combining marks after a digit.
 - **Output**: NBSP, tab and line breaks are whitespace; the soft hyphen is removed and joins the pieces; the
   zero-width space, joiner and non-joiner between letters become a space in most labels; look-alike digits and
-  letters are read as the plain ones; a missing space after a sentence period before a capital is inserted.
+  letters are read as the plain ones; a missing space after a sentence period before a capital is inserted. An en dash
+  directly before a number (or a point and a digit), at the start or after white space or an opening mark, and not
+  after a word that holds a digit, is the minus sign: `from –107.4°C` is "from minus one hundred seven point four
+  degrees Celsius", while `5 –10`, `2020 –2024`, `5–10` and `Mon–Fri` keep their reading (R54).
 - **Decided by**: none (no competing idea).
 - **Coverage**: 54 rows (0.6%); flagged: 0 conflict, 1 misfit, 0 partial.
 - **Examples**:
@@ -930,7 +933,10 @@ matches decides, and the last rule of every group is the default.
 - **Trigger**: `he/she`, `TCP/IP`, `A/B`, `I/O`, `N/A`, `US/UK`, `and/or`, `Q&A`, `TL;DR`, `w/o`.
 - **Output**: "he or she", "T C P I P", "not applicable", "U S slash U K"; `and/or` "and or"; `Q&A` "Q and A".
 - **Also**: A slash between names or letter groups that are not on L-03 says "slash" (`ACME/DOE` "ACME slash D O E",
-  R34).
+  R34). A slash pair whose every part is a switch-state word on L-03 (kind `state`) is read as the words and not
+  spelled (`ON/OFF` "ON slash OFF", `YES/NO` "YES slash NO", `IN/OUT`), in either order; the same words alone, or
+  next to a word that is not listed, are left to T-10 (the state codes `Portland, OR` and `Indianapolis, IN` stay the
+  states) (R53).
 - **Decided by**: T-12, T-14.
 - **Coverage**: 108 rows (1.1%); flagged: 1 conflict, 0 misfit, 1 partial.
 - **Examples**:
@@ -1004,7 +1010,9 @@ matches decides, and the last rule of every group is the default.
   plural of a number is the plural of its reading, a decade being the plural of a year (R9).
 - **Trigger**: `CSPs`, `PhDs`, `CEOs`, `5s`, `90s`, `'90s`, `1990s`, `00s`, `1995s`.
 - **Output**: "C S Ps", "P H Ds", "C E Os" (a plain `s`, R31, to verify with the phonemizer); "fives",
-  "nineties", "nineteen nineties", "two thousands"; word acronyms keep the plain suffix (`NASAs`).
+  "nineties", "nineteen nineties", "two thousands"; word acronyms keep the plain suffix (`NASAs`). A listed or
+  spelled initialism that ends in the letter S or X and takes `es` (`OSes`, `PBXes`) is its letters with the last one
+  said as the plural of its name ("O Esses", "P B Exes"): "O Ses" would be read as a word (R53).
 - **Decided by**: T-08, T-16.
 - **Coverage**: 235 rows (2.4%); flagged: 2 conflict, 1 misfit, 1 partial.
 - **Examples**:
@@ -1038,7 +1046,8 @@ matches decides, and the last rule of every group is the default.
 - **Cues**: Inside I-16, I-17 or between two digit groups: "dash"; a prefix, a compound, letter-digit or
   letter-letter: silent; a dangling hyphen (`pre- and post-`) is silent; a doubled hyphen inside a code is one
   hyphen; a number-unit compound has a silent hyphen (R38: `12-month` "twelve month"); the hyphen of a written compound
-  number is silent (R44: `twenty-five` "twenty five").
+  number is silent (R44: `twenty-five` "twenty five"); a lone capital letter beside a word or after an unlisted capital
+  run is spoken as the letter apart (R52: `Class-A` "Class A", `GRU-P's` "G R U P's") unless the compound is on L-03.
 - **Output**: "dash", "dash dash", a pause (the em dash) or nothing; `---` in code is "dash dash dash"; a hyphen
   between ordinary words is unchanged.
 - **Decided by**: T-11.
@@ -1090,7 +1099,8 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: Digits are spoken one at a time, and the zero rule applies everywhere digits are spoken singly: a
   single zero among other digits is "oh" (also at the start of a phone group), a zero that starts the whole number or
-  version component, a repeated zero and a zero standing alone are "zero" (Q8b, R25).
+  version component, a repeated zero and a zero standing alone are "zero" (Q8b, R25). The number of a designation of the
+  shape D00D is not read digit by digit (T-02.5, R55).
 - **Trigger**: Identifiers of 5 or more digits, phone and ZIP groups, IP octets, hex and hash strings, leading-zero
   numbers.
 - **Output**: `90210` "nine oh two one oh"; `62704-1234` "six two seven oh four dash one two three four"; `3007`
@@ -1108,7 +1118,8 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: A digit string is spoken in groups of two: a 3-digit string is a digit plus a pair; a 4-digit string
   is two pairs when neither pair starts with 0 and the pairs say no more syllables than the digits (L-22, ties go to
-  pairs); round hundreds are "X hundred" (Q5, Q8, Q26, R12).
+  pairs); round hundreds are "X hundred" (Q5, Q8, Q26, R12). The number of a designation of the shape D00D is the
+  cardinal (`SCP-5001` "five thousand one", T-02.5, R55).
 - **Output**: `128` "one twenty eight"; `1234` "twelve thirty four"; `3007` and `2048` digits; `1500` "fifteen
   hundred"; `1000` "one thousand", `3000` "three thousand"; line and page numbers `120` "one twenty".
 - **Decided by**: T-01, T-02.
@@ -1253,7 +1264,22 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
 3. Exactly 4 digits and a round hundred (not a thousand) -> "N hundred" (I-61); an exact thousand -> "N thousand".
 4. Exactly 4 digits, neither pair starts with 0 and the pairs say no more syllables than the digits (L-22) -> pairs
    (I-61).
-5. Default -> digit by digit with the zero rule (I-60).
+5. The number of a code or designation (R55): exactly 4 digits, no leading zero, hundreds and tens digits both 0 and a
+   last digit that is not 0 (`SCP-5001`, `ISO 9001`, `SCP-1001`) -> the cardinal with no "and" (I-61); it applies before
+   the default and only where no fixed format decides: a phone cue, a street number or word, a citation, a counter or
+   section head, `port`, `ext`, `line`, a named product, `PIN`, `code` and `passcode` keep rules 1 to 4 and 6, and so do
+   `#` numbers, URLs, paths and formulas. A general scorer was tried for this rule and narrowed (below).
+6. Default -> digit by digit with the zero rule (I-60).
+
+*Trial, not adopted: a general syllable scorer for T-02.5.* For every code of 3 or 4 digits the scorer generated the
+digits with the zero rule, the digits with "oh" for every zero, the cardinal and the grouped reading, scored each by its
+L-22 syllables plus 2 for each repeated word, and spoke the lowest (ties to fewer words, then to the convention). It
+moved 136 corpus rows (111 matched labels before and then deviated) and contradicted owner-approved labels: `AES-128`,
+`Route 128` and `Flight UA 237` lost their digit and pair, `SCP-035` and `007` became "oh three five" and "oh oh seven"
+against the zero rule of Q1 and Q8b, `RFC 2119` and `SCP-9999` ("ninety nine ninety nine") changed. The open questions
+were the length limit (4 digits), the scope of the repeated-word penalty and the syllable table (`seventy` and
+`seventeen` as three syllables). It stays a backlog item; the rule above is the one case where the owner's reading was
+clear.
 
 ### T-03 Dotted digit groups (`.`)
 
@@ -1420,7 +1446,11 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
    the `command` cue group, as in `git checkout -- file.txt`; a flag with its name glued to it is item 2) -> "dash
    dash" (I-57); in prose, a spaced `--` between words is a typed em dash -> a pause, spoken as the em dash (R14).
 4. A doubled hyphen inside a code -> one hyphen.
-5. A prefix, letter-digit, letter-letter, kebab-id or dangling hyphen -> silent (I-57).
+5. A prefix, letter-digit, letter-letter, kebab-id or dangling hyphen -> silent (I-57); a capital letter beside a word
+   (`Class-A`, `S-wave`) or after an unlisted capital run of two to four letters (`GRU-P's`) is spoken as the letter
+   apart and the hyphen is silent, unless the token is a letter compound of L-03 that keeps its hyphen (`T-shirt`,
+   `X-ray`; R52). A compound of two ordinary words stays unchanged here (item 6): the word pronouncer reads each of its
+   parts as a word with its own stress where the compound ends in an `-ing` participle (R52).
 6. Default -> unchanged (a compound word).
 
 ### T-12 Marks, brackets and symbols
@@ -1521,10 +1551,14 @@ that is not on it. Entries are samples, not the full list; `->` separates the wr
     imo, fwiw, brb, lol, tbh, btw, omg, asap, fyi (always letters, R9); lower-case unit and tool names cfs, ppm, rpm,
     mms, cc.
   - Not on the list: the fallback test of I-49.
-- **L-03 Letter compounds and text-speak**: slash, ampersand and semicolon compounds and digit words (I-50, I-48).
+- **L-03 Letter compounds and text-speak**: slash, ampersand and semicolon compounds, digit words and the established
+  hyphen compounds of a letter and a word (I-50, I-48, I-57).
   - Entries: TCP/IP -> T C P I P, A/B -> A B, I/O -> I O, Q&A -> Q and A, AT&T -> A T and T, N/A -> not
-    applicable, S/N -> serial number, TL;DR -> T L D R; gr8 -> great, 4u -> for you, l8r -> later.
-  - Not on the list: `X/Y` of letters says "slash", of words "or".
+    applicable, S/N -> serial number, TL;DR -> T L D R; gr8 -> great, 4u -> for you, l8r -> later; kind `hyphen`
+    (stays as written, R52): T-shirt, X-ray, A-list, U-turn, V-neck, D-Day, e-mail; kind `state` (read as the word
+    in a slash pair, R53): ON, OFF, OPEN, CLOSED, YES, NO, IN, OUT, START, STOP, HIGH, LOW, UP, DOWN.
+  - Not on the list: `X/Y` of letters says "slash", of words "or"; `Class-A` and `S-wave` read apart (R52); `ON`,
+    `IN`, `NO` or `UP` outside a slash pair of state words are not read by this list (R53).
 - **L-04 Title and position abbreviations**: expansion plus the position rule (I-13, I-46, I-52).
   - Entries: Mr -> Mister, Ms -> Miz, Mrs -> Missus, Dr, Prof, Rev, Hon, Rep, Jr, Sr, St, Co, Inc, Corp, Cir,
     Nos., vs -> versus, sq. ft., Mon..Sun, Jan..Dec; place names St. Louis, St. Paul, Ft. Worth, Mt. Rainier.
@@ -1554,7 +1588,10 @@ that is not on it. Entries are samples, not the full list; `->` separates the wr
     identifier: Flight, Room, Form, Model, Route, Block, Pad, Bay, badge, cell, wing, #, No., HTTP, status, error, exit
     code, a number after a street name or an address dash; range: pages, ages, Grades; score: won, lost, beat, led,
     went, scored, record, start, tie, vote, split; version: version, release, build, tag, Install; phone: Call, Dial,
-    Fax; head words: Chapter, Class, Type, Level, Super Bowl, World War, Mark, Part.
+    Fax; head words: Chapter, Class, Type, Level, Super Bowl, World War, Mark, Part; fixed-number heads, before a number
+    that a fixed format, a secret or an established name reads and the thousand reading of R55 never reads: pin, code,
+    passcode, port, extension, ext, line, p., pp., vol., volume, chapter, Office, Fahrenheit, Boeing, Airbus, Porsche,
+    Xbox, PlayStation.
   - Not on the list: no cue, the default of the group.
 - **L-11 Spoken separators**: names of punctuation inside tokens (I-66, I-16, I-17).
   - Entries: dot, slash, backslash, dash, underscore, colon, at, tilde, question mark, equals, ampersand, hash, star,

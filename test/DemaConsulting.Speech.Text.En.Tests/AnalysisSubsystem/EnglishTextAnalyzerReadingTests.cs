@@ -976,6 +976,40 @@ public sealed class EnglishTextAnalyzerReadingTests
     }
 
     /// <summary>
+    ///     Proves the embedded model reads <i>present</i> after a plural noun and before a preposition as the adjective (the
+    ///     listener-flagged <i>properties present in many anomalies</i> was read as the verb at 0.92) and <i>resumes</i> after
+    ///     a noun subject as the verb (the flagged <i>the chamber resumes ascension</i> was read as the noun at 0.54), while the
+    ///     verb <i>present</i> with an object, the noun <i>resumes</i> after a verb and the base form <i>resume</i> keep their reading.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="word">The heteronym in it.</param>
+    /// <param name="expected">The reading of the word that the sentence must get.</param>
+    [Theory]
+    [InlineData("This allows for the alteration of reality's strength in a given location, as well as the nullification of reality-bending properties present in many anomalies.", "present", "present.adj-noun")]
+    [InlineData("[08:46] The primary containment chamber resumes ascension.", "resumes", "resume.verb")]
+    [InlineData("The samples present in the lab were tested twice.", "present", "present.adj-noun")]
+    [InlineData("Guests present at the wedding signed the book.", "present", "present.adj-noun")]
+    [InlineData("The speakers present their results to the board.", "present", "present.verb")]
+    [InlineData("The reactor core resumes operation at dawn.", "resumes", "resume.verb")]
+    [InlineData("The recruiter reads the resumes in the morning.", "resumes", "resume.noun")]
+    [InlineData("The hearing will resume on Tuesday.", "resume", "resume.verb")]
+    public void EnglishTextAnalyzer_Analyze_PresentAndResumesAfterANoun_GetTheReadingTheListenerExpected(string text, string word, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: the reading is the expected one and the model is more sure of it than of the other
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+        Assert.Equal(word, text.Substring(reading.Start, reading.Length));
+        Assert.True(reading.Confidence > 0.5, $"{word}: {reading.Id} at {reading.Confidence}");
+    }
+
+    /// <summary>
     ///     Creates an analyzer over a counting model source.
     /// </summary>
     /// <param name="source">The model source.</param>

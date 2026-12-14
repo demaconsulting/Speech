@@ -80,6 +80,9 @@ internal sealed class NormalizationData
     /// <summary>The letter compounds by form.</summary>
     private readonly FrozenDictionary<string, LetterCompoundInfo> _compounds;
 
+    /// <summary>The established letter-and-word compounds that keep their hyphen, matched in every case.</summary>
+    private readonly FrozenSet<string> _hyphenCompounds;
+
     /// <summary>The abbreviation readings by form.</summary>
     private readonly FrozenDictionary<string, AbbreviationInfo[]> _abbreviations;
 
@@ -170,9 +173,10 @@ internal sealed class NormalizationData
         Acronyms = ParseAcronyms(tables);
         _acronyms = Acronyms.ToFrozenDictionary(a => a.Form, StringComparer.Ordinal);
         _acronymsAnyCase = Acronyms.Where(a => a.AnyCase).ToFrozenDictionary(a => a.Form, StringComparer.OrdinalIgnoreCase);
-        _compounds = ParseFormSpokenKind(tables, "letter-compounds.tsv", (row, spoken) =>
-            new LetterCompoundInfo(row[0], spoken, row.Value<LetterCompoundKind>(2)), r => r.Form, StringComparer.Ordinal)
-            .ToFrozenDictionary(c => c.Form, StringComparer.Ordinal);
+        var compounds = ParseFormSpokenKind(tables, "letter-compounds.tsv", (row, spoken) =>
+            new LetterCompoundInfo(row[0], spoken, row.Value<LetterCompoundKind>(2)), r => r.Form, StringComparer.Ordinal);
+        _compounds = compounds.ToFrozenDictionary(c => c.Form, StringComparer.Ordinal);
+        _hyphenCompounds = compounds.Where(c => c.Kind == LetterCompoundKind.Hyphen).Select(c => c.Form).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
         Abbreviations = ParseAbbreviations(tables);
         _abbreviations = Group(Abbreviations, a => a.Form, StringComparer.Ordinal);
         Units = ParseUnits(tables);
@@ -304,6 +308,37 @@ internal sealed class NormalizationData
     /// <returns><see langword="true"/> when the form is listed.</returns>
     internal bool TryGetLetterCompound(string form, [MaybeNullWhen(false)] out LetterCompoundInfo info) =>
         _compounds.TryGetValue(form, out info);
+
+    /// <summary>Tells whether a token is a switch-state word of the compound list (<c>ON</c>, <c>OFF</c>, <c>OPEN</c>), written in capitals as listed; the lower-case and capitalized words are no state words here.</summary>
+    /// <param name="form">The token as written.</param>
+    /// <returns><see langword="true"/> when the form is a row of kind <c>state</c>.</returns>
+    internal bool IsStateWord(string form) =>
+        _compounds.TryGetValue(form, out var info) && info.Kind == LetterCompoundKind.State;
+
+    /// <summary>Tells whether a hyphenated token is an established compound of a letter and a word that keeps its hyphen (<c>T-shirt</c>, <c>X-rays</c>); the case and a plural or possessive ending do not matter.</summary>
+    /// <param name="form">The token as written.</param>
+    /// <returns><see langword="true"/> when the form, or the form without a final <c>s</c> or <c>'s</c>, is a row of kind <c>hyphen</c>.</returns>
+    internal bool IsHyphenCompound(string form)
+    {
+        var lookup = _hyphenCompounds.GetAlternateLookup<ReadOnlySpan<char>>();
+        var span = form.AsSpan();
+        if (lookup.Contains(span))
+        {
+            return true;
+        }
+
+        var stem = span;
+        if (span.EndsWith("'s", StringComparison.OrdinalIgnoreCase) || span.EndsWith("\u2019s", StringComparison.OrdinalIgnoreCase))
+        {
+            stem = span[..^2];
+        }
+        else if (span.EndsWith("s", StringComparison.OrdinalIgnoreCase))
+        {
+            stem = span[..^1];
+        }
+
+        return stem.Length < span.Length && lookup.Contains(stem);
+    }
 
     /// <summary>Gets the readings of an abbreviation (case-sensitive, a trailing period is part of the form).</summary>
     /// <param name="form">The token as written.</param>

@@ -130,3 +130,41 @@ sections:
                   - PhonemizerSubsystem_Phonemize_ACompoundWithTheLetterA_IsStressedOnTheLetter
                   - WordPronouncer_Pronounce_FrenchPhraseWithAGrave_IsStressedOnTheLastElement
                   - PhonemizerSubsystem_Phonemize_AFrenchPhraseInASentence_IsStressedOnItsLastElement
+
+              - id: SpeechPhonemesEn-Phonemizer-WordPronouncer-ParticipleCompounds
+                title: >-
+                  The WordPronouncer class shall give a hyphenated compound that the dictionary does not list
+                  closed, whose every element is a word of three or more letters the dictionary or the morphology
+                  knows (no prefix, combining form, single letter or function word), and whose last element is the
+                  -ing participle of a known verb of at least five letters (reality-bending, mind-numbing), the
+                  stress each element has as a word besides the stress of one compound word, and shall give no
+                  such stress to any other compound (long-term, well-known, sea-thing, up-and-coming, A-list,
+                  re-entering).
+                justification: |
+                  A listener heard "reality-bending" as one run-together word with a single stress, where a
+                  person says two words, each with its own stress. A voice that is trained on text with such
+                  compounds spoken apart needs each element's own stress, which the compound's one-word stress
+                  has demoted. The rule is narrow on purpose: a general rule for every compound would change the
+                  established readings of words such as long-term and ice-cream, which are pinned by the golden
+                  files, while a participle that ends a compound of known words is the shape of the two flagged
+                  words and of the many phrases like them. A noun that merely ends in the letters, such as
+                  thing or spring, is not a participle, because the stem must be a known word.
+                tests:
+                  - RenderingSubsystem_Compounds_IngParticiple_IsSpokenAsSeparateWordsByKokoroOnly
+
+              - id: SpeechPhonemesEn-Phonemizer-WordPronouncer-RePrefix
+                title: >-
+                  The WordPronouncer class shall pronounce the prefix re of a word that the dictionary does not
+                  list, when the remainder is a known word that begins with a consonant, with its full vowel and a
+                  secondary stress (recontainment, refiring), and shall leave a word the dictionary lists
+                  (rebuild), a remainder that begins with a vowel (reanimating), a hyphenated form (re-firing)
+                  and every other prefix as they were.
+                justification: |
+                  A listener heard "recontainment" and "refiring" with the reduced vowel of "ruh-", where a
+                  person says "ree-" before the known word. The dictionary spells its own re- words with the
+                  reduced vowel, which a voice speaks as the unstressed prefix of a listed word, so the change is
+                  limited to the words the dictionary lacks and that the prefix rule builds, and the curated list
+                  of such prefixes is separate from the table that the hyphenated forms share.
+                tests:
+                  - WordPronouncer_Pronounce_RePrefixOnAKnownWordTheDictionaryLacks_HasTheFullVowel
+                  - RenderingSubsystem_Prefix_ReBeforeAKnownWordTheDictionaryLacks_IsAFullVowelInKokoro

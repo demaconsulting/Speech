@@ -59,6 +59,8 @@ words:
   - allcaps
   - initcap
   - nonword
+  # A word of the proofreader flags: the prefix re before a known word that the dictionary lacks
+  - recontainment
   # Words of the normalizer tests and data comments: made-up test words, Roman numeral letter sets and British spellings
   - aeiou
   - ahello

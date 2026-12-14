@@ -32,6 +32,9 @@ sentences are covered by the corpus rows of the decision table tests (see *Decis
 - **Initialisms**: listed acronyms are spelled or said as words by their list row, an unlisted capital token by the
   fallback test, shouted text keeps ordinary words, a plural of an initialism says its letters and an `s`, and a
   possessive or a plural with an apostrophe is a decade, a year, a number or an initialism form
+- **Switch-state pairs and plurals with es**: a slash pair of switch-state words in capitals is read as the words and
+  not spelled; the same words alone and the state codes keep their reading; `OSes` is the letters and the plural of the
+  last letter name
 
 #### Test Scenarios
 
@@ -63,6 +66,18 @@ abbreviation stays a word in `Thanks, hon. See you.` and `It was born IN May.`. 
 is "DOCTOR". An abbreviation with its period covers two pieces, ends the period at the end of the second piece and
 carries a role: `Dr.` before a name is a prefix, `St.` after a street name a suffix (also before a new sentence, as in
 `Maple Dr. He likes it.`), and `etc.` is free.
+
+##### Switch-state pairs and plural initialisms with es
+
+**Tests**: `WordGroups_Normalize_SwitchStatePair_IsReadAsWordsAndNeverSpelled`,
+`WordGroups_Normalize_PluralInitialismWithEs_IsTheLettersAndTheLetterNamePlural`,
+`NormalizationData_IsStateWord_ListedCapitals_AreMatchedInCapitalsOnly`,
+`WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft`
+
+`ON/OFF`, `OFF/ON`, `YES/NO`, `IN/OUT`, `START/STOP`, `HIGH/LOW`, `OPEN/CLOSED` and `UP/DOWN` are read as the words
+joined by "slash" (`ON slash OFF`), and are not spelled (`O N`). `ON` alone, `tea OR coffee`, `Portland, OR`,
+`Indianapolis, IN`, `Toronto, ON`, `on/off` and `Yes/No` keep their reading, and `ON/EXIT` (a part that is not listed)
+is read as before. `OSes` is "O Esses" and `PBXes` is "P B Exes"; `PCs` is "P Cs" and `BIOSes` and `NASAs` are left.
 
 ##### Initialisms and apostrophe s
 

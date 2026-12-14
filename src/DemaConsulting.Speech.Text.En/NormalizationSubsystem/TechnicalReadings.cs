@@ -54,6 +54,15 @@ internal static class TechnicalReadings
         group.Length <= 2 ? SmallGroup(group) : IdentifierDigits(group, afterLetterCode: false).Words;
 
     /// <summary>
+    ///     Reads one digit group of a designation (<c>SCP-5001</c>, <c>ISO 9001</c>): like <see cref="DashedComponent"/>, except that the group
+    ///     is read by <see cref="DesignationDigits"/> (T-02.5, R55).
+    /// </summary>
+    /// <param name="group">The digits of the group.</param>
+    /// <returns>The words.</returns>
+    internal static string DesignationComponent(ReadOnlySpan<char> group) =>
+        group.Length <= 2 ? SmallGroup(group) : DesignationDigits(group).Words;
+
+    /// <summary>
     ///     Reads digit groups as an identifier (I-22): each group by <see cref="DashedComponent"/>, the connector between them.
     /// </summary>
     /// <param name="groups">The digit groups.</param>
@@ -97,6 +106,24 @@ internal static class TechnicalReadings
 
         // T-02.default Digit by digit with the zero rule (I-60)
         return (SpellDigits(digits), "T-02.default");
+    }
+
+    /// <summary>
+    ///     Reads 3 or more digits as the number of a code or designation (T-02.5, R55): four digits with no leading zero whose hundreds and tens digits are both 0
+    ///     and whose last digit is not (<c>5001</c>, <c>3008</c>) are the cardinal with no "and" (<c>five thousand one</c>); every other number keeps the reading of
+    ///     <see cref="IdentifierDigits"/> (an exact thousand is already the cardinal by T-02.3).
+    /// </summary>
+    /// <param name="digits">Three or more ASCII digits.</param>
+    /// <returns>The words, and the rule that decided.</returns>
+    internal static (string Words, string Rule) DesignationDigits(ReadOnlySpan<char> digits)
+    {
+        // T-02.5 Four digits, no leading zero, hundreds and tens digits both 0: the cardinal (R55)
+        if (digits.Length == 4 && digits[0] != '0' && digits[1..3].SequenceEqual("00") && digits[3] != '0')
+        {
+            return (Verbalizers.Cardinal(digits), "T-02.5");
+        }
+
+        return IdentifierDigits(digits, afterLetterCode: false);
     }
 
     /// <summary>
@@ -473,7 +500,11 @@ internal static class TechnicalReadings
             return Reading.Spoken(piece, "I-09", "T-01.1", service.Spoken);
         }
 
-        var (words, rule) = IdentifierDigits(cue.SpanOf(index), afterLetterCode: false);
+        // The number of a designation is read by T-02.5 (R55); a phone cue, a shortcode, a street number, a citation, a counter or section head and a fixed-format head keep T-02
+        var fixedFormat = cue.PreviousIs(CueGroup.Phone, index) || NumericFacts.IsShortcode(cue, index, cue.Previous(index)) || NumericFacts.IsStreetNumber(cue, index)
+            || NumericFacts.IsStreetWord(cue, cue.Previous(index)) || NumericFacts.IsCitationNumber(cue, index) || NumericFacts.IsFixedNumberHead(cue, index)
+            || cue.PreviousIs(CueGroup.Counter, index) || cue.PreviousIs(CueGroup.Section, index);
+        var (words, rule) = fixedFormat ? IdentifierDigits(cue.SpanOf(index), afterLetterCode: false) : DesignationDigits(cue.SpanOf(index));
         var idea = rule is "T-02.1" or "T-02.default" ? "I-60" : "I-61";
         return Reading.Spoken(piece, idea, rule, words);
     }

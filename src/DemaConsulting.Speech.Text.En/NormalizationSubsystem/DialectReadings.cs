@@ -91,6 +91,12 @@ internal static class DialectReadings
             }
         }
 
+        // A lone capital letter beside a word (Division-P, S-wave, Class-A) or after an acronym (GRU-P's) is a letter, not a part of the word; an established compound (T-shirt) keeps its hyphen
+        if (!cue.Data.IsHyphenCompound(text))
+        {
+            SpellLoneLetters(cue, index, parts, spoken);
+        }
+
         if (Array.TrueForAll(spoken, word => word is null))
         {
             return Reading.Leave("I-57", "T-11.6");
@@ -98,6 +104,83 @@ internal static class DialectReadings
 
         return HyphenSpans(piece, parts, spoken, number);
     }
+
+    /// <summary>Tells whether a part is one capital letter, with an optional possessive (<c>P</c>, <c>P's</c>).</summary>
+    private static bool IsLoneCapital(string part) =>
+        (part.Length == 1 && char.IsAsciiLetterUpper(part[0])) || (part.Length == 3 && char.IsAsciiLetterUpper(part[0]) && part[1] is '\'' or '\u2019' && part[2] == 's');
+
+    /// <summary>
+    ///     Gives a lone capital letter next to an unchanged word, or next to an unlisted capital run of two to four letters outside shouted text, its own spoken form
+    ///     (the letter); the capital run is then spelled too. The hyphen between them is silent (R52).
+    /// </summary>
+    private static void SpellLoneLetters(CueContext cue, int index, string[] parts, string?[] spoken)
+    {
+        var shouted = false;
+        var shoutedKnown = false;
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (!IsUnset(spoken, parts, i) || !IsLoneCapital(parts[i]))
+            {
+                continue;
+            }
+
+            for (var k = i - 1; k <= i + 1; k += 2)
+            {
+                if (k < 0 || k >= parts.Length || parts[k].Length < 2 || !parts[k].All(char.IsAsciiLetter))
+                {
+                    continue;
+                }
+
+                // A capital run that is spelled already (FBI-P's) takes the letter with it
+                if (!IsUnset(spoken, parts, k))
+                {
+                    if (WordReadings.IsUpperLetters(parts[k]))
+                    {
+                        spoken[i] = parts[i];
+                        break;
+                    }
+
+                    continue;
+                }
+                if (!WordReadings.IsUpperLetters(parts[k]))
+                {
+                    // Only a plain word (class, Class) counts; a camel-case name (LibriTTS-R) is left to its own rules
+                    if (parts[k].Skip(1).All(char.IsAsciiLetterLower))
+                    {
+                        spoken[i] = parts[i];
+                        break;
+                    }
+
+                    continue;
+                }
+
+                if (parts[k].Length > 4 || cue.Data.TryGetAcronym(parts[k], out _))
+                {
+                    continue;
+                }
+
+                if (!shoutedKnown)
+                {
+                    shouted = WordReadings.IsShouted(cue, index);
+                    shoutedKnown = true;
+                }
+
+                if (!shouted)
+                {
+                    spoken[k] = Verbalizers.Letters(parts[k]);
+                    spoken[i] = parts[i];
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Tells whether part <paramref name="i"/> has no spoken form of its own yet; a capital group that only the silent hyphen of two capital groups (GRU-P) kept as written is
+    ///     still open to being spelled.
+    /// </summary>
+    private static bool IsUnset(string?[] spoken, string[] parts, int i) =>
+        spoken[i] is null || (spoken[i] == parts[i] && WordReadings.IsUpperLetters(parts[i]));
 
     /// <summary>Tells whether an adjacent part of part <paramref name="i"/> already has a spoken form.</summary>
     private static bool IsBesideChangedPart(string?[] spoken, int i) =>
@@ -766,7 +849,7 @@ internal static class DialectReadings
             }
 
             // A plain count before a word (2000-seat) is a number; a group after a code or another group is an identifier
-            return before.Length == 0 && after.Length > 0 && char.IsAsciiLetter(after[0]) ? NumericReadings.Value(part) : DigitRun(part);
+            return before.Length == 0 && after.Length > 0 && char.IsAsciiLetter(after[0]) ? NumericReadings.Value(part) : DigitRun(part, designation: true);
         }
 
         if (number && TryNumberPart(cue.Data, part, out var words))
@@ -944,9 +1027,16 @@ internal static class DialectReadings
         return camel ? CamelWords(data, run)?.Spoken ?? run : run;
     }
 
-    /// <summary>Reads a run of digits of a code-like token: one or two digits as a number, more as an identifier.</summary>
-    private static string DigitRun(string run) =>
-        run.Length <= 2 ? TechnicalReadings.DashedComponent(run) : TechnicalReadings.IdentifierDigits(run, afterLetterCode: false).Words;
+    /// <summary>Reads a run of digits of a code-like token: one or two digits as a number, more as an identifier; a hyphenated part is a designation (R55).</summary>
+    private static string DigitRun(string run, bool designation = false)
+    {
+        if (run.Length <= 2)
+        {
+            return TechnicalReadings.DashedComponent(run);
+        }
+
+        return designation ? TechnicalReadings.DesignationDigits(run).Words : TechnicalReadings.IdentifierDigits(run, afterLetterCode: false).Words;
+    }
 
     /// <summary>Reads a word of letters inside backticks by the code dialect (<c>dotnet</c> is "dot net", <c>ls</c> "L S"); <see langword="null"/> for any other piece.</summary>
     internal static string? BacktickWord(NormalizationData data, string text, string inner) =>

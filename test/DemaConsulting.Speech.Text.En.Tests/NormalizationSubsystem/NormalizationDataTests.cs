@@ -1037,6 +1037,46 @@ public sealed class NormalizationDataTests
         Assert.Equal("not applicable", compound.Spoken);
     }
 
+    /// <summary>Proves the established hyphen compounds are matched in every case, also with a plural or possessive s, and that an unlisted compound is not matched.</summary>
+    [Fact]
+    public void NormalizationData_IsHyphenCompound_ListedForm_MatchesInEveryCaseAndWithAPlural()
+    {
+        // Arrange
+        var data = NormalizationData.Default;
+
+        // Act / Assert: the listed form in any case, with a plural and with a possessive; a compound that is not listed, and a slash compound, are not matched
+        Assert.True(data.IsHyphenCompound("T-shirt"));
+        Assert.True(data.IsHyphenCompound("t-SHIRT"));
+        Assert.True(data.IsHyphenCompound("X-rays"));
+        Assert.True(data.IsHyphenCompound("A-list's"));
+        Assert.True(data.IsHyphenCompound("X-RAYS"));
+        Assert.True(data.IsHyphenCompound("A-LIST'S"));
+        Assert.True(data.IsHyphenCompound("A-LIST\u2019S"));
+        Assert.False(data.IsHyphenCompound("S-wave"));
+        Assert.False(data.IsHyphenCompound("Class-A"));
+        Assert.False(data.IsHyphenCompound("TCP/IP"));
+    }
+
+    /// <summary>Proves the switch-state words are matched in capitals only and that a word that is not listed, a hyphen compound and a slash compound are not state words.</summary>
+    [Fact]
+    public void NormalizationData_IsStateWord_ListedCapitals_AreMatchedInCapitalsOnly()
+    {
+        // Arrange
+        var data = NormalizationData.Default;
+
+        // Act / Assert: the listed words in capitals; the same words in other case, other words and other kinds of the list are not
+        Assert.True(data.IsStateWord("ON"));
+        Assert.True(data.IsStateWord("OFF"));
+        Assert.True(data.IsStateWord("CLOSED"));
+        Assert.True(data.IsStateWord("NO"));
+        Assert.False(data.IsStateWord("On"));
+        Assert.False(data.IsStateWord("on"));
+        Assert.False(data.IsStateWord("OR"));
+        Assert.False(data.IsStateWord("AUTO"));
+        Assert.False(data.IsStateWord("T-shirt"));
+        Assert.False(data.IsStateWord("N/A"));
+    }
+
     /// <summary>Proves the element symbols and the word parts are matched with their case rules.</summary>
     [Fact]
     public void NormalizationData_IsElement_AndIsWordPart_FollowTheirCaseRules()
