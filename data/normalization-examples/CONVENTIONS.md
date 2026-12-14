@@ -7,10 +7,10 @@ column follows them, and the `basis` column names the decision that set or chang
 `convention:Q5`). The number of a decision (`Q1` to `Q35`) is stable and never reused.
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
-`IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should
-verify, and a last group (`R44` to `R51`, owner decisions of the third review) closes the remaining questions. They
-refine the first round and **win where the two conflict**; the section "Where round 2 overrides
-round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
+`IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
+and a last group (`R44` to `R52`, owner decisions of the third review and the proofreader flags) closes the remaining
+questions. They refine the first round and **win where the two conflict**; the section "Where round 2 overrides round 1"
+lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 ## Recurring principles
 
@@ -348,8 +348,8 @@ round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R51` (owner decisions of the third review) follow in their own sections and refine these
-rounds.
+decisions) and `R44` to `R52` (owner decisions of the third review and the proofreader flags) follow in their own
+sections and refine these rounds.
 
 ### Where round 2 overrides round 1
 
@@ -783,3 +783,23 @@ The owner closed the last open groups of the catalog review. The numbers `R44` t
 - **Examples**:
   - WW1 → World War One
   - WW2 → World War Two
+
+## Owner decisions of the proofreader flags (2026-12-13)
+
+These decisions answer the flags of the listening review of the Kokoro voice (`kokoro-onnx-v1_0-en`, voice `am_adam`).
+Their numbers are stable and never reused.
+
+### R52: Hyphenated parts read on their own
+
+- **Decision**: In a hyphenated token each part is read on its own, by its own kind (classify the token first). A
+  capital letter beside a word (`Division-P`, `S-wave`, `Class-A`) is the letter, spoken apart; an unlisted capital run
+  of two to four letters before a lone capital letter (`GRU-P's`) is a designation and is spelled, the possessive
+  staying on the last letter. The hyphen is silent. An established compound of a letter and a word keeps its hyphen and
+  is left to the word pronouncer: they are on a curated list (list L-03, kind `hyphen`: `T-shirt`, `X-ray`, `A-list`,
+  `U-turn`, `V-neck`, `D-Day`). Number ranges, dates and identifiers such as `SCP-5001-A` keep their own rules.
+- **Examples**:
+  - Division-P members → Division P members
+  - actual S-wave strengths → actual S wave strengths
+  - a Class-A regimen → a Class A regimen
+  - GRU-P's attempts → G R U P's attempts
+  - a T-shirt → a T-shirt

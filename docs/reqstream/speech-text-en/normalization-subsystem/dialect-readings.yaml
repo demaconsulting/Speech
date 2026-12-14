@@ -52,6 +52,22 @@ sections:
                 tests:
                   - WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept
 
+              - id: SpeechTextEn-Normalization-DialectReadings-HyphenLetters
+                title: >-
+                  The DialectReadings unit shall read a capital letter beside a word in a hyphenated token
+                  (Division-P, S-wave, Class-A), and an unlisted capital run of two to four letters before a lone
+                  capital letter with its possessive (GRU-P's), as spelled letters with a silent hyphen, and shall
+                  leave an established compound of a letter and a word on the letter-compound list (T-shirt,
+                  X-ray, A-list), in any case and with a plural, with its hyphen.
+                justification: |
+                  A voice glues the parts of a hyphenated word into one word, so the P of Division-P and the S of
+                  S-wave are not heard as letters, GRU-P's is heard as the word "groupies", and a lone A after a
+                  hyphen is taken for the article. Each part is read on its own: the letter is a letter. A curated
+                  list keeps the compounds that are one word in established usage, so T-shirt and X-ray are not split.
+                tests:
+                  - WordGroups_HyphensRules_LetterNextToAWord_IsSpelledApartAsAnInitialism
+                  - WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept
+
               - id: SpeechTextEn-Normalization-DialectReadings-Marks
                 title: >-
                   The DialectReadings unit shall read a symbol, a hash sign, an emoticon, a bracketed mark and a

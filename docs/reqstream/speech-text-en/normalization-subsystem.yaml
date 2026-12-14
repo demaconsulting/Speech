@@ -363,6 +363,7 @@ sections:
             children:
               - SpeechTextEn-Normalization-DialectReadings-Marks
               - SpeechTextEn-Normalization-DialectReadings-Hyphens
+              - SpeechTextEn-Normalization-DialectReadings-HyphenLetters
               - SpeechTextEn-Normalization-SpanClassifier-Preparation
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity

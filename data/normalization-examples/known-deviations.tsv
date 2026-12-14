@@ -892,7 +892,6 @@ ex-008115	numeric idea (I-34), or numeric context decides
 ex-008117	(text family): hyphen, kebab and code dialect (T-11, T-14): dash, version and separator words in names, paths, URLs, flags, JSON, hex, license ids
 ex-008118	(text family): hyphen, kebab and code dialect (T-11, T-14): dash, version and separator words in names, paths, URLs, flags, JSON, hex, license ids
 ex-008137	M:SS written 3:42 with no duration cue: the label reads minutes and seconds, T-06.4 reads a clock time (ex-000540 style)
-ex-008157	hyphen kept or silent by the word class (T-minus, pre--S, post-9/11, mid-2027); one-off
 ex-008175	numeric idea (I-26), or numeric context decides
 ex-008184	numeric idea (I-26), or numeric context decides
 ex-008186	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)

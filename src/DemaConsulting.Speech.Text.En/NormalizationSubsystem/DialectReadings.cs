@@ -91,12 +91,88 @@ internal static class DialectReadings
             }
         }
 
+        // A lone capital letter beside a word (Division-P, S-wave, Class-A) or after an acronym (GRU-P's) is a letter, not a part of the word; an established compound (T-shirt) keeps its hyphen
+        if (!cue.Data.IsHyphenCompound(text))
+        {
+            SpellLoneLetters(cue, index, parts, spoken);
+        }
+
         if (Array.TrueForAll(spoken, word => word is null))
         {
             return Reading.Leave("I-57", "T-11.6");
         }
 
         return HyphenSpans(piece, parts, spoken, number);
+    }
+
+    /// <summary>Tells whether a part is one capital letter, with an optional possessive (<c>P</c>, <c>P's</c>).</summary>
+    private static bool IsLoneCapital(string part) =>
+        (part.Length == 1 && char.IsAsciiLetterUpper(part[0])) || (part.Length == 3 && char.IsAsciiLetterUpper(part[0]) && part[1] is '\'' or '\u2019' && part[2] == 's');
+
+    /// <summary>
+    ///     Gives a lone capital letter next to an unchanged word, or next to an unlisted capital run of two to four letters outside shouted text, its own spoken form
+    ///     (the letter); the capital run is then spelled too. The hyphen between them is silent (R52).
+    /// </summary>
+    private static void SpellLoneLetters(CueContext cue, int index, string[] parts, string?[] spoken)
+    {
+        var shouted = false;
+        var shoutedKnown = false;
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (spoken[i] is not null || !IsLoneCapital(parts[i]))
+            {
+                continue;
+            }
+
+            foreach (var k in (ReadOnlySpan<int>)[i - 1, i + 1])
+            {
+                if (k < 0 || k >= parts.Length || parts[k].Length < 2 || !parts[k].All(char.IsAsciiLetter))
+                {
+                    continue;
+                }
+
+                // A capital run that is spelled already (FBI-P's) takes the letter with it
+                if (spoken[k] is not null)
+                {
+                    if (WordReadings.IsUpperLetters(parts[k]))
+                    {
+                        spoken[i] = parts[i];
+                        break;
+                    }
+
+                    continue;
+                }
+                if (!WordReadings.IsUpperLetters(parts[k]))
+                {
+                    // Only a plain word (class, Class) counts; a camel-case name (LibriTTS-R) is left to its own rules
+                    if (parts[k].Skip(1).All(char.IsAsciiLetterLower))
+                    {
+                        spoken[i] = parts[i];
+                        break;
+                    }
+
+                    continue;
+                }
+
+                if (parts[k].Length > 4 || cue.Data.TryGetAcronym(parts[k], out _))
+                {
+                    continue;
+                }
+
+                if (!shoutedKnown)
+                {
+                    shouted = WordReadings.IsShouted(cue, index);
+                    shoutedKnown = true;
+                }
+
+                if (!shouted)
+                {
+                    spoken[k] = Verbalizers.Letters(parts[k]);
+                    spoken[i] = parts[i];
+                    break;
+                }
+            }
+        }
     }
 
     /// <summary>Tells whether an adjacent part of part <paramref name="i"/> already has a spoken form.</summary>

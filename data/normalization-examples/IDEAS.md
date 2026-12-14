@@ -3,7 +3,7 @@
 This catalog is the **specification step before the rewrite** of the English text normalizer
 (`src/DemaConsulting.Speech.Text.En`). It is derived from the labeled corpus in [examples.tsv](examples.tsv) and the
 owner's decisions in [CONVENTIONS.md](CONVENTIONS.md) (round 1 `Q1` to `Q35`, round 2 `R1` to `R30`, technical decisions
-`R31` to `R43`, owner decisions `R44` to `R51`; the later decision wins); the existing normalizer code was deliberately
+`R31` to `R43`, owner decisions `R44` to `R52`; the later decision wins); the existing normalizer code was deliberately
 not consulted. The `ideas` column of `examples.tsv` records, for every row, the ideas below that produce its `ideal`.
 
 > Status: derived in three passes over all 9,812 rows, then revised after an independent review and the owner's
@@ -1038,7 +1038,8 @@ matches decides, and the last rule of every group is the default.
 - **Cues**: Inside I-16, I-17 or between two digit groups: "dash"; a prefix, a compound, letter-digit or
   letter-letter: silent; a dangling hyphen (`pre- and post-`) is silent; a doubled hyphen inside a code is one
   hyphen; a number-unit compound has a silent hyphen (R38: `12-month` "twelve month"); the hyphen of a written compound
-  number is silent (R44: `twenty-five` "twenty five").
+  number is silent (R44: `twenty-five` "twenty five"); a lone capital letter beside a word or after an unlisted capital
+  run is spoken as the letter apart (R52: `Class-A` "Class A", `GRU-P's` "G R U P's") unless the compound is on L-03.
 - **Output**: "dash", "dash dash", a pause (the em dash) or nothing; `---` in code is "dash dash dash"; a hyphen
   between ordinary words is unchanged.
 - **Decided by**: T-11.
@@ -1420,7 +1421,10 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
    the `command` cue group, as in `git checkout -- file.txt`; a flag with its name glued to it is item 2) -> "dash
    dash" (I-57); in prose, a spaced `--` between words is a typed em dash -> a pause, spoken as the em dash (R14).
 4. A doubled hyphen inside a code -> one hyphen.
-5. A prefix, letter-digit, letter-letter, kebab-id or dangling hyphen -> silent (I-57).
+5. A prefix, letter-digit, letter-letter, kebab-id or dangling hyphen -> silent (I-57); a capital letter beside a word
+   (`Class-A`, `S-wave`) or after an unlisted capital run of two to four letters (`GRU-P's`) is spoken as the letter
+   apart and the hyphen is silent, unless the token is a letter compound of L-03 that keeps its hyphen (`T-shirt`,
+   `X-ray`; R52).
 6. Default -> unchanged (a compound word).
 
 ### T-12 Marks, brackets and symbols
@@ -1521,10 +1525,12 @@ that is not on it. Entries are samples, not the full list; `->` separates the wr
     imo, fwiw, brb, lol, tbh, btw, omg, asap, fyi (always letters, R9); lower-case unit and tool names cfs, ppm, rpm,
     mms, cc.
   - Not on the list: the fallback test of I-49.
-- **L-03 Letter compounds and text-speak**: slash, ampersand and semicolon compounds and digit words (I-50, I-48).
+- **L-03 Letter compounds and text-speak**: slash, ampersand and semicolon compounds, digit words and the established
+  hyphen compounds of a letter and a word (I-50, I-48, I-57).
   - Entries: TCP/IP -> T C P I P, A/B -> A B, I/O -> I O, Q&A -> Q and A, AT&T -> A T and T, N/A -> not
-    applicable, S/N -> serial number, TL;DR -> T L D R; gr8 -> great, 4u -> for you, l8r -> later.
-  - Not on the list: `X/Y` of letters says "slash", of words "or".
+    applicable, S/N -> serial number, TL;DR -> T L D R; gr8 -> great, 4u -> for you, l8r -> later; kind `hyphen`
+    (stays as written, R52): T-shirt, X-ray, A-list, U-turn, V-neck, D-Day, e-mail.
+  - Not on the list: `X/Y` of letters says "slash", of words "or"; `Class-A` and `S-wave` read apart (R52).
 - **L-04 Title and position abbreviations**: expansion plus the position rule (I-13, I-46, I-52).
   - Entries: Mr -> Mister, Ms -> Miz, Mrs -> Missus, Dr, Prof, Rev, Hon, Rep, Jr, Sr, St, Co, Inc, Corp, Cir,
     Nos., vs -> versus, sq. ft., Mon..Sun, Jan..Dec; place names St. Louis, St. Paul, Ft. Worth, Mt. Rainier.

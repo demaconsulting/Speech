@@ -36,7 +36,9 @@ with the list of the valid ones; a yes/no cell is `yes` or `no`.
 - `acronyms.tsv` (L-01, L-02, L-15): `form, spoken, mode, ambiguous, case`; mode `word`, `letters` or `form`; case
   `exact` or `any`. Letters mode needs a letter sequence; word mode must be spoken as the form (only the case may
   differ)
-- `letter-compounds.tsv` (L-03): `form, spoken, kind` (`compound`, `textspeak`)
+- `letter-compounds.tsv` (L-03): `form, spoken, kind` (`compound`, `textspeak`, `hyphen`); a `hyphen` row is an
+  established compound of a letter and a word (`T-shirt`) that keeps its hyphen, matched in every case, also with a
+  plural or possessive `s`
 - `abbreviations.tsv` (L-04): `form, spoken, class, default, guard, note`; class `prefix`, `suffix`, `free`, `word`,
   `place`; guard `-` or the kebab-case conditions `next-cap`, `next-digit`, `prev-not-number`, `next-date`,
   `prev-number`, `next-number`, `prev-word` joined by `+`; the note is optional. The key is form, spoken and class, and
@@ -92,7 +94,8 @@ sets; an instance is immutable and thread-safe.
   `InvalidDataException`, and a null set throws `ArgumentNullException`
 - **Lists**: `Acronyms`, `Abbreviations`, `Units` and `Cues` in file order
 - **Lookups** (none allocates on a miss): `TryGetAcronym` (an exact-case row first, then a row that matches in every
-  case), `TryGetLetterCompound`, `GetAbbreviations` (case-sensitive, a trailing period belongs to the form),
+  case), `TryGetLetterCompound`, `IsHyphenCompound` (a `hyphen` row of the same table, in every case, also with a
+  final `s` or `'s`), `GetAbbreviations` (case-sensitive, a trailing period belongs to the form),
   `GetUnits` and `TryGetUnit` (the reading with no letter cue), `TryGetCurrency` (a sign or a code),
   `TryGetSymbol` (the context row, else the `any` row), `GetPlaces`, `TryGetCodeWord`, `IsCue` (by group, word and
   position, in every case; `either` matches both sides) and `IsExact` (the word as listed, for a rule that counts the

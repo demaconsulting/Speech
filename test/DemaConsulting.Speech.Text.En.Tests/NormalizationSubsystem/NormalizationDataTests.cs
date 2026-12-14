@@ -1037,6 +1037,23 @@ public sealed class NormalizationDataTests
         Assert.Equal("not applicable", compound.Spoken);
     }
 
+    /// <summary>Proves the established hyphen compounds are matched in every case, also with a plural or possessive s, and that an unlisted compound is not matched.</summary>
+    [Fact]
+    public void NormalizationData_IsHyphenCompound_ListedForm_MatchesInEveryCaseAndWithAPlural()
+    {
+        // Arrange
+        var data = NormalizationData.Default;
+
+        // Act / Assert: the listed form in any case, with a plural and with a possessive; a compound that is not listed, and a slash compound, are not matched
+        Assert.True(data.IsHyphenCompound("T-shirt"));
+        Assert.True(data.IsHyphenCompound("t-SHIRT"));
+        Assert.True(data.IsHyphenCompound("X-rays"));
+        Assert.True(data.IsHyphenCompound("A-list's"));
+        Assert.False(data.IsHyphenCompound("S-wave"));
+        Assert.False(data.IsHyphenCompound("Class-A"));
+        Assert.False(data.IsHyphenCompound("TCP/IP"));
+    }
+
     /// <summary>Proves the element symbols and the word parts are matched with their case rules.</summary>
     [Fact]
     public void NormalizationData_IsElement_AndIsWordPart_FollowTheirCaseRules()

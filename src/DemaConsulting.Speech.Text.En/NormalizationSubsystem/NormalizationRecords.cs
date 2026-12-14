@@ -43,6 +43,9 @@ internal enum LetterCompoundKind
 
     /// <summary>Text-speak with a digit (<c>gr8</c>, <c>4u</c>).</summary>
     Textspeak,
+
+    /// <summary>An established compound of a letter and a word that keeps its hyphen (<c>T-shirt</c>, <c>X-ray</c>, <c>A-list</c>); matched in every case.</summary>
+    Hyphen,
 }
 
 /// <summary>A letter compound or text-speak word.</summary>

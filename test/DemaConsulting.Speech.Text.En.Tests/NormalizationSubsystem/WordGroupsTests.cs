@@ -168,6 +168,29 @@ public sealed class WordGroupsTests
         Assert.Equal(cue[index + 1].End, reading.PeriodEnd);
     }
 
+    /// <summary>
+    ///     Proves a capital letter beside a word, or after an unlisted capital run, is spoken as the letter apart with a silent hyphen (T-11.5, R52).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("Her Division-P team.", 1, "P")]
+    [InlineData("The actual S-wave strengths.", 2, "S")]
+    [InlineData("A Class-A regimen.", 1, "A")]
+    [InlineData("All of GRU-P's attempts failed.", 2, "G R U P's")]
+    [InlineData("Switch to Plan-B now.", 2, "B")]
+    public void WordGroups_HyphensRules_LetterNextToAWord_IsSpelledApartAsAnInitialism(string text, int index, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.Hyphens(Create(text), index);
+
+        // Assert: the letters are spoken as spelled spans and the hyphen is silent
+        Assert.Equal("T-11.5", reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+        Assert.All(reading.Spans!, span => Assert.Equal(NormalizationKind.Initialism, span.Kind));
+    }
+
     /// <summary>Proves hyphens are silent next to a changed part, say "dash" between digit groups and stay in a compound word (T-11).</summary>
     /// <param name="text">The text.</param>
     /// <param name="index">The index of the piece.</param>
@@ -181,6 +204,10 @@ public sealed class WordGroupsTests
     [InlineData("The T-SQL part.", 1, "T-11.5", "T S Q L")]
     [InlineData("The prefix COVID- is common.", 2, "T-11.5", "")]
     [InlineData("A well-known fact.", 1, "T-11.6", "")]
+    [InlineData("He wore a T-shirt today.", 3, "T-11.6", "")]
+    [InlineData("The X-rays were clear.", 1, "T-11.6", "")]
+    [InlineData("The Piper LibriTTS-R voice.", 2, "T-11.6", "")]
+    [InlineData("Sort the A-Z list.", 2, "T-11.5", "A to Z")]
     [InlineData("Wait -- stop.", 1, "T-11.3", "\u2014")]
     [InlineData("Run git checkout -- file.txt now.", 3, "T-11.3", "dash dash")]
     [InlineData("Use `git diff -- src` now.", 3, "T-11.3", "dash dash")]
