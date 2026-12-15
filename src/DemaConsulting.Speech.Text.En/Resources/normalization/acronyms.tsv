@@ -65,6 +65,7 @@ DNA	D N A	letters	no	any
 RNA	R N A	letters	no	exact
 HIV	H I V	letters	no	exact
 MRI	M R I	letters	no	exact
+EEG	E E G	letters	no	exact
 AM	A M	letters	yes	exact
 PM	P M	letters	no	exact
 BBC	B B C	letters	no	exact

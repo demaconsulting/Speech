@@ -768,6 +768,7 @@ public sealed class NormalizationDataTests
     /// <param name="spoken">The expected spoken form.</param>
     [Theory]
     [InlineData("FBI", "F B I")]
+    [InlineData("EEG", "E E G")]
     [InlineData("NASA", "NASA")]
     [InlineData("JSON", "jay-son")]
     [InlineData("OK", "okay")]
@@ -1035,6 +1036,62 @@ public sealed class NormalizationDataTests
         Assert.Equal("jay-son", json.Spoken);
         Assert.True(data.TryGetLetterCompound("N/A", out var compound));
         Assert.Equal("not applicable", compound.Spoken);
+    }
+
+    /// <summary>
+    ///     Proves the Greek-letter names and the NATO words are listed in lower case, each said as written: a Greek-letter name is a code part in any case, a NATO
+    ///     word only capitalized or in capitals (<c>150-hotel</c> is a count), a pre-release tag (<c>final</c>) is no code part, and the one fact of R56 tells a code
+    ///     part from an ordinary word or a unit.
+    /// </summary>
+    [Fact]
+    public void NormalizationData_TryGetNameToken_GreekAndNatoWords_AreCodesBySpelling()
+    {
+        // Arrange
+        var data = NormalizationData.Default;
+        var greek = new[]
+        {
+            "alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa", "lambda", "mu", "nu", "xi", "omicron", "pi", "rho", "sigma", "tau",
+            "upsilon", "phi", "chi", "psi", "omega",
+        };
+        var nato = new[]
+        {
+            "alfa", "bravo", "charlie", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "lima", "mike", "november",
+            "oscar", "papa", "quebec", "romeo", "sierra", "tango", "uniform", "victor", "whiskey", "yankee", "zulu",
+        };
+
+        // Act / Assert: a Greek-letter name is a code part in any case and with a possessive
+        foreach (var word in greek)
+        {
+            Assert.True(data.TryGetNameToken(word, out var token), word);
+            Assert.Equal(NameTokenKind.Greek, token.Kind);
+            Assert.Equal(word, token.Spoken);
+            Assert.True(NumericFacts.IsCodePart(data, word), word);
+            Assert.True(NumericFacts.IsCodePart(data, char.ToUpperInvariant(word[0]) + word[1..]), word);
+            Assert.True(NumericFacts.IsCodePart(data, word.ToUpperInvariant()), word);
+            Assert.True(NumericFacts.IsCodePart(data, word + "'s"), word);
+        }
+
+        // Assert: a NATO word is a code part only capitalized or in capitals
+        foreach (var word in nato)
+        {
+            Assert.True(data.TryGetNameToken(word, out var token), word);
+            Assert.Equal(NameTokenKind.Nato, token.Kind);
+            Assert.Equal(word, token.Spoken);
+            Assert.False(NumericFacts.IsCodePart(data, word), word);
+            Assert.True(NumericFacts.IsCodePart(data, char.ToUpperInvariant(word[0]) + word[1..]), word);
+            Assert.True(NumericFacts.IsCodePart(data, word.ToUpperInvariant()), word);
+        }
+
+        // Assert: a code part is a letter that no unit names, capitals, a part with a digit; an ordinary word, a unit and a lower-case unit letter are not
+        foreach (var code in new[] { "A", "a", "B2", "3B", "IV", "ES", "BLK", "Omega" })
+        {
+            Assert.True(NumericFacts.IsCodePart(data, code), code);
+        }
+
+        foreach (var other in new[] { "seat", "year", "Gauge", "Star", "Eleven", "Safe", "Foundation", "kilo", "final", "stable", "dev", "Hz", "kg", "m", "s", "h", "g", string.Empty })
+        {
+            Assert.False(NumericFacts.IsCodePart(data, other), other);
+        }
     }
 
     /// <summary>Proves the established hyphen compounds are matched in every case, also with a plural or possessive s, and that an unlisted compound is not matched.</summary>

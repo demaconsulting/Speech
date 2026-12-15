@@ -331,13 +331,10 @@ ex-003900	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-003901	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003915	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-49+I-65+I-16+I-66)
 ex-003917	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
-ex-003919	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-003921	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003939	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003952	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003955	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003958	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-003966	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003968	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003987	symbols and units in scientific text: tilde-approximation before a number with a unit, equation operators, thermal and magnitude cues; numeric reading or one-off notation
 ex-003988	symbols and units in scientific text: tilde-approximation before a number with a unit, equation operators, thermal and magnitude cues; numeric reading or one-off notation
@@ -553,7 +550,6 @@ ex-005165	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-005173	no rule yet: the label reads 'Ten' where the engine says 'ten' (I-31+I-15+I-45+I-59+I-67)
 ex-005175	no rule yet: the label reads 'Three' where the engine says 'three' (I-31+I-11+I-15+I-59+I-67)
 ex-005183	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape (e.g. ex-000041 'Fig. leaves fall' stays Fig., ex-002231 'Fig. It' expands)
-ex-005184	numeric : the restated numeral of 'One (1)' is dropped
 ex-005186	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005188	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005189	no rule yet: the label reads 'Nine' where the engine says 'nine' (I-43+I-09+I-59+I-31+I-49+I-65+I-58+I-14+I-64+I-67)
@@ -868,7 +864,6 @@ ex-007942	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-007945	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007972	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007974	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-007976	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007987	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
 ex-007988	a letter after a number is a unit, a size, a pence mark or a label depending on numeric context (: T-08); the word-side rule is only the letter case (e.g. ex-001316 10-km is silent, ex-001836 A4-sized keeps the hyphen; ex-003587 Reactor-1 is 'Reactor one')
 ex-007991	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
@@ -881,7 +876,6 @@ ex-008014	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-008017	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008021	identifier 4-digit number: label reads pairs (twenty twenty four, forty twenty one) where ex-001518 and ex-005771 label the digit-by-digit reading of the same shape (Q5 syllable rule)
 ex-008022	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-008027	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008030	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-008035	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008036	no rule yet: the label reads 'A colon two B colon three C colon four D' where the engine says 'A:two B:three C:four D:five' (I-49+I-65+I-18+I-66+I-60)
@@ -1167,14 +1161,12 @@ ex-009555	numeric idea (I-39), or numeric context decides
 ex-009564	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009566	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009569	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
-ex-009570	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009571	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009573	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,)
 ex-009575	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,) (e.g. ex-005143 et al. expands in text but stays in ex-009581 same shape)
 ex-009580	footnote and bracket marks ((?), [12], [1], asterisk): the label drops or names the mark by the sentence; per-row notation
 ex-009583	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009630	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-009635	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009638	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct
 ex-009658	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009668	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine

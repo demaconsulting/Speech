@@ -848,8 +848,10 @@ internal static class DialectReadings
                 return "minus " + NumericReadings.Value(part);
             }
 
-            // A plain count before a word (2000-seat) is a number; a group after a code or another group is an identifier
-            return before.Length == 0 && after.Length > 0 && char.IsAsciiLetter(after[0]) ? NumericReadings.Value(part) : DigitRun(part, designation: true);
+            // A plain count before an ordinary word (2000-seat) is a number; a number joined to a code part on either side (SCP-3966-A, 3966-A, 3966-Alpha) is an identifier (R56)
+            return before.Length == 0 && after.Length > 0 && char.IsAsciiLetter(after[0]) && !NumericFacts.IsCodePart(cue.Data, after)
+                ? NumericReadings.Value(part)
+                : DigitRun(part, designation: true);
         }
 
         if (number && TryNumberPart(cue.Data, part, out var words))
@@ -905,7 +907,11 @@ internal static class DialectReadings
     {
         if (WordReadings.IsUpperLetters(part))
         {
-            return WordReadings.SpellRun(cue.Data, part);
+            // A Greek-letter or NATO word in capitals (3966-ALPHA) is the word; a short one (PI, MU) stays spelled
+            return part.Length >= 4 && before.Length > 0 && before.All(char.IsAsciiDigit) && cue.Data.TryGetNameToken(part.ToLowerInvariant(), out var word)
+                && word.Kind is NameTokenKind.Greek or NameTokenKind.Nato
+                ? word.Spoken
+                : WordReadings.SpellRun(cue.Data, part);
         }
 
         if (part.Length == 1)
@@ -922,7 +928,7 @@ internal static class DialectReadings
         var split = part.AsSpan().IndexOfAnyInRange('0', '9');
         var tag = split < 0 ? part : part[..split];
         var number = split < 0 ? string.Empty : part[split..];
-        if (tag.Length == 0 || !tag.All(char.IsAsciiLetter) || number.Length > 2 || !number.All(char.IsAsciiDigit) || !data.TryGetNameToken(tag, out var token) || token.Kind != NameTokenKind.Prerelease)
+        if (tag.Length == 0 || !tag.All(char.IsAsciiLetter) || number.Length > 2 || !number.All(char.IsAsciiDigit) || !data.TryGetNameToken(tag, out var token) || token.Kind is not (NameTokenKind.Prerelease or NameTokenKind.Greek))
         {
             return null;
         }

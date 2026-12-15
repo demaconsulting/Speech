@@ -8,7 +8,7 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
-and a last group (`R44` to `R55`, owner decisions of the third review, the proofreader flags and the thousand reading of
+and a last group (`R44` to `R58`, owner decisions of the third review, the proofreader flags and the thousand reading of
 a designation) closes the remaining questions. They refine the first round and **win where the two conflict**; the
 section "Where round 2 overrides round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
@@ -350,7 +350,7 @@ section "Where round 2 overrides round 1" lists the places. A `basis` such as `c
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R55` (owner decisions of the third review, the proofreader flags and the thousand reading of a
+decisions) and `R44` to `R58` (owner decisions of the third review, the proofreader flags and the thousand reading of a
 designation) follow in their own
 sections and refine these rounds.
 
@@ -409,9 +409,11 @@ sections and refine these rounds.
 
 ### R5: Month names
 
-- **Decision**: Months are recognized in any case. A counted noun right after the number cancels the date reading.
+- **Decision**: Months are recognized in any case. A counted noun right after the number cancels the date reading. The
+  one exception is the modal `may` after a number (R57).
 - **Examples**:
   - may 5 → May fifth
+  - May 5 → May fifth
   - May 5 people → May, five people
   - Dec. 25 people → December, twenty five people
 
@@ -879,3 +881,78 @@ Their numbers are stable and never reused.
   - SCP-5010 → S C P fifty ten
   - SCP-173 → S C P one seventy three
   - SCP-049 → S C P zero four nine
+
+### R56: A number joined to a code by a hyphen is an identifier
+
+- **Decision**: A number and a part joined by a hyphen are an identifier when the part is a code, on either side of the
+  number: a letter in either case, letters and digits (`3B`, `B2`), a Roman numeral, a capital initialism, a
+  Greek-letter word in any case (`Alpha`, `omega`) or a NATO word with a capital (`Zulu`, `HOTEL`). The number is read
+  as the same code would be after a prefix: `3966-A` is "three nine six six A", like `SCP-3966-A` without "S C P". R55
+  applies to D00D and D000 (`5001-A` is "five thousand one A"); a one or two digit number is said as a number (`12-B` is
+  "twelve B", like `SCP-12-B`). The hyphen follows Q1 and is the same with or without a prefix: "dash" only when the
+  part before it ends in a digit and the part after it starts a number (`3966-3B`, `3966-IV`), otherwise silent
+  (`3966-A`, `3966-B2`, `3966-Alpha`, `3966-Omega-1`). A count before an ordinary word or a unit stays a number
+  (`2000-seat`, `12-Gauge`, `50-Hz`, `150-hotel`, `3966-final`); a range, a date and a number with a unit or a meridiem
+  keep their readings (`pages 3-5`, `1990-1995`, `10-20kg`, `10-12pm`); an en dash is a range (`5–10D`); a vanity number
+  is a toll-free number (`800-FLOWERS`). A letter that is a unit symbol is a code when it is a capital (`3966-W`) and a
+  unit when it is lower case (`10000-m`). A Greek-letter or NATO word in capitals is the word (`3966-ALPHA` is "three
+  nine six six alpha", as `SCP-3966-ALPHA`; a word of up to three letters such as `PI` stays spelled). The words are the
+  curated kinds `greek` and `nato` of `name-tokens.tsv`; `kilo` and `x-ray` are left out because they are ordinary
+  words.
+- **History**: `3966-A`, `3966-Alpha` and `3966-3B` read as a cardinal or as a range ("three thousand nine hundred sixty
+  six to three B") while `SCP-3966-A` read as a code: the reading depended on whether letters stood before the number,
+  and `3966-3B` differed with a possessive. The count exception of the hyphen reader ("a plain count before a word") was
+  relaxed from any letter to an ordinary word, and the range with a unit (T-08.8) and the vanity number (T-04.3, any
+  three digits) no longer take a code; no rule was added. The catalog already said "dash between two digit groups
+  (`800-63B` too)" (I-22).
+- **Examples**:
+  - Experiment 3966-3B → Experiment three nine six six dash three B
+  - Research 3966-Alpha → Research three nine six six Alpha
+  - 3966-A → three nine six six A
+  - 5001-A → five thousand one A
+  - 3966-IV → three nine six six dash four
+  - SP 800-63B → S P eight hundred dash sixty three B
+  - pages 3-5 → pages three through five
+  - a 2000-seat hall → a two thousand seat hall
+  - 5–10D → five to ten D
+
+### R57: A lower-case "may" after a number and before a word is the verb
+
+- **Decision**: A word `may` written with a lower-case first letter, standing after a number (a plain number or an
+  ordinal) and not before one, is the
+  modal verb and no month: `no fewer than 3 may enter` is "no fewer than three may enter" (the voice read "the third of
+  May"). Before a number it stays the month as R5 says (`may 5` is "May fifth", `15 may 2027` is "the fifteenth of May
+  twenty twenty seven", `It may 5th be` is "It May fifth be"). `May` and `MAY` stay months, and every other month keeps
+  its reading in any case (`march 3` is "March third"). The fact is in the decision table (`NumericFacts.IsModalMay`),
+  not in the calendar data, which still lists `may`.
+- **History**: The calendar lookup is case-insensitive, so every `may` beside a number was a date; "no fewer than 3 may
+  enter" was heard as a date. A first version made every lower-case `may` the verb and relabeled six rows; the owner
+  kept R5 and narrowed the rule to the position after a number. Left as it is (not this decision): `we march 3 miles`
+  is read "we March, three miles" by the counted-noun rule of T-13.
+- **Examples**:
+  - no fewer than 3 may enter → no fewer than three may enter
+  - The 3rd may be wrong → The third may be wrong
+  - 3rd may 2027 → the third of May twenty twenty seven
+  - I saw may 5 in the notes → I saw May fifth in the notes
+  - May 5 → May fifth
+  - MAY 5 → May fifth
+  - march 3 → March third
+
+### R58: A year after a numbered place name is a year
+
+- **Decision**: A four-digit year that stands after a numbered place name is read as a year: `Moved to Site-19 1993.` is
+  "Moved to Site nineteen nineteen ninety three." The numbered place name is a name word with a capital first letter
+  and a lower-case rest of at least three letters, a hyphen and digits (`Site-19`, `Area-51`, `Sector-7`); it counts as
+  the capitalized word that already makes a year after it (`Paris 2024`, `Windows Server 2022`, the title cue of I-10).
+  This is the conservative choice: an all-capital code (`SCP-3966 1993`), a one-letter head (`B-12 1993`), a lower-case
+  place word (`the site 1993`) and an identifier head (`Incident 1993`) are no title, and the number stays a cardinal.
+  The existing guards apply: a counted noun after the number cancels the year (`Site-19 1993 people`).
+- **History**: The sentence-final period was suspected, but a year before a period reads as a year (`We met in 2024.`,
+  `In 1999.`). The cause was that `Site-19` is one hyphenated piece, and the title cue before a year accepted only a
+  plain capitalized word, so `Site-19 1993` fell to the cardinal of T-01.
+- **Examples**:
+  - Moved to Site-19 1993. → Moved to Site nineteen nineteen ninety three.
+  - Moved to Area-51 1993 → Moved to Area fifty one nineteen ninety three
+  - We met in 2024. → We met in twenty twenty four.
+  - Moved to the site 1993. → Moved to the site one thousand nine hundred ninety three.
+  - Moved to SCP-3966 1993. → Moved to S C P three nine six six one thousand nine hundred ninety three.

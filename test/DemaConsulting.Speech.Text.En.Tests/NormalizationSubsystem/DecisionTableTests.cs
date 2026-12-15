@@ -1,3 +1,4 @@
+using System.Globalization;
 using DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 using DemaConsulting.Speech.Text.En.Tests.Fakes;
 
@@ -462,5 +463,167 @@ public sealed class DecisionTableTests
         Assert.Throws<ArgumentNullException>(() => DecisionTable.Decide(null!, 0));
         Assert.Throws<ArgumentNullException>(() => DecisionTable.GroupOf(null!, 0));
         Assert.Throws<ArgumentNullException>(() => DecisionTable.NumericDate(null!, 0));
+    }
+
+    /// <summary>The number classes of the code matrix with the words of the number part, written by hand (R55 for 5001, the zero rule for 045, the pair rule for 173, the number for 12).</summary>
+    private static readonly (string Number, string Head)[] CodeNumbers =
+    [
+        ("3966", "three nine six six"),
+        ("5001", "five thousand one"),
+        ("045", "zero four five"),
+        ("173", "one seventy three"),
+        ("12", "twelve"),
+    ];
+
+    /// <summary>The code suffixes of the code matrix with the words they are read as, written by hand: the dash follows Q1 (spoken only between a digit and a number).</summary>
+    private static readonly (string Suffix, string Tail)[] CodeSuffixes =
+    [
+        ("A", "A"),
+        ("a", "A"),
+        ("Alpha", "Alpha"),
+        ("alpha", "alpha"),
+        ("ALPHA", "alpha"),
+        ("Beta", "Beta"),
+        ("B2", "B two"),
+        ("3B", "dash three B"),
+        ("IV", "dash four"),
+        ("Omega-1", "Omega one"),
+    ];
+
+    /// <summary>The sentences that carry a token: after a period, a comma, a possessive and in the middle of a sentence. The same template spells the input and the expected words.</summary>
+    private static readonly string[] CodeContexts =
+    [
+        "We read {0}.",
+        "In {0}, we read.",
+        "We read {0} twice.",
+        "We read {0}'s notes.",
+    ];
+
+    /// <summary>Gets the rows of the code matrix: every number class with every suffix.</summary>
+    /// <returns>The rows.</returns>
+    public static TheoryData<string, string, string, string> CodeMatrixRows()
+    {
+        var rows = new TheoryData<string, string, string, string>();
+        foreach (var (number, head) in CodeNumbers)
+        {
+            foreach (var (suffix, tail) in CodeSuffixes)
+            {
+                rows.Add(number, head, suffix, tail);
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>
+    ///     Proves a number joined by a hyphen to a code part is read as an identifier by ONE rule (R56): every number class (3966, the
+    ///     D00D 5001, the leading zero 045, three digits 173, two digits 12) with every code suffix (a letter in either case, Greek words in
+    ///     any case, an alphanumeric, a Roman numeral, a number and a letter, a Greek word and a number) reads the same number part, and
+    ///     the same words, with and without the SCP- prefix and in each context: after a period, a comma, a possessive and in the middle of a sentence.
+    ///     The dash is spoken only between a part that ends in a digit and a part that starts a number (Q1).
+    /// </summary>
+    /// <param name="number">The number as written.</param>
+    /// <param name="head">The words of the number as a designation.</param>
+    /// <param name="suffix">The code suffix as written.</param>
+    /// <param name="tail">The words of the code suffix, with the dash when the suffix starts a number.</param>
+    [Theory]
+    [MemberData(nameof(CodeMatrixRows))]
+    public void DecisionTable_Normalize_NumberJoinedToACode_IsReadTheSameWithAndWithoutAPrefix(string number, string head, string suffix, string tail)
+    {
+        // Arrange
+        var token = number + "-" + suffix;
+        var spoken = head + " " + tail;
+
+        // Act / Assert
+        foreach (var template in CodeContexts)
+        {
+            var bare = Speak(Fill(template, token));
+            var prefixed = Speak(Fill(template, "SCP-" + token));
+
+            Assert.True(Fill(template, spoken) == bare, $"{Fill(template, token)}: expected '{Fill(template, spoken)}' but read '{bare}'");
+            Assert.True(
+                Fill(template, "S C P " + spoken) == prefixed,
+                $"{Fill(template, "SCP-" + token)}: expected '{Fill(template, "S C P " + spoken)}' but read '{prefixed}'");
+
+            // The prefix adds only its own words
+            Assert.Equal(bare, prefixed.Replace("S C P ", string.Empty, StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>Puts a token into a sentence template.</summary>
+    /// <param name="template">The template with the token at <c>{0}</c>.</param>
+    /// <param name="token">The token.</param>
+    /// <returns>The sentence.</returns>
+    private static string Fill(string template, string token) => string.Format(CultureInfo.InvariantCulture, template, token);
+
+    /// <summary>
+    ///     Proves what R56 must not change (ranges, dates, numbers with units and meridiems, a count before an ordinary word, an en dash
+    ///     range, vanity numbers, a version tag and the letter-first identifiers COVID-19 and F-16 keep their readings) and the other
+    ///     codes it changes: the owner's examples, a number and a letter, a Roman numeral, an alphanumeric and a unit letter after the
+    ///     number are one identifier, and the only change to a typed range with a capital letter is the hyphen form (an en dash keeps its range).
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="expected">The spoken text.</param>
+    [Theory]
+    [InlineData("We saw pages 3-5 today.", "We saw pages three through five today.")]
+    [InlineData("We saw Read 10-20 today.", "We saw Read ten to twenty today.")]
+    [InlineData("In 1990-1995 we saw it.", "In nineteen ninety to nineteen ninety five we saw it.")]
+    [InlineData("In 1990-95 we saw it.", "In nineteen ninety to ninety five we saw it.")]
+    [InlineData("Due 2026-12-14 today.", "Due December fourteenth twenty twenty six today.")]
+    [InlineData("Due 12-12-2026 today.", "Due December twelfth twenty twenty six today.")]
+    [InlineData("We saw 10-12pm today.", "We saw ten to twelve P M today.")]
+    [InlineData("We saw 10-12PM today.", "We saw ten to twelve P M today.")]
+    [InlineData("We saw 10-20kg today.", "We saw ten to twenty kilograms today.")]
+    [InlineData("We saw 5-10x today.", "We saw five to ten times today.")]
+    [InlineData("We saw 5\u201310D today.", "We saw five to ten D today.")]
+    [InlineData("We saw 1\u20132D today.", "We saw one to two D today.")]
+    [InlineData("We saw 5D-10D today.", "We saw five to ten D today.")]
+    [InlineData("We saw a 2000-seat hall.", "We saw a two thousand seat hall.")]
+    [InlineData("We saw a 3966-year-old man.", "We saw a three thousand nine hundred sixty six year old man.")]
+    [InlineData("We saw a 12-Gauge gun.", "We saw a twelve Gauge gun.")]
+    [InlineData("We saw a 100-Year flood.", "We saw a one hundred Year flood.")]
+    [InlineData("We saw a 10-Day trip.", "We saw a ten Day trip.")]
+    [InlineData("We saw a 5-Star hotel.", "We saw a five Star hotel.")]
+    [InlineData("We saw a 7-Eleven today.", "We saw a seven Eleven today.")]
+    [InlineData("We saw a 50-Hz hum.", "We saw a fifty hertz hum.")]
+    [InlineData("We saw a 3966-kilo bag.", "We saw a three thousand nine hundred sixty six kilo bag.")]
+    [InlineData("We saw a 150-kilo bag.", "We saw a one hundred fifty kilo bag.")]
+    [InlineData("We saw a 3966-Foundation today.", "We saw a three thousand nine hundred sixty six Foundation today.")]
+    [InlineData("We saw 3-bedroom homes today.", "We saw three bedroom homes today.")]
+    [InlineData("We saw COVID-19 today.", "We saw COVID nineteen today.")]
+    [InlineData("We saw F-16 today.", "We saw F sixteen today.")]
+    [InlineData("We saw A-3966 today.", "We saw A three nine six six today.")]
+    [InlineData("We saw 3-D today.", "We saw three D today.")]
+    [InlineData("We saw 4-H today.", "We saw four H today.")]
+    [InlineData("We saw 12-C today.", "We saw twelve C today.")]
+    [InlineData("We saw 2000-A today.", "We saw two thousand A today.")]
+    [InlineData("We saw 5-D1 today.", "We saw five D one today.")]
+    [InlineData("We saw 033-D today.", "We saw zero three three D today.")]
+    [InlineData("We saw 033-Safe today.", "We saw zero three three Safe today.")]
+    [InlineData("We saw 800-FLOWERS today.", "We saw eight hundred flowers today.")]
+    [InlineData("We saw 1-800-GOT-JUNK today.", "We saw one eight hundred got junk today.")]
+    [InlineData("We saw 1.2.3-beta today.", "We saw one point two point three beta today.")]
+    [InlineData("We saw 10000-m today.", "We saw ten thousand M today.")]
+    [InlineData("We saw SCP-045-IV today.", "We saw S C P zero four five dash four today.")]
+    [InlineData("Experiment 3966-3B", "Experiment three nine six six dash three B")]
+    [InlineData("Research 3966-Alpha", "Research three nine six six Alpha")]
+    [InlineData("Research 3966-Beta", "Research three nine six six Beta")]
+    [InlineData("We saw SP 800-63B today.", "We saw S P eight hundred dash sixty three B today.")]
+    [InlineData("We saw 12-3B today.", "We saw twelve dash three B today.")]
+    [InlineData("We saw 5001-A today.", "We saw five thousand one A today.")]
+    [InlineData("We saw 173-IV today.", "We saw one seventy three dash four today.")]
+    [InlineData("We saw 3966-W today.", "We saw three nine six six W today.")]
+    [InlineData("We saw 5-10D today.", "We saw five dash ten D today.")]
+    [InlineData("We saw 1234-AB56 today.", "We saw twelve thirty four A B fifty six today.")]
+    [InlineData("We saw 1040-ES today.", "We saw ten forty E S today.")]
+    [InlineData("We saw 48213-BLK-M today.", "We saw four eight two one three B L K M today.")]
+    public void DecisionTable_Normalize_NumberHyphenCodeOrCount_IsReadAsPinned(string text, string expected)
+    {
+        // Act
+        var spoken = Speak(text);
+
+        // Assert
+        Assert.Equal(expected, spoken);
+        Assert.DoesNotContain(spoken, char.IsAsciiDigit);
     }
 }

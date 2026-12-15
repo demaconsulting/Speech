@@ -89,6 +89,26 @@ public sealed class NumericGroupsTests
     [InlineData("Add 5kg of flour.", "Add five kilograms of flour.")]
     [InlineData("I saw 1,000th in the notes.", "I saw one thousandth in the notes.")]
     [InlineData("I saw May 5 in the notes.", "I saw May fifth in the notes.")]
+    [InlineData("I saw may 5 in the notes.", "I saw May fifth in the notes.")]
+    [InlineData("Description: Moved to Site-19 1993.", "Description: Moved to Site nineteen nineteen ninety three.")]
+    [InlineData("Moved to Site-19 1993 by train.", "Moved to Site nineteen nineteen ninety three by train.")]
+    [InlineData("Moved to Area-51 1993 and Sector-7 2001.", "Moved to Area fifty one nineteen ninety three and Sector seven two thousand one.")]
+    [InlineData("Moved to Paris 1993.", "Moved to Paris nineteen ninety three.")]
+    [InlineData("We met in 2024.", "We met in twenty twenty four.")]
+    [InlineData("In 1999.", "In nineteen ninety nine.")]
+    [InlineData("Moved to the site 1993.", "Moved to the site one thousand nine hundred ninety three.")]
+    [InlineData("Incident 1993.", "Incident one thousand nine hundred ninety three.")]
+    [InlineData("Moved to Site-19 1993 people.", "Moved to Site nineteen one thousand nine hundred ninety three people.")]
+    [InlineData("Moved to SCP-3966 1993.", "Moved to S C P three nine six six one thousand nine hundred ninety three.")]
+    [InlineData("Moved to B-12 1993.", "Moved to B twelve one thousand nine hundred ninety three.")]
+    [InlineData("They left on 15 may 2027 for good.", "They left on the fifteenth of May twenty twenty seven for good.")]
+    [InlineData("It may 5th be a problem.", "It May fifth be a problem.")]
+    [InlineData("No fewer than 3 may enter at any time.", "No fewer than three may enter at any time.")]
+    [InlineData("The 3rd may be wrong.", "The third may be wrong.")]
+    [InlineData("They left on 3rd may 2027.", "They left on the third of May twenty twenty seven.")]
+    [InlineData("Come on May 3, or march 3, or MAY 3.", "Come on May third, or March third, or May third.")]
+    [InlineData("Come on 3 May or 3 MAY or 3 march.", "Come on the third of May or the third of May or the third of March.")]
+    [InlineData("The 3 may be wrong, and 5 p.m. may be late.", "The three may be wrong, and five P M may be late.")]
     [InlineData("I saw 15 March in the notes.", "I saw the fifteenth of March in the notes.")]
     [InlineData("He pointed at Dec 25 2024 again.", "He pointed at December twenty fifth twenty twenty four again.")]
     [InlineData("May 5 people came to see it.", "May, five people came to see it.")]
@@ -210,6 +230,29 @@ public sealed class NumericGroupsTests
         Assert.Equal(expected, spoken);
     }
 
+    /// <summary>
+    ///     Proves a number restated in brackets is spoken once also when an opening bracket or quote stands before the spoken form (I-06, T-12.5):
+    ///     <c>(fifty (50) centimeter thickness)</c> is no "fifty fifty", and a word that is no restatement (<c>the (50)</c>) keeps its number. The spaces
+    ///     that the dropped brackets leave are collapsed.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The spoken text with single spaces.</param>
+    [Theory]
+    [InlineData("It is kept in a room constructed of cement (fifty (50) centimeter thickness), with a cage.", "It is kept in a room constructed of cement (fifty centimeter thickness), with a cage.")]
+    [InlineData("Use (fifty (50) cm), [fifty (50) cm] and \"fifty (50) cm\".", "Use (fifty centimeters), [fifty centimeters] and \"fifty centimeters\".")]
+    [InlineData("Use the fifty (50) cm and a fifty (50) cm slab.", "Use the fifty centimeters and a fifty centimeters slab.")]
+    [InlineData("It has (the (50) item) inside.", "It has (the (fifty) item) inside.")]
+    [InlineData("We have one (1) light and three (3) boys and half (1/2) a cup.", "We have one light and three boys and half a cup.")]
+    [InlineData("(One (1) is read once.", "(One is read once.")]
+    public void NumericGroups_Normalize_RestatedNumberAfterAnOpeningMark_IsSpokenOnce(string text, string expected)
+    {
+        // Act
+        var spoken = NormalizationHarness.NormalizeWith(TextNormalizer.Default, text).ApplySpokenForms();
+
+        // Assert
+        Assert.Equal(expected, string.Join(' ', spoken.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+    }
+
     /// <summary>Proves the rule that decided and the idea that produced the words are recorded for each group.</summary>
     /// <param name="text">The text.</param>
     /// <param name="index">The index of the piece decided.</param>
@@ -272,6 +315,9 @@ public sealed class NumericGroupsTests
     [InlineData("15th March", 0, 13)]
     [InlineData("32 March", 0, 15)]
     [InlineData("MAY 5", 0, 13)]
+    [InlineData("may 5", 0, 13)]
+    [InlineData("3 may", 0, 15)]
+    [InlineData("march 3", 0, 13)]
     [InlineData("5 m x 5 m", 2, 7)]
     [InlineData("3 \u00D7 4", 1, 7)]
     [InlineData("a x b", 1, 10)]

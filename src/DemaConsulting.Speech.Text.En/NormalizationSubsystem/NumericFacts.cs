@@ -1035,7 +1035,9 @@ internal static class NumericFacts
     }
 
     /// <summary>
-    ///     Tells whether a capitalized word that starts no sentence stands before a number (<c>Windows Server 2022</c>, <c>Paris 2024</c>), the title of a work or event.
+    ///     Tells whether a capitalized word that starts no sentence stands before a number (<c>Windows Server 2022</c>, <c>Paris 2024</c>), the title of a work or event;
+    ///     a numbered place name (a capitalized name word of three letters or more, a hyphen and digits: <c>Site-19</c>, <c>Area-51</c>, <c>Sector-7</c>) counts as such a word (R58).
+    ///     A code in capitals (<c>SCP-3966</c>) and a one-letter head (<c>B-12</c>) do not.
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="index">The index of the digit piece.</param>
@@ -1043,8 +1045,22 @@ internal static class NumericFacts
     internal static bool IsTitleBefore(CueContext cue, int index)
     {
         var previous = cue.Previous(index);
-        return previous >= 0 && (IsCapitalized(cue, previous) || (cue[previous].Shape == PieceShape.ApostropheS && char.IsUpper(cue.Text[cue[previous].Start]))) && !cue.StartsSentence(previous);
+        return previous >= 0
+            && (IsCapitalized(cue, previous) || IsNumberedPlaceName(cue, previous) || (cue[previous].Shape == PieceShape.ApostropheS && char.IsUpper(cue.Text[cue[previous].Start])))
+            && !cue.StartsSentence(previous);
     }
+
+    /// <summary>
+    ///     Tells whether a piece is a numbered place name: a name word with a capital first letter and a lower-case rest of at least three letters, a hyphen and digits (<c>Site-19</c>, <c>Area-51</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="neighbor">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a numbered place name.</returns>
+    private static bool IsNumberedPlaceName(CueContext cue, int neighbor) =>
+        cue[neighbor].Shape is PieceShape.Hyphenated or PieceShape.Mixed
+        && cue.Word(neighbor).Split('-') is [var name, var number]
+        && name.Length >= 3 && char.IsAsciiLetterUpper(name[0]) && name.Skip(1).All(char.IsAsciiLetterLower)
+        && number.Length > 0 && number.All(char.IsAsciiDigit);
 
     /// <summary>
     ///     Tells whether a comma stands before a number after a name, an abbreviation, a year or a year word (<c>Smith et al., 1996</c>, <c>Montana, 2023</c>).
@@ -1097,7 +1113,7 @@ internal static class NumericFacts
         {
             var before = SkipBefore(cue, at, 1);
             if (CueBefore(cue, at, CueGroup.Date)
-                || (before >= 0 && cue.Data.TryGetCalendar(cue.Word(before), out _))
+                || (before >= 0 && !IsModalMay(cue, before) && cue.Data.TryGetCalendar(cue.Word(before), out _))
                 || (at + 2 < cue.Count && cue.IsExact(CueGroup.AtMark, at + 1) && cue[at + 2].Shape == PieceShape.Colon))
             {
                 return true;
@@ -1250,7 +1266,7 @@ internal static class NumericFacts
     /// <param name="index">The index of the word piece.</param>
     /// <returns><see langword="true"/> for <c>May 5</c>, <c>5 Mar</c> and <c>Dec 25th</c>.</returns>
     internal static bool IsMonthBesideDay(CueContext cue, int index) =>
-        IsMonthName(cue, cue.Word(index))
+        IsMonthName(cue, cue.Word(index)) && !IsModalMay(cue, index)
         && (IsDayNumber(cue, DayAfterMonth(cue, index)) || IsDayNumber(cue, cue.Previous(index)) || IsMonthBeforeNumber(cue, index, DayAfterMonth(cue, index)));
 
     /// <summary>
@@ -1316,7 +1332,7 @@ internal static class NumericFacts
         var next = index + 1;
         var day = DayOf(cue, index);
         return cue[index].PrefixLength == 0 && day is >= 1 and <= 31 && next < cue.Count && cue[next].Shape is PieceShape.Word or PieceShape.Capitals
-            && !cue.StartsSentence(next) && IsMonthName(cue, cue.Word(next));
+            && !cue.StartsSentence(next) && IsMonthName(cue, cue.Word(next)) && !IsModalMay(cue, next);
     }
 
     /// <summary>
@@ -1372,16 +1388,36 @@ internal static class NumericFacts
     /// <param name="neighbor">The index of the piece; negative for none.</param>
     /// <returns><see langword="true"/> for a month.</returns>
     internal static bool IsMonth(CueContext cue, int neighbor) =>
-        neighbor >= 0 && (IsMonthName(cue, cue.Word(neighbor)) || IsMonthRange(cue, neighbor));
+        neighbor >= 0 && !IsModalMay(cue, neighbor) && (IsMonthName(cue, cue.Word(neighbor)) || IsMonthRange(cue, neighbor));
 
     /// <summary>
-    ///     Tells whether a word is a month name or abbreviation in any case.
+    ///     Tells whether a word is a month name or abbreviation in any case, except the lower-case <c>may</c>, which is the verb and never the month (R57).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="word">The word.</param>
     /// <returns><see langword="true"/> for a month.</returns>
     internal static bool IsMonthName(CueContext cue, string word) =>
         cue.Data.TryGetCalendar(word, out var entry) && entry.Kind == CalendarKind.Month;
+
+    /// <summary>
+    ///     Tells whether a piece is <c>may</c> written with a lower-case first letter after a number and not before one: the modal verb, never the month (R57, <c>3 may enter</c>).
+    ///     Before a number (<c>may 5</c>, <c>15 may 2027</c>) it stays the month (R5); <c>May</c>, <c>MAY</c> and every other month are not affected.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the word piece.</param>
+    /// <returns><see langword="true"/> for the modal <c>may</c>.</returns>
+    internal static bool IsModalMay(CueContext cue, int index)
+    {
+        var word = cue.Word(index);
+        if (word.Length != 3 || !char.IsAsciiLetterLower(word[0]) || !word.Equals("may", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var before = cue.Previous(index);
+        var next = cue.Next(index);
+        return before >= 0 && cue[before].Shape is PieceShape.Digits or PieceShape.Ordinal && !(next >= 0 && cue[next].Shape is PieceShape.Digits or PieceShape.Ordinal);
+    }
 
     /// <summary>
     ///     Tells whether a mixed piece is two words or numbers joined by a dash that end in a month name: two months (<c>September–November</c>), a year and a month (<c>2025–February</c>)
@@ -1482,5 +1518,43 @@ internal static class NumericFacts
     {
         var digits = exponent.Length > 0 && exponent[0] is '-' or '+' ? exponent.AsSpan(1) : exponent.AsSpan();
         return !digits.IsEmpty && digits.IndexOfAnyExceptInRange('0', '9') < 0;
+    }
+
+    /// <summary>
+    ///     Tells whether a part that a number is joined to by a hyphen is a code and not an ordinary word (R56): a letter in either case that no unit names, a
+    ///     part with a digit (<c>B2</c>, <c>3B</c>), capital letters (a Roman numeral, an initialism, <c>ALPHA</c>) or a listed Greek-letter name in any case or NATO word capitalized, with an optional possessive. A number joined to a code, whichever side the code is on, is an identifier.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="part">The part after (or before) the hyphen.</param>
+    /// <returns><see langword="true"/> for a code part; <see langword="false"/> for an ordinary word (<c>seat</c>, <c>Gauge</c>) or a unit (<c>Hz</c>, <c>kg</c>).</returns>
+    internal static bool IsCodePart(NormalizationData data, string part)
+    {
+        var word = part.Length > 2 && part[^2] is '\'' or '\u2019' && part[^1] is 's' ? part[..^2] : part;
+        return word.Length > 0 && (IsCodeShape(data, word) || IsCodeWord(data, word));
+    }
+
+    /// <summary>
+    ///     Tells whether a part is a code by its shape: it has a digit (<c>3B</c>), it is in capitals (<c>IV</c>), or it is a lone lower-case letter that no unit names (R56).
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="word">The part without a possessive.</param>
+    private static bool IsCodeShape(NormalizationData data, string word) =>
+        word.Any(char.IsAsciiDigit)
+        || WordReadings.IsUpperLetters(word)
+        || (word.Length == 1 && char.IsAsciiLetterLower(word[0]) && !data.TryGetUnit(word, out _));
+
+    /// <summary>
+    ///     Tells whether a part is a listed code word: a Greek-letter name in any case, or a NATO word with a capital first letter (R56).
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="word">The part without a possessive.</param>
+    private static bool IsCodeWord(NormalizationData data, string word)
+    {
+        if (!data.TryGetNameToken(word.ToLowerInvariant(), out var tag))
+        {
+            return false;
+        }
+
+        return tag.Kind == NameTokenKind.Greek || (tag.Kind == NameTokenKind.Nato && char.IsAsciiLetterUpper(word[0]));
     }
 }

@@ -130,7 +130,8 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: A number written as words and again as figures in parentheses, in either order, is spoken once when
   the values agree and both when they differ (Q18).
-- **Trigger**: `one (1) light`, `3 (three)`, `twenty-five (25)`, `eight point five (8.50)`, `half (1/2)`.
+- **Trigger**: `one (1) light`, `3 (three)`, `twenty-five (25)`, `eight point five (8.50)`, `half (1/2)`; the spoken
+  form may stand after an opening bracket or quote (`(fifty (50) centimeter thickness)`, `[fifty (50) cm]`).
 - **Output**: The first form only; unequal values keep both. A converted value or a repeated unit in parentheses is
   not a restated number: I-31 speaks it (R47).
 - **Decided by**: none (no competing idea).
@@ -204,7 +205,8 @@ matches decides, and the last rule of every group is the default.
   people stopped`) or the number dates the noun (`1995 dollars`).
 - **Output**: Year reading (I-62); otherwise a cardinal.
 - **Also**: Further year cues: `©`, `Copyright`, `FY`, `PERIOD:`, `Between`, `Established`, `pre-` before 4 digits, a
-  work, product, event or plan title (`1984`, `Windows Server 2022`, `Paris 2024`, `Vision 2030`), a model year before a
+  work, product, event or plan title (`1984`, `Windows Server 2022`, `Paris 2024`, `Vision 2030`, and a numbered place
+  name of a name word, a hyphen and digits: `Site-19 1993`, `Area-51 1993`, R58), a model year before a
   make (`1999 Ford`), an author-year citation (`Smith, 1996`), a year as a sentence subject before a verb, a quoted bare
   year and a list of years after a verb; a spaced operator makes the number an operand, not a year; a quote mark plus a
   counted noun (`'60 seconds`) is no year; a model code before a number (`RX 6800`, `Ram 1500`) is an identifier cue.
@@ -425,8 +427,8 @@ matches decides, and the last rule of every group is the default.
 - **Trigger**: 7 or 10 digits in 3-4 or 3-3-4 groups with `-`, `.`, space or `(555)`, `+cc`, after `Call`, `Dial`,
   `Fax`; vanity letters.
 - **Output**: Groups separated by commas, digits by I-60; service codes (911, 9-1-1) digit by digit.
-- **Also**: Vanity numbers read their letters as a word; `0800` is "oh eight hundred"; `x123` is an extension marker
-  like `ext.`.
+- **Also**: Vanity numbers (a toll-free code and letters: `800-FLOWERS`) read their letters as a word; any other three
+  digits joined to letters are a code (R56); `0800` is "oh eight hundred"; `x123` is an extension marker like `ext.`.
 - **Decided by**: T-03, T-04.
 - **Coverage**: 131 rows (1.3%); flagged: 2 conflict, 0 misfit, 0 partial.
 - **Examples**:
@@ -442,7 +444,10 @@ matches decides, and the last rule of every group is the default.
 - **Trigger**: Digit groups joined by `-`: SSN 3-2-4, ZIP+4, ISBN, card groups, account `1234-5678`, `SCP-049-2`,
   `12-3456`.
 - **Output**: SSN, ISBN and card groups with pauses and no dash; ZIP+4 "dash" between the five and the four, each
-  part by I-60; other groups by I-60 or I-61 joined by "dash".
+  part by I-60; other groups by I-60 or I-61 joined by "dash". A number joined by a hyphen to a code part (a letter in
+  either case, `3B`, `B2`, a Roman numeral, a capital initialism, a Greek-letter or NATO word) is an identifier on
+  either side of the number (`3966-A`, `3966-Alpha`, `3966-3B`, `800-63B`), read like the same code after a prefix; the
+  dash is spoken only between a digit and a number (R56).
 - **Decided by**: T-03, T-04, T-11.
 - **Coverage**: 156 rows (1.6%); flagged: 6 conflict, 5 misfit, 1 partial.
 - **Examples**:
@@ -492,9 +497,10 @@ matches decides, and the last rule of every group is the default.
 - **Statement**: A date is spoken as month name, ordinal day and year in the written order; a structurally valid
   month and day is a date even when the day does not exist (Q4, Q32, R3, R4, R5).
 - **Trigger**: `Month d, yyyy`, `d Month yyyy`, `Mon. d`, `d/m/yyyy`, `d.m.yyyy`, `yyyy-mm-dd`, `yyyymmdd` with a date
-  cue, `the 3rd of May`, weekday abbreviations, `Sept. 11`, `may 5`.
-- **Cues**: T-03 to T-05; a month token in any case expands only next to a day or year number; a counted noun
-  right after the number cancels the date (`May 5 people` "May, five people").
+  cue, `the 3rd of May`, weekday abbreviations, `Sept. 11`; a lower-case `may` after a number and before a word is the
+  verb (R57).
+- **Cues**: T-03 to T-05; a month token in any case (not the lower-case `may`) expands only next to a day or year
+  number; a counted noun right after the number cancels the date (`May 5 people` "May, five people").
 - **Output**: "March fifth, twenty twenty four"; day first: "the fifteenth of March"; ISO and compact dates read as
   natural dates, comma-less; the year by I-62, a two-digit year as written (`oh five`); a shape with no valid
   month/day order (`13/13/2024`) is read as numbers with the separators.
@@ -665,7 +671,9 @@ matches decides, and the last rule of every group is the default.
   `between 5-10` "between five and ten"; `steps 1-2-3` "steps one, two, three"; a unit once at the end (Q34), a percent
   range once; a year range reads both years.
 - **Also**: A slash year pair (`2024/25`) and an ellipsis between numbers (`1…5`) read "to"; `between 8 to 10` is
-  "between eight and ten".
+  "between eight and ten". A typed hyphen between a number and a number with a code letter glued to it (`3966-3B`,
+  `800-63B`) is no range but an identifier with a dash (R56); an en dash keeps the range (`5–10D`), and so do a unit, a
+  times sign and a meridiem after the second number (`10-20kg`, `5-10x`, `10-12pm`).
 - **Decided by**: T-04, T-14.
 - **Coverage**: 304 rows (3.1%); flagged: 3 conflict, 0 misfit, 0 partial.
 - **Examples**:
@@ -1249,7 +1257,9 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
    (hour 0 to 24, a leading zero is "zero": `0530` "zero five thirty") -> military time (I-26).
 4. A year cue (I-10: also after a title comma, `for`, `to`, `born`, `died`, `dated`, `the date`, and after a dash in
    a standard id) -> year (I-62); a counted noun, unit, `%` or magnitude word right after the number cancels the
-   cue, unless that noun starts a new clause or the number dates the noun (`1995 dollars`).
+   cue, unless that noun starts a new clause or the number dates the noun (`1995 dollars`). A sentence-final period is
+   no obstacle (`We met in 2024.`); a capitalized name word or a numbered place name (`Site-19 1993`) before the number
+   is a title cue, an all-capital code (`SCP-3966 1993`) or a one-letter head (`B-12 1993`) is not (R58).
 5. A quantity word before (`over`, `nearly`, `only`), or a counted noun, unit, `%` or magnitude word after ->
    value: cardinal (I-59).
 6. Exactly 4 digits that are a round hundred from 1100 to 9900 and no other cue -> "N hundred" (I-61, R32); any
@@ -1440,7 +1450,9 @@ clear.
 
 ### T-11 Hyphens
 
-1. Between two digit groups (`800-63B` too) -> "dash" (I-22).
+1. Between two digit groups (`800-63B` too) -> "dash" (I-22). The same holds with or without a prefix: the hyphen is
+   spoken only when the part before it ends in a digit and the part after it starts a number (`3966-3B`, `3966-IV`,
+   `SCP-3966-3B`); a code letter or word after a number (`3966-A`, `3966-Alpha`) is silent (R56).
 2. Inside a URL, path, file name or flag -> "dash" (I-16, I-17), even before a letter-digit token.
 3. A standalone `--`: in a command or code context (inside backticks, or within three words after a command name from
    the `command` cue group, as in `git checkout -- file.txt`; a flag with its name glued to it is item 2) -> "dash
@@ -1451,7 +1463,9 @@ clear.
    apart and the hyphen is silent, unless the token is a letter compound of L-03 that keeps its hyphen (`T-shirt`,
    `X-ray`; R52). A compound of two ordinary words stays unchanged here (item 6): the word pronouncer reads each of its
    parts as a word with its own stress where the compound ends in an `-ing` participle (R52).
-6. Default -> unchanged (a compound word).
+6. Default -> unchanged (a compound word). A plain count before an ordinary word (`2000-seat`, `12-Gauge`, `50-Hz`) is a
+   number; a number joined to a code part (a letter, a capital initialism, `B2`, `3B`, a Roman numeral, a Greek-letter
+   or NATO word in any case) is an identifier on either side of the number (R56).
 
 ### T-12 Marks, brackets and symbols
 
@@ -1475,7 +1489,8 @@ clear.
 2. A sentence boundary between the month word and the number -> not a date.
 3. `Month d` with a valid day, in any case -> date (I-25).
 4. `Mar.`, `Sun.` or `May` after `the`, `not` or a pronoun, or a period-less month with no day or year -> the word
-   (I-13).
+   (I-13). A lower-case `may` after a number and before a word is the verb: `3 may enter` keeps the word and the
+   cardinal; `may 5` stays "May fifth" (R57, R5).
 5. Default -> the word.
 
 ### T-14 Dialects: URL, code, markup, prose
