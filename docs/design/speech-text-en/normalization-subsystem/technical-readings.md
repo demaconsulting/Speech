@@ -42,15 +42,14 @@ IP address says "dot" between octets and reads one or two digits as a number, a 
 other three-digit groups digit by digit. An address with a port says the address, "colon" and the port as identifier
 digits (two to five digits).
 
-*Phone numbers.* Digit groups have a phone shape when they are 3-4, 3-3-4 or 1-3-3-4, or three or more groups of at most
-four digits after a plus sign. A phone number is read in groups with a comma pause after each, "plus" before the country
-code, a listed service code (`1-800`) as listed and a single zero at the start of a group as "oh". A number written as
-several pieces (`+1 234 567 8901`, `(234) 567 8901`) is read by `TryPhone` as one reading with one span per
+*Phone numbers.* Digit groups have a phone shape when they are 3-4, 3-3-4 or 1-3-3-4, or three or more groups of at
+most four digits after a plus sign. A phone number is read in groups with a comma pause after each, "plus" before the
+country code, a listed service code (`1-800`) as listed and a single zero at the start of a group as "oh". A number
+written as several pieces (`+1 234 567 8901`, `(234) 567 8901`) is read by `TryPhone` as one reading with one span per
 whitespace-free chunk, so a pause (a trailing comma in the words) falls only at the end of a chunk and no span holds
 white space; the groups come only from digit pieces of at most six digits and dashed or dotted pieces whose groups have
 one to four digits, and a plus-signed number may have up to 15 digits in all. A bracketed area code in one chunk
-(`(234)-567-8901`) and a vanity number (a toll-free code and letters: `800-FLOWERS`, `1-800-GOT-JUNK`; three other
-digits joined to letters are a code, R56) are read as one span.
+(`(234)-567-8901`) and a vanity number (`800-FLOWERS`, `1-800-GOT-JUNK`) are read as one span.
 
 **Key Methods**:
 

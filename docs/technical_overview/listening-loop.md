@@ -108,6 +108,10 @@ the error cannot return unnoticed:
   sentence that allows two readings is split into one unambiguous sentence per reading, and a golden or listening
   sentence may never become a training row.
 
+A flag fix is corpus rows plus a rule or data tweak, a corpus run and the targeted tests. The rule itself is recorded
+only in `data/normalization-examples/CONVENTIONS.md` and the corpus rows. Requirements, design and verification
+documents are touched only when the responsibility or the interface of a software item changes, never per rule.
+
 ## Record the Finding
 
 Every flag, whether it was fixed, declined or traced to the voice, is also recorded in the listening findings archive,

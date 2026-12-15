@@ -77,8 +77,7 @@ sections:
                   correction of "doorknob" and "doorknobs" (the dictionary lists the vowel of "do" where every other word that begins with
                   "door" has the vowel of "door"; an audit of those words finds only two names of other languages that differ) and the
                   additions of the Platonic solids the dictionary lacks (dodecahedron, icosahedron, hexahedron), of "wendigo" and of "readme"
-                  (the imperative "read me", which a part-by-part reading would take in the past tense), each a reviewed row and no rule. The proofreader flags of 2026-12-14 added six more rows of the same kind
-                  (cerebrospinal, cerebrum, choroid with a hard k, cognitohazard, genomic, krylon): the letter-to-sound model guessed each wrong and none is in the dictionary. The correction of "router" and "routers" is the same kind of row:
+                  (the imperative "read me", which a part-by-part reading would take in the past tense), each a reviewed row and no rule. The correction of "router" and "routers" is the same kind of row:
                   the dictionary lists the British vowel of "too" first and the American vowel of "cow" second (its own "routing" has the vowel of "cow" first), so the second variant is taken, a dialect pair of one word and not a rule, and "route", "routed", "routes" and "routine" are unchanged. The dictionary lists "copilot" and "costar" with no stress on the vowel of the second element,
                   so the voice runs the two elements together: the correction gives it the secondary stress (an audit of the dictionary's co compounds finds only these two, besides words that are not co compounds, such as "coding" and "covert"), and a co compound the dictionary lacks (codriver, cowriter, cosigner), which the letter-to-sound model read with the vowel of "cod" or "cop", is the prefix and the known word, after the British spellings and not for a word written with a capital letter. The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
@@ -118,7 +117,6 @@ sections:
                   - WordPronouncer_Pronounce_CoPrefixOnAKnownWord_IsTheVowelOfGoPlusTheWordAndLeavesEveryOtherWordAlone
                   - WordPronouncer_SplitMixedCase_KnownPartsOfAnUnknownWord_AreSplitAndEverythingElseIsLeftAlone
                   - WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged
-                  - WordPronouncer_Pronounce_ProofreaderFlagWords_AreReadAsReviewedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem
                   - WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding
                   - WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition

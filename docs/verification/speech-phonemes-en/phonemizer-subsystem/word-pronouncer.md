@@ -100,36 +100,30 @@ and `doorknobs` (`... B Z`), where the bare tables give the dictionary's `D UW1 
 `readmes` are derived from the stems (source morphology); every other dictionary word that begins with `door` has
 `D AO1 R` except the names `doordarshan` and `doorenbos` (the audit of the corrections, asserted), and `door`, `doors`,
 `doorbell`, `doormat`, `doorstep`, `doorway`, `knob`, `octahedron`, `polyhedron`, `tetrahedron`, `readily`, `reading`
-and `readmit` are the dictionary's. The six words of the proofreader flags of 2026-12-14 are read as reviewed in any
-case (source lexicon) and render for Kokoro as asserted: `cerebrospinal` (`S ER0 IY2 B R OW0 S P AY1 N AH0 L`),
-`cerebrum` (`S ER0 IY1 B R AH0 M`), `choroid` (`K AO1 R OY2 D`, a hard k), `cognitohazard`
-(`K AA0 G N IH1 T OW0 HH AE2 Z ER0 D`), `genomic` (`JH AH0 N OW1 M IH0 K`) and `krylon` (`K R AY1 L AA2 N`), where the
-bare tables give the letter-to-sound guesses that were heard; the plurals `cerebrums`, `choroids`, `cognitohazards` and
-`krylons` are derived from the stems (source morphology); `cerebral`, `spinal`, `genomics`, `genome`, `nylon`,
-`incognito`, `cognition` and `hazard` are the dictionary's. The corrected `router` and `routers` are `R AW1 T ER0` and
-`R AW1 T ER0 Z` (source lexicon; the dictionary's second variant, in any case of the first letter), `router's`,
-`routers'` and the router in `wifi-router` follow the stem, the bare tables give the dictionary's first variant
-`R UW1 T ER0`, and `route`, `routed`, `routes`, `routine`, `routines`, `routinely`, `reroute`, `rerouted`, `rout`,
-`routing` and `outer` are the dictionary's own with and without the table. The corrected `copilot` and `copilots`
-(`K OW1 P AY2 L AH0 T`, `... T S`) and `costar` and `costars` (`K OW1 S T AA2 R`, `... R Z`) have the secondary stress
-that the dictionary's `AY0` and `AA0` lack, in any case and in the possessive and the `-ing` form (the bare tables give
-the dictionary's entries); an audit of the dictionary's `co` plus a listed word of four or more letters finds only these
-two words and the non-compounds `coburn`, `cochin`, `coding`, `coking`, `coping` and `covert` where a primary stress of
-the second element is lost. The prefix rule gives a `co` word that nothing else knows `K OW` and the known remainder
-(`codriver` is `K OW1 D R AY2 V ER0`, `cowriter`, `cosigner`, `coparent`, `cohousing`, `coworking`, the plural
-`codrivers`, `cocreator` is `K OW2 K R IY0 EY1 T ER0`, `codeveloper`, `codefined`; source morphology), where the
-letter-to-sound model guessed the vowel of `cod` or `cop`; every dictionary word that begins with `co` (an audit of all
-of them) and the named words `copper`, `coffee`, `copy`, `cope`, `cobalt`, `coat`, `cog`, `cost`, `cold`, `collar`,
-`comb`, `cord`, `corn`, `couple`, `cotton`, `cogent`, `coward`, `coupon`, `colander`, `coolant`, `cocoon`, `coworker`,
-`coauthor`, `cooperate`, `coincidence`, `coastline` and `cobbler` are the dictionary's own in lower case and
-capitalized, `colour` and `coloured` keep the American reading, `coolest` is derived, a capitalized or shouted
-`Codriver` is the letter-to-sound model's, and an unknown remainder, a remainder of fewer than four letters and a null
-word give no compound, and `cognates`, whose remainder `nates` is only a derived plural, is the letter-to-sound model's.
-For the owner's *doorknob* the Kokoro phonemes of a sentence were `dˈuɹnɑb` before the fix and `dˈɔɹnˌɑb` after. For the
-owner's *segue* the phonemes of a sentence were `S EH1 G` before the fix (`sˈɛɡ` in Kokoro, the second syllable missing
-from the input, so the clipped word the owner heard was the phonemizer's and not the voice's) and `S EH1 G W EY0` after
-(`sˈɛɡwA`). `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are
-`papyrus` (`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows, while the plural and the possessive
+and `readmit` are the dictionary's. The corrected `router` and `routers` are `R AW1 T ER0` and `R AW1 T ER0 Z` (source
+lexicon; the dictionary's second variant, in any case of the first letter), `router's`, `routers'` and the router in
+`wifi-router` follow the stem, the bare tables give the dictionary's first variant `R UW1 T ER0`, and `route`, `routed`,
+`routes`, `routine`, `routines`, `routinely`, `reroute`, `rerouted`, `rout`, `routing` and `outer` are the dictionary's
+own with and without the table. The corrected `copilot` and `copilots` (`K OW1 P AY2 L AH0 T`, `... T S`) and `costar`
+and `costars` (`K OW1 S T AA2 R`, `... R Z`) have the secondary stress that the dictionary's `AY0` and `AA0` lack, in
+any case and in the possessive and the `-ing` form (the bare tables give the dictionary's entries); an audit of the
+dictionary's `co` plus a listed word of four or more letters finds only these two words and the non-compounds `coburn`,
+`cochin`, `coding`, `coking`, `coping` and `covert` where a primary stress of the second element is lost. The prefix
+rule gives a `co` word that nothing else knows `K OW` and the known remainder (`codriver` is `K OW1 D R AY2 V ER0`,
+`cowriter`, `cosigner`, `coparent`, `cohousing`, `coworking`, the plural `codrivers`, `cocreator` is
+`K OW2 K R IY0 EY1 T ER0`, `codeveloper`, `codefined`; source morphology), where the letter-to-sound model guessed the
+vowel of `cod` or `cop`; every dictionary word that begins with `co` (an audit of all of them) and the named words
+`copper`, `coffee`, `copy`, `cope`, `cobalt`, `coat`, `cog`, `cost`, `cold`, `collar`, `comb`, `cord`, `corn`, `couple`,
+`cotton`, `cogent`, `coward`, `coupon`, `colander`, `coolant`, `cocoon`, `coworker`, `coauthor`, `cooperate`,
+`coincidence`, `coastline` and `cobbler` are the dictionary's own in lower case and capitalized, `colour` and `coloured`
+keep the American reading, `coolest` is derived, a capitalized or shouted `Codriver` is the letter-to-sound model's, and
+an unknown remainder, a remainder of fewer than four letters and a null word give no compound, and `cognates`, whose
+remainder `nates` is only a derived plural, is the letter-to-sound model's. For the owner's *doorknob* the Kokoro
+phonemes of a sentence were `dˈuɹnɑb` before the fix and `dˈɔɹnˌɑb` after. For the owner's *segue* the phonemes of a
+sentence were `S EH1 G` before the fix (`sˈɛɡ` in Kokoro, the second syllable missing from the input, so the clipped
+word the owner heard was the phonemizer's and not the voice's) and `S EH1 G W EY0` after (`sˈɛɡwA`). `agave` is
+`AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are `papyrus`
+(`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows, while the plural and the possessive
 (`... S IH0 Z`) are derived from the added stem (source morphology); a pronouncer built without additions guesses them
 with the letter-to-sound model; the forms of the words that earlier rounds reviewed (`mics`, `mic's`, `besmirched`,
 `besmirches`, `besmirching`, `evtols`, `evtol's`, `papyruses`, `papyrus's`, `Zhu's`) are exactly the pronunciations of
@@ -176,7 +170,6 @@ the four letter names.
 `WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged`,
 `WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem`,
 `WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged`,
-`WordPronouncer_Pronounce_ProofreaderFlagWords_AreReadAsReviewedAndRelatedWordsAreUnchanged`,
 `WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone`,
 `WordPronouncer_Pronounce_CopilotAndCostarCorrections_KeepAStressOnTheSecondElement`,
 `WordPronouncer_Pronounce_CoPrefixOnAKnownWord_IsTheVowelOfGoPlusTheWordAndLeavesEveryOtherWordAlone`,

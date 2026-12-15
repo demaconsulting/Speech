@@ -48,16 +48,13 @@ sections:
                   money as whole and minor units with the currency name, a number with a magnitude, a duration as
                   counted units without the zero ones, a power or scientific notation, a plural number and an
                   amount with thousands separators as written, and shall split the words of an amount and its
-                  currency code over the pieces that hold them, and shall speak a number that brackets restate
-                  (one (1) light, (fifty (50) centimeter thickness)) once, also after an opening bracket or quote.
+                  currency code over the pieces that hold them.
                 justification: |
                   Quantities carry a unit or a scale that changes what the digits mean: 3/4 is three quarters and
                   22/7 is twenty two over seven, 10K is ten thousand, and 1990s is nineteen nineties. Saying them
                   as bare digits would give a wrong amount, and money needs its currency name and minor unit to be
                   understood. Each span must stay inside one piece, so a number and its currency code in two
-                  pieces are two spans and the pause of the speech chunker can never fall inside one. A listener
-                  heard "fifty fifty" for (fifty (50) centimeter thickness): the restated number was kept because
-                  the word before it stood after an opening bracket and not after a space.
+                  pieces are two spans and the pause of the speech chunker can never fall inside one.
                 tests:
                   - NumericReadings_Fraction_NamesTheDenominatorOrSaysOver
                   - NumericReadings_Money_SpeaksTheAmountAndTheCurrency
@@ -65,4 +62,3 @@ sections:
                   - NumericReadings_ClockAndDuration_SpeakTimesAndCountedUnits
                   - NumericReadings_PowersPluralsAndAmounts_SpeakNumbersAsWritten
                   - NumericGroups_Decide_DecimalBeforeCurrencyCode_SplitsTheMoneyWordsAroundTheName
-                  - NumericGroups_Normalize_RestatedNumberAfterAnOpeningMark_IsSpokenOnce

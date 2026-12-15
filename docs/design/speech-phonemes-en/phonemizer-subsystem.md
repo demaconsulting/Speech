@@ -142,9 +142,7 @@ its own *routing* does; the second variant is taken, a dialect pair of one word 
 the two elements together; an audit of its `co` compounds found only these two; the secondary stress is added), and the
 additions `dodecahedron`, `icosahedron` and `hexahedron` (the Platonic solids that the dictionary lacks beside its
 tetrahedron and octahedron: a closed family), `wendigo` and `readme` (the imperative *read me*, whose present tense a
-part-by-part reading would not give), and the six words of the proofreader flags of 2026-12-14 (`cerebrospinal`,
-`cerebrum`, `choroid`, `cognitohazard`, `genomic` and `krylon`, each a narrow, single-entry row whose letter-to-sound
-guess was heard wrong); a general splitter for unlisted compounds was considered and not adopted, because
+part-by-part reading would not give); a general splitter for unlisted compounds was considered and not adopted, because
 none of these words needs one. The other forms of a corrected or added word are not rows: the morphology and the prefix
 rule read the corrections and the additions as stems, in the order of a word on its own, so `espied`, `alchemists`,
 `obelisks`, `servitors`, `mics`, `besmirched`, `segues` and `duvets` follow their stems (see *Morphology Design*), while

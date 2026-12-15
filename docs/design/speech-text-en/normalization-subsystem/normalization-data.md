@@ -68,8 +68,7 @@ with the list of the valid ones; a yes/no cell is `yes` or `no`.
   words and may be several
 - `idioms.tsv` (L-17): `form, spoken, kind` (`idiom`, `service`, `aircraft`, `team`, `event`, `name`); the form may be
   several tokens
-- `name-tokens.tsv` (L-18): `form, spoken, kind` (`letter-digit`, `k-name`, `product`, `prerelease`: a tag after a
-  version, and the Greek-letter names and NATO words a number is joined to by a hyphen, looked up in lower case, R56)
+- `name-tokens.tsv` (L-18): `form, spoken, kind` (`letter-digit`, `k-name`, `product`, `prerelease`)
 - `mixed-case-names.tsv` (L-19), `latin-abbreviations.tsv` (L-20), `emoticons.tsv` (L-21, spoken empty for a silent
   one): `form, spoken`
 - `elements.tsv` (L-23): `symbol`, a capital and an optional lower-case letter

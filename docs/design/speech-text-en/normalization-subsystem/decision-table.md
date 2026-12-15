@@ -47,15 +47,9 @@ group (-1).
 *Facts.* `NumericFacts` (groups T-00 to T-08, T-13, T-15: the shapes of digit groups, the cue words before and after a
 number, units, version, identifier and phone cues, year cues, slash, dash and colon pairs, months and days) and
 `WordFacts` (groups T-09 to T-12 and T-14 to T-18: Roman letters that stay letters, outline labels, initials before a
-name, hyphen, mark and symbol contexts, dialect shapes, apostrophe s and letter-digit tokens) are static classes of pure
-tests that give a rule condition its name, so a block reads like the catalog; a fact never builds a `Reading`.
-`NumericPiece` splits a number piece into its glued sign and body for the groups that start from it. A month word is a
-month in any case, except that a lower-case `may` is the modal verb and never the month (`NumericFacts.IsModalMay`, R57;
-`May` and `MAY` stay months, and so does every other month in any case): the fact sits in `IsMonthName` and in the two
-direct calendar lookups of the date cue and of the meridiem period, not in the data table, which still lists `may`. The
-title cue before a four-digit year (`IsTitleBefore`) accepts a capitalized word and a numbered place name (a name word
-of three letters or more, a hyphen and digits: `Site-19`, `Area-51`; R58), so `Moved to Site-19 1993.` reads a year; an
-all-capital code, a one-letter head and a lower-case word are no title.
+name, hyphen, mark and symbol contexts, dialect shapes, apostrophe s and letter-digit tokens) are static classes of
+pure tests that give a rule condition its name, so a block reads like the catalog; a fact never builds a `Reading`.
+`NumericPiece` splits a number piece into its glued sign and body for the groups that start from it.
 
 *The numeric date test T-00.* Three digit groups joined by one separator (`.`, `/`, `-` or an en dash) are a date or
 they are not, and one test serves T-03.6, T-04.1 and T-05.2 so dotted, slashed and dashed dates agree. A leading sign,
