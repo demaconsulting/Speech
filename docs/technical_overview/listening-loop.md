@@ -7,6 +7,7 @@ Work in the checkout you are in; the commands use its own files. Use net10.0 onl
 
 ```pwsh
 pwsh ./scripts/corpus.ps1 -Explain "the flagged sentence"  # ~10 s: rule id, code line, IDEAS.md section, data rows
+                                                           # (shows no phonemes: a phoneme flag is read in -Tests g2p; on a build error it prints the error once per sentence)
 pwsh ./scripts/corpus.ps1                                  # ~15 s: the whole corpus; prints only the rows that moved
 pwsh ./scripts/corpus.ps1 -Tests normalizer                # ~90 s: the corpus, then the tests of a normalizer change
 pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of a Phonemes.En change (no corpus)
@@ -26,10 +27,17 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
 **Symptom to location** (the flag category of the export, then the file):
 
 - A word said wrongly by the dictionary or the letter-to-sound model (`mispronounced-word`):
-  `data/phonemes-en/lexicon-additions.tsv` (a word CMUdict lacks), `lexicon-corrections.tsv` (a wrong dictionary entry),
-  `form-overrides.tsv` (an inflected form the morphology cannot derive). The plural and `-ed` forms follow the stem.
+  `data/phonemes-en/lexicon-additions.tsv` (a word CMUdict lacks), `lexicon-corrections.tsv` (a wrong dictionary entry,
+  also a word CMUdict has with the wrong vowel: `instantaneous`; `-Tests g2p` fails a row in the additions that the
+  dictionary lists), `form-overrides.tsv` (an inflected form the morphology cannot derive). The plural and `-ed` forms
+  follow the stem. A change of the rule for a prefix or a compound moves pinned sentences: the Kokoro and Piper goldens
+  (`TestData/*-pipeline-golden.tsv`, with token ids) and `data/listening/findings.tsv` replays; `-Tests g2p` names them.
 - A heteronym with the wrong reading (`wrong-heteronym`): `data/text-en/train.tsv` and a retrain, see "Triage by
-  Category"; this is the one fix that needs the Trainer tests.
+  Category"; this is the one fix that needs the Trainer tests. Rows first, in their own commit: `train.tsv` (next id
+  `syn4-n`), `synthetic-provenance.tsv`, a `regression.tsv` row for the flag, an analyzer test it points to, `gaps-v4.tsv`
+  counts and the `MANIFEST.tsv` hashes (`trainer check-data` prints the expected values; edit them in). Then, in a
+  mechanical commit, `train`, `evaluate --flips-against <the old heteronyms.bin>` (only the word may flip), `evaluate
+  --gate`, `train --check`, `evaluate --write`, `evaluate --check --gate`: about five minutes (README of the trainer).
 - An acronym or initialism read as a word, or spelled wrongly: `Resources/normalization/acronyms.tsv` (`EEG`, `ALS`).
 - A name, code, product, place or established form: `name-tokens.tsv` (letter-digit names and pre-release tags such as
   `alpha`), `mixed-case-names.tsv`, `letter-compounds.tsv`, `places.tsv` (also state codes), `zones.tsv`, `idioms.tsv`,
