@@ -61,6 +61,11 @@ words:
   - nonword
   # A word of the proofreader flags: the prefix re before a known word that the dictionary lacks
   - recontainment
+  # Words of the proofreader flags of 2026-12-14: reviewed pronunciation additions that the dictionary lacks (a fictional hazard and a spray paint brand)
+  - cognitohazard
+  - cognitohazards
+  - krylon
+  - krylons
   # Words of the normalizer tests and data comments: made-up test words, Roman numeral letter sets and British spellings
   - aeiou
   - ahello

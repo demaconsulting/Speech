@@ -247,7 +247,7 @@ public sealed partial class LexiconSubsystemTests
         Assert.Contains("evtol", additions.Keys);
         Assert.Contains("mic'd", additions.Keys);
         Assert.Contains("zhus", additions.Keys);
-        foreach (var word in new[] { "erasure", "servitor", "gibbous", "obelisk", "dodecahedron", "icosahedron", "hexahedron", "wendigo", "readme" })
+        foreach (var word in new[] { "erasure", "servitor", "gibbous", "obelisk", "dodecahedron", "icosahedron", "hexahedron", "wendigo", "readme", "cerebrospinal", "cerebrum", "choroid", "cognitohazard", "genomic", "krylon" })
         {
             Assert.Contains(word, additions.Keys);
         }

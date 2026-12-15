@@ -1,6 +1,7 @@
 using DemaConsulting.Speech.Phonemes.En.LetterToSoundSubsystem;
 using DemaConsulting.Speech.Phonemes.En.LexiconSubsystem;
 using DemaConsulting.Speech.Phonemes.En.PhonemizerSubsystem;
+using DemaConsulting.Speech.Phonemes.En.RenderingSubsystem;
 using DemaConsulting.Speech.SynthesisSubsystem;
 using DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 
@@ -1260,6 +1261,62 @@ public sealed class PhonemizerSubsystemTests
 
         // Assert: the neighbors are the dictionary's own, with and without the tables
         foreach (var word in new[] { "door", "doors", "doorbell", "doormat", "doorstep", "doorway", "knob", "knobs", "octahedron", "polyhedron", "tetrahedron", "readily", "reading", "readmit", "doordarshan" })
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce(word, null)!.Source);
+            Assert.Equal(bare.Pronounce(word, null)!.Pronunciation.ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>
+    ///     Proves the six reviewed additions of the proofreader flags of 2026-12-14: <i>cerebrospinal</i> (suh-ree-bro-SPY-nal),
+    ///     <i>cerebrum</i> (stress on the long e of the second syllable), <i>choroid</i> (KOR-oid with a hard k), <i>cognitohazard</i> (kog-NIH-toh-HAZ-erd),
+    ///     <i>genomic</i> (juh-NOH-mik) and <i>krylon</i> (KRY-lon, like the dictionary's nylon) are read as reviewed from the
+    ///     lexicon step in any case, with their plurals derived from the stem, and Kokoro renders the pronunciations as
+    ///     asserted, while a pronouncer without the tables gives the letter-to-sound guesses that were heard and the related
+    ///     dictionary words (<i>cerebral</i>, <i>spinal</i>, <i>genomics</i>, <i>genome</i>, <i>nylon</i>, <i>incognito</i>,
+    ///     <i>hazard</i>) are the dictionary's own. These are narrow, single-entry additions, not rules.
+    ///     Origin: owner listening of the proofreader flags of 2026-12-14, kokoro-onnx-v1_0-en, voice am_adam.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_ProofreaderFlagWords_AreReadAsReviewedAndRelatedWordsAreUnchanged()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var empty = LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n"));
+        var bare = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, empty, empty);
+        var added = new Dictionary<string, (string Added, string Guessed, string Kokoro)>
+        {
+            ["cerebrospinal"] = ("S ER0 IY2 B R OW0 S P AY1 N AH0 L", "S EH2 R AH0 B R OW1 S P IH2 N AH0 L", "səɹˌibɹOspˈInᵊl"),
+            ["cerebrum"] = ("S ER0 IY1 B R AH0 M", "S ER0 EH1 B R AH0 M", "səɹˈibɹəm"),
+            ["choroid"] = ("K AO1 R OY2 D", "CH AO1 R OY2 D", "kˈɔɹˌYd"),
+            ["cognitohazard"] = ("K AA0 G N IH1 T OW0 HH AE2 Z ER0 D", "K AA2 G N IH0 T OW0 HH AE1 Z ER0 D", "kɑɡnˈɪɾOhˌæzəɹd"),
+            ["genomic"] = ("JH AH0 N OW1 M IH0 K", "JH AH0 N AA1 M IH0 K", "ʤənˈOmɪk"),
+            ["krylon"] = ("K R AY1 L AA2 N", "K R IH1 L AO0 N", "kɹˈIlˌɑn"),
+        };
+
+        // Act / Assert: each added word, in any case, is the addition from the lexicon step and renders as reviewed; the bare tables give the guess that was heard
+        foreach (var (word, pair) in added)
+        {
+            var upper = char.ToUpperInvariant(word[0]) + word[1..];
+            Assert.Equal(pair.Added, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Added, reviewed.Pronounce(upper, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Added, reviewed.Pronounce(word.ToUpperInvariant(), null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce(word, null)!.Source);
+            Assert.Equal(pair.Kokoro, MisakiRenderer.RenderPronunciation(reviewed.Pronounce(word, null)!.Pronunciation));
+            Assert.Equal(pair.Guessed, bare.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.LetterToSound, bare.Pronounce(word, null)!.Source);
+        }
+
+        // Assert: the plurals follow the stem through the morphology, not the guess
+        foreach (var (plural, stem) in new[] { ("cerebrums", "cerebrum"), ("choroids", "choroid"), ("cognitohazards", "cognitohazard"), ("krylons", "krylon") })
+        {
+            Assert.Equal(added[stem].Added + " Z", reviewed.Pronounce(plural, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Morphology, reviewed.Pronounce(plural, null)!.Source);
+        }
+
+        // Assert: the related dictionary words are the dictionary's own, with and without the tables
+        foreach (var word in new[] { "cerebral", "spinal", "genomics", "genome", "nylon", "incognito", "hazard", "cognition" })
         {
             Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
             Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce(word, null)!.Source);
