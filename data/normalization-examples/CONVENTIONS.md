@@ -1,5 +1,10 @@
 # Normalization conventions
 
+**Fixing a listening flag?** Start with "Fast path for listening flags" at the top of
+`docs/technical_overview/listening-loop.md` (`pwsh ./scripts/corpus.ps1`). This file and the corpus are the only place a
+rule is recorded: add a decision block here and the corpus rows, never a per-rule requirement, design or verification
+page.
+
 These are the owner's decisions (2026-12-11) on how written English is turned into the words a careful American
 reader would say aloud, so the voice never has to guess. They settle the questions the labeling of
 `examples.tsv` raised and are the specification seed for the rewrite of the normalizer: a label in the `ideal`
