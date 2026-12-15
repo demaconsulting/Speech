@@ -124,7 +124,7 @@ internal sealed class WordPronouncer
 
     /// <summary>
     ///     The prefixes of <see cref="CompoundPrefixForms"/> that keep their full vowel, with a secondary stress, before a consonant of the word after a hyphen
-    ///     (<i>pre-printed</i>, <i>re-firing</i> read as <i>pree-printed</i>, not <i>pri-printed</i>); the hyphenated counterpart of <see cref="FullVowelPrefixes"/>, a small curated list.
+    ///     (<i>pre-printed</i>, <i>re-firing</i> read with the long vowel IY2 of the prefix, not the reduced IY0); the hyphenated counterpart of <see cref="FullVowelPrefixes"/>, a small curated list.
     /// </summary>
     private static readonly Dictionary<string, Pronunciation> HyphenFullVowelPrefixes = new(StringComparer.Ordinal)
     {
@@ -1136,7 +1136,7 @@ internal sealed class WordPronouncer
             var part = parts[i];
             var prefixForm = i == 0 && parts.Length > 1 && CompoundPrefixForms.TryGetValue(part, out var form0) ? form0 : null;
 
-            // The curated prefixes of HyphenFullVowelPrefixes (pre-printed, re-firing) keep their full vowel with a secondary stress before a consonant, so a voice says pree- and not pri-
+            // The curated prefixes of HyphenFullVowelPrefixes (pre-printed, re-firing) keep their full vowel with a secondary stress before a consonant, so a voice says the long vowel and not the reduced one
             if (prefixForm is not null && HyphenFullVowelPrefixes.TryGetValue(part, out var fullForm) && !"aeiouy".Contains(parts[1][0], StringComparison.Ordinal))
             {
                 prefixForm = fullForm;
@@ -1182,11 +1182,14 @@ internal sealed class WordPronouncer
         // An unlisted compound of known words that ends in an -ing participle (reality-bending) is two words to a voice that stresses each: keep the stress each element has
         var apart = plainWords && !frenchPhrase && listed.Count == 0 && IsParticiple(parts[^1]) ? result : null;
 
-        // A curated prefix and one word (pre-printed, re-firing) is the stressed prefix and the word, each with its own stress, so a voice that drops a secondary stress before a primary one still says pree-
-        if (apart is null && stressedPrefix is not null && parts.Length == 2 && listed.Count == 0 && starts.Count == 1)
+        // A curated prefix and one word (pre-printed, pre-war) is the stressed prefix and the word, each with its own stress, so a voice that drops a secondary stress before a primary one still says the long vowel of the prefix;
+        // a closed spelling the dictionary lists (prewar) gives its own stress pattern to the whole word, which must not reduce the prefix again
+        if (apart is null && stressedPrefix is not null && parts.Length == 2 && starts.Count == 1)
         {
             apart = stressedPrefix.Append(result.Phones[starts[0]..]);
+            stressedPhones = HyphenFullVowelPrefixes[parts[0]].Append(stressedPhones.Phones[starts[0]..]);
         }
+
         return new PronouncedWord(stressedPhones, source, starts, apart);
     }
 

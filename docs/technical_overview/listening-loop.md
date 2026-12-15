@@ -22,7 +22,10 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
    Done when: no new deviation, no unlisted deviation, no stale known-deviation, and every changed output is intended.
 4. **Run the tests** of the change (below), then `pwsh ./fix.ps1 -Changed` and
    `pwsh ./lint.ps1 -Changed -Base <the branch this one is stacked on>`. `-All` of `build.ps1` and `lint.ps1` is for the
-   pull request, once, not per flag.
+   pull request, once, not per flag. The lint run is long and prints the spelling errors early, so never cut its output
+   to the last lines: run it to a file or `Select-String 'error|FAILED'` and check the exit code (a word such as a
+   respelled sound is "unknown" to the spelling check: write phonemes, `IY1`, instead; never add the word to
+   `.textlint.yaml`).
 
 **Symptom to location** (the flag category of the export, then the file):
 

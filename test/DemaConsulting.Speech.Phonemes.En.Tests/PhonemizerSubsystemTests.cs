@@ -722,7 +722,7 @@ public sealed class PhonemizerSubsystemTests
         Assert.Equal("R IY2 F AY1 R IH0 NG", refiring!.Pronunciation.ToString());
         Assert.Equal(PronunciationSource.Morphology, refiring.Source);
 
-        // Assert: the hyphenated pre- and re- keep the full vowel with a secondary stress before a consonant (pree-printed), and not before a vowel (re-enter)
+        // Assert: the hyphenated pre- and re- keep the full vowel with a secondary stress before a consonant (pre-printed: P R IY2 ...), and not before a vowel (re-enter)
         Assert.Equal("R IY2 F AY1 R IH0 NG", hyphenated!.Pronunciation.ToString());
         Assert.StartsWith("P R IY2 P R IH1 N", preprinted!.Pronunciation.ToString(), StringComparison.Ordinal);
         Assert.StartsWith("R IY0 EH1 N", reenter!.Pronunciation.ToString(), StringComparison.Ordinal);

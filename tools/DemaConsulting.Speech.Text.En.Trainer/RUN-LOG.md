@@ -4126,5 +4126,8 @@ adjective (not recorded) as the verb at 0.95. Data change only (trainer README, 
 rows `syn4-666` to `syn4-679` (10 `live.adj` after a copula, *must be* or *stay*; 4 `live.verb` contrasts), overlay row
 `reg-0651` (origin `listening`, not seen in training), `gaps-v4.tsv` and `MANIFEST.tsv` updated. **The rows were written
 knowing the failing sentence, so they are not independent evidence.** Flip report: only the `live` group changed (4
-training rows and the flag fixed, 0 broken; dev, both holdouts and generalization unchanged). Gate PASS (regression
+training rows and the flag fixed, 0 broken; dev, both holdouts and generalization unchanged). The record rotates its
+previous model, so `gate.tsv` and `flips.tsv` show this retrain only (`holdout-natural_broken` 0); the broken
+holdout-natural flip of the earlier `present` retrain, `harvest-00483` (`present.verb` read as `present.adj-noun`), is
+not fixed by this one and stays listed in `gate-rows.tsv` as a wrong row. Gate PASS (regression
 634/644 = 98.45%, holdout-natural 1138/1167 = 97.51%); model 351,785 bytes.

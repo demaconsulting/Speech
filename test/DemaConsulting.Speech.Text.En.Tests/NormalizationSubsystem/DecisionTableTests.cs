@@ -276,6 +276,8 @@ public sealed class DecisionTableTests
     [InlineData("It dropped to -5 C overnight and will reach 20 C by noon.", "It dropped to minus five degrees Celsius overnight and will reach twenty degrees Celsius by noon.")]
     [InlineData("Open file 033-D now.", "Open file zero three three D now.")]
     [InlineData("Order at 800-FLOWERS today.", "Order at eight hundred flowers today.")]
+    [InlineData("It moves at .0018c now.", "It moves at point zero zero one eight C now.")]
+    [InlineData("It moves at 0.5c and .5c now.", "It moves at zero point five C and point five C now.")]
     public void DecisionTable_Normalize_BareDigitGroup_FollowsTheT01Rules(string text, string expected)
     {
         // Act
