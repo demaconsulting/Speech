@@ -33,9 +33,20 @@ and one test here checks that a decimal before a currency code is split into two
 - **Quantities**: fractions are named by the denominator list or say "over"; money says dollars and cents, the short
   pound form and a decimal with the currency name; a magnitude says hundreds from 1100 to 9999 and thousands or millions
   otherwise; powers, scientific notation, sizes, plural numbers and amounts are said as numbers as written; a decimal
-  before a currency code splits the money words around the currency name
+  before a currency code splits the money words around the currency name; a number that brackets restate is spoken once,
+  also after an opening bracket or quote
 
 #### Test Scenarios
+
+##### Restated numbers
+
+**Tests**: `NumericGroups_Normalize_RestatedNumberAfterAnOpeningMark_IsSpokenOnce`
+
+The spoken form before `(50)` is a restatement when it ends the text at a word boundary, and an opening bracket or quote
+is such a boundary: `(fifty (50) centimeter thickness)` is "(fifty centimeter thickness)", `[fifty (50) cm]` and
+`"fifty (50) cm"` say the amount once, as `the fifty (50) cm` and `a fifty (50) cm slab` always did, `one (1) light`,
+`three (3) boys` and `half (1/2)` are unchanged and `(One (1) is read once.` is "(One is read once." The word `the`
+before `(50)` is no restatement, so `(the (50) item)` keeps its number as "(the (fifty) item)".
 
 ##### Clock and military times
 

@@ -69,10 +69,11 @@ or a whole part of more than 15 digits, or a percent or amount that is no plain 
 - **Fraction**, **Money**, **Magnitude**, **Power**, **Scientific**, **Side**: the quantity words
 - **Date**, **Literal**: the span readings the numeric date test uses for a date (month day year, or day first with
   "the" and "of", idea I-25) and for three numbers with their separators spoken (idea I-66)
-- **TryCurrencyCode**, **TryRestated**, **TryGroups**, **TryMixed**, **TryOldMoney**, **TryRangeUnit** (a range with a
-  unit, a times sign or a meridiem; a bare number, a hyphen, a number and a code letter is an identifier read by
-  `DialectReadings.Hyphenated`, R56), **TryFractionSuffix**, **TryPrefixedUnit**: the whole-piece readings the decision
-  table tries before the group of a piece decides
+- **TryCurrencyCode**, **TryRestated** (the spoken form before the brackets ends at a word boundary: white space, the
+  start of the text or an opening bracket or quote), **TryGroups**, **TryMixed**, **TryOldMoney**, **TryRangeUnit** (a
+  range with a unit, a times sign or a meridiem; a bare number, a hyphen, a number and a code letter is an identifier
+  read by `DialectReadings.Hyphenated`, R56), **TryFractionSuffix**, **TryPrefixedUnit**: the whole-piece readings the
+  decision table tries before the group of a piece decides
 - **CompleteQuantity**, **AttachMeridiem**, **AttachMeasure**, **PercentReading**, **CurrencyAmount**,
   **DayFirstDate**: the span readings of groups T-13 and T-15 and the completion above
 

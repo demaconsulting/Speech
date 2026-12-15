@@ -550,7 +550,6 @@ ex-005165	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-005173	no rule yet: the label reads 'Ten' where the engine says 'ten' (I-31+I-15+I-45+I-59+I-67)
 ex-005175	no rule yet: the label reads 'Three' where the engine says 'three' (I-31+I-11+I-15+I-59+I-67)
 ex-005183	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape (e.g. ex-000041 'Fig. leaves fall' stays Fig., ex-002231 'Fig. It' expands)
-ex-005184	numeric : the restated numeral of 'One (1)' is dropped
 ex-005186	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005188	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005189	no rule yet: the label reads 'Nine' where the engine says 'nine' (I-43+I-09+I-59+I-31+I-49+I-65+I-58+I-14+I-64+I-67)

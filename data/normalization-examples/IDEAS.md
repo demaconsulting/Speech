@@ -130,7 +130,8 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: A number written as words and again as figures in parentheses, in either order, is spoken once when
   the values agree and both when they differ (Q18).
-- **Trigger**: `one (1) light`, `3 (three)`, `twenty-five (25)`, `eight point five (8.50)`, `half (1/2)`.
+- **Trigger**: `one (1) light`, `3 (three)`, `twenty-five (25)`, `eight point five (8.50)`, `half (1/2)`; the spoken
+  form may stand after an opening bracket or quote (`(fifty (50) centimeter thickness)`, `[fifty (50) cm]`).
 - **Output**: The first form only; unequal values keep both. A converted value or a repeated unit in parentheses is
   not a restated number: I-31 speaks it (R47).
 - **Decided by**: none (no competing idea).

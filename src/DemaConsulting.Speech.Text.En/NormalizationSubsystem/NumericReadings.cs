@@ -1515,7 +1515,8 @@ internal static class NumericReadings
     }
 
     /// <summary>
-    ///     Tells whether one of the forms ends the text before an offset as whole words that no further number word precedes (<c>one hundred and five</c> ends in "five" but not in the number 5).
+    ///     Tells whether one of the forms ends the text before an offset as whole words that no further number word precedes (<c>one hundred and five</c> ends in "five" but not in the number 5);
+    ///     an opening bracket or quote directly before the form is a word boundary (<c>(fifty (50) centimeter thickness)</c>).
     /// </summary>
     private static bool SaidBefore(string text, int end, string[] forms)
     {
@@ -1528,8 +1529,9 @@ internal static class NumericReadings
             }
 
             var rest = written[..^form.Length];
-            var words = rest.TrimEnd();
-            if ((words.Length == 0 || words.Length < rest.Length) && !Verbalizers.IsNumberWord(words[(words.LastIndexOf(' ') + 1)..]))
+            var opened = rest.TrimEnd('(', '[', '{', '"', '\u201C', '\u2018');
+            var words = opened.TrimEnd();
+            if ((words.Length == 0 || words.Length < opened.Length || opened.Length < rest.Length) && !Verbalizers.IsNumberWord(words[(words.LastIndexOf(' ') + 1)..]))
             {
                 return true;
             }

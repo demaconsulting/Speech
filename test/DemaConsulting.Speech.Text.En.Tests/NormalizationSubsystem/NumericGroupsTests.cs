@@ -228,6 +228,29 @@ public sealed class NumericGroupsTests
         Assert.Equal(expected, spoken);
     }
 
+    /// <summary>
+    ///     Proves a number restated in brackets is spoken once also when an opening bracket or quote stands before the spoken form (I-06, T-12.5):
+    ///     <c>(fifty (50) centimeter thickness)</c> is no "fifty fifty", and a word that is no restatement (<c>the (50)</c>) keeps its number. The spaces
+    ///     that the dropped brackets leave are collapsed.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The spoken text with single spaces.</param>
+    [Theory]
+    [InlineData("It is kept in a room constructed of cement (fifty (50) centimeter thickness), with a cage.", "It is kept in a room constructed of cement (fifty centimeter thickness), with a cage.")]
+    [InlineData("Use (fifty (50) cm), [fifty (50) cm] and \"fifty (50) cm\".", "Use (fifty centimeters), [fifty centimeters] and \"fifty centimeters\".")]
+    [InlineData("Use the fifty (50) cm and a fifty (50) cm slab.", "Use the fifty centimeters and a fifty centimeters slab.")]
+    [InlineData("It has (the (50) item) inside.", "It has (the (fifty) item) inside.")]
+    [InlineData("We have one (1) light and three (3) boys and half (1/2) a cup.", "We have one light and three boys and half a cup.")]
+    [InlineData("(One (1) is read once.", "(One is read once.")]
+    public void NumericGroups_Normalize_RestatedNumberAfterAnOpeningMark_IsSpokenOnce(string text, string expected)
+    {
+        // Act
+        var spoken = NormalizationHarness.NormalizeWith(TextNormalizer.Default, text).ApplySpokenForms();
+
+        // Assert
+        Assert.Equal(expected, string.Join(' ', spoken.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+    }
+
     /// <summary>Proves the rule that decided and the idea that produced the words are recorded for each group.</summary>
     /// <param name="text">The text.</param>
     /// <param name="index">The index of the piece decided.</param>
