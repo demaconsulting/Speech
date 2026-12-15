@@ -1396,7 +1396,8 @@ internal static class NumericReadings
 
     /// <summary>
     ///     Reads a range with a unit or a times sign glued behind its end (<c>10-20kg</c>, <c>5kg-10kg</c>, <c>5–10x</c>, <c>1-1.5"</c>): "ten to twenty kilograms", "five to ten times", "one to one point five inches"
-    ///     (I-34, I-31); the first number may carry the same unit.
+    ///     (I-34, I-31); the first number may carry the same unit. A bare number, a typed hyphen and a number with a code letter or word glued to it
+    ///     (<c>3966-3B</c>, <c>800-63B</c>) is no range but an identifier, read by the hyphen reader like <c>SCP-3966-3B</c> (R56); an en dash keeps the range.
     /// </summary>
     internal static bool TryRangeUnit(CueContext cue, int index, out Reading reading)
     {
@@ -1428,8 +1429,17 @@ internal static class NumericReadings
         }
         else if (name is null)
         {
-            name = SuffixLetters(cue, symbol);
+            name = cue.Data.TryGetZone(symbol, ZoneKind.Meridiem, out var zone) ? zone.Spoken : null;
         }
+
+        // A bare number, a hyphen and a code (3966-3B, 800-63B) is an identifier, read like SCP-3966-3B and 3966-A (R56); an en dash keeps its range (5–10D)
+        if (name is null && start == dash && text[dash] == '-' && NumericFacts.IsCodePart(cue.Data, symbol))
+        {
+            reading = DialectReadings.Hyphenated(cue, index);
+            return reading.Changes;
+        }
+
+        name ??= symbol.Length is >= 1 and <= 3 && symbol.All(char.IsAsciiLetterUpper) ? Verbalizers.Letters(symbol) : null;
 
         if (name is null)
         {
@@ -1438,22 +1448,6 @@ internal static class NumericReadings
 
         reading = Spoken(cue[index], "I-34", "T-08.8", RangeEndWords(first) + " to " + RangeEndWords(second) + " " + name);
         return true;
-    }
-
-    /// <summary>
-    ///     Gets the words of the letters glued behind a number that no unit names (<c>10D</c>, <c>10pm</c>): one to three capital letters stay letters (I-23), a meridiem is "P M" (I-26).
-    /// </summary>
-    /// <param name="cue">The context of the pass.</param>
-    /// <param name="symbol">The characters after the number.</param>
-    /// <returns>The words, or <see langword="null"/> for any other suffix.</returns>
-    private static string? SuffixLetters(CueContext cue, string symbol)
-    {
-        if (symbol.Length is >= 1 and <= 3 && symbol.All(char.IsAsciiLetterUpper))
-        {
-            return Verbalizers.Letters(symbol);
-        }
-
-        return cue.Data.TryGetZone(symbol, ZoneKind.Meridiem, out var zone) ? zone.Spoken : null;
     }
 
     /// <summary>

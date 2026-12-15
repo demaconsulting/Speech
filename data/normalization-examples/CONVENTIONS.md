@@ -8,7 +8,7 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
-and a last group (`R44` to `R55`, owner decisions of the third review, the proofreader flags and the thousand reading of
+and a last group (`R44` to `R56`, owner decisions of the third review, the proofreader flags and the thousand reading of
 a designation) closes the remaining questions. They refine the first round and **win where the two conflict**; the
 section "Where round 2 overrides round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
@@ -350,7 +350,7 @@ section "Where round 2 overrides round 1" lists the places. A `basis` such as `c
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R55` (owner decisions of the third review, the proofreader flags and the thousand reading of a
+decisions) and `R44` to `R56` (owner decisions of the third review, the proofreader flags and the thousand reading of a
 designation) follow in their own
 sections and refine these rounds.
 
@@ -879,3 +879,36 @@ Their numbers are stable and never reused.
   - SCP-5010 → S C P fifty ten
   - SCP-173 → S C P one seventy three
   - SCP-049 → S C P zero four nine
+
+### R56: A number joined to a code by a hyphen is an identifier
+
+- **Decision**: A number and a part joined by a hyphen are an identifier when the part is a code, on either side of the
+  number: a letter in either case, letters and digits (`3B`, `B2`), a Roman numeral, a capital initialism, or a
+  Greek-letter or NATO word in any case (`Alpha`, `omega`, `Zulu`). The number is read as the same code would be after a
+  prefix: `3966-A` is "three nine six six A", like `SCP-3966-A` without "S C P". R55 applies to D00D and D000
+  (`5001-A` is "five thousand one A"); a one or two digit number is said as a number (`12-B` is "twelve B", like
+  `SCP-12-B`). The hyphen follows Q1 and is the same with or without a prefix: "dash" only when the part before it ends
+  in a digit and the part after it starts a number (`3966-3B`, `3966-IV`), otherwise silent (`3966-A`, `3966-B2`,
+  `3966-Alpha`, `3966-Omega-1`). A count before an ordinary word or a unit stays a number (`2000-seat`, `12-Gauge`,
+  `50-Hz`); a range, a date and a number with a unit or a meridiem keep their readings (`pages 3-5`, `1990-1995`,
+  `10-20kg`, `10-12pm`); an en dash is a range (`5–10D`); a vanity number is a toll-free number (`800-FLOWERS`). A
+  letter that is a unit symbol is a code when it is a capital (`3966-W`) and a unit when it is lower case (`10000-m`).
+  Capitals spelled as a word keep their spelling (`3966-ALPHA` is "three nine six six A L P H A", as `SCP-3966-ALPHA`).
+  The Greek-letter and NATO words are the curated kind `prerelease` of `name-tokens.tsv`; `kilo` and `x-ray` are left
+  out because they are ordinary words.
+- **History**: `3966-A`, `3966-Alpha` and `3966-3B` read as a cardinal or as a range ("three thousand nine hundred sixty
+  six to three B") while `SCP-3966-A` read as a code: the reading depended on whether letters stood before the number,
+  and `3966-3B` differed with a possessive. The count exception of the hyphen reader ("a plain count before a word") was
+  relaxed from any letter to an ordinary word, and the range with a unit (T-08.8) and the vanity number (T-04.3, any
+  three digits) no longer take a code; no rule was added. The catalog already said "dash between two digit groups
+  (`800-63B` too)" (I-22).
+- **Examples**:
+  - Experiment 3966-3B → Experiment three nine six six dash three B
+  - Research 3966-Alpha → Research three nine six six Alpha
+  - 3966-A → three nine six six A
+  - 5001-A → five thousand one A
+  - 3966-IV → three nine six six dash four
+  - SP 800-63B → S P eight hundred dash sixty three B
+  - pages 3-5 → pages three through five
+  - a 2000-seat hall → a two thousand seat hall
+  - 5–10D → five to ten D

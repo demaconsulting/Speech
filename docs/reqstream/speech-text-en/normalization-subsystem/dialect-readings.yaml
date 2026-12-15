@@ -68,6 +68,27 @@ sections:
                   - WordGroups_HyphensRules_LetterNextToAWord_IsSpelledApartAsAnInitialism
                   - WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept
 
+              - id: SpeechTextEn-Normalization-DialectReadings-NumberCode
+                title: >-
+                  The DialectReadings unit and the range-with-a-unit reading shall read a number joined by a hyphen
+                  to a code part (a letter in either case, letters and digits, a Roman numeral, a capital initialism,
+                  or a listed Greek-letter or NATO word in any case) as an identifier, on either side of the number,
+                  with or without a prefix: the number as the digits of a designation (D00D and D000 as a cardinal,
+                  one or two digits as a number), the hyphen spoken as dash only between a part that ends in a digit
+                  and a part that starts a number, and shall leave a count before an ordinary word or a unit, a range,
+                  a date, a number with a unit, times sign or meridiem, an en dash range and a toll-free vanity
+                  number with their readings.
+                justification: |
+                  SCP-3966-A was read as a code while 3966-A, 3966-Alpha and 3966-3B were read as a cardinal or as a
+                  range ("three thousand nine hundred sixty six to three B"): the reading depended on whether letters
+                  stood before the number, and 3966-3B differed with a possessive. One identifier rule that triggers
+                  on the code part, whichever side it is on, makes every variant read alike and copyable, and the
+                  exceptions keep 2000-seat, 10-20, 1990-1995, 10-12pm and 800-FLOWERS as they were.
+                tests:
+                  - DecisionTable_Normalize_NumberJoinedToACode_IsReadTheSameWithAndWithoutAPrefix
+                  - DecisionTable_Normalize_NumberHyphenCodeOrCount_IsReadAsPinned
+                  - NormalizationData_TryGetNameToken_GreekAndNatoWords_ArePrereleaseCodes
+
               - id: SpeechTextEn-Normalization-DialectReadings-Marks
                 title: >-
                   The DialectReadings unit shall read a symbol, a hash sign, an emoticon, a bracketed mark and a

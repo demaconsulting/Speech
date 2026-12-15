@@ -1483,4 +1483,22 @@ internal static class NumericFacts
         var digits = exponent.Length > 0 && exponent[0] is '-' or '+' ? exponent.AsSpan(1) : exponent.AsSpan();
         return !digits.IsEmpty && digits.IndexOfAnyExceptInRange('0', '9') < 0;
     }
+
+    /// <summary>
+    ///     Tells whether a part that a number is joined to by a hyphen is a code and not an ordinary word (R56): a letter in either case that no unit names, a
+    ///     part with a digit (<c>B2</c>, <c>3B</c>), capital letters (a Roman numeral, an initialism, <c>ALPHA</c>) or a listed pre-release, Greek-letter or NATO word
+    ///     in any case (<c>Alpha</c>, <c>omega</c>), with an optional possessive. A number joined to a code, whichever side the code is on, is an identifier.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="part">The part after (or before) the hyphen.</param>
+    /// <returns><see langword="true"/> for a code part; <see langword="false"/> for an ordinary word (<c>seat</c>, <c>Gauge</c>) or a unit (<c>Hz</c>, <c>kg</c>).</returns>
+    internal static bool IsCodePart(NormalizationData data, string part)
+    {
+        var word = part.Length > 2 && part[^2] is '\'' or '\u2019' && part[^1] is 's' ? part[..^2] : part;
+        return word.Length > 0
+            && (word.Any(char.IsAsciiDigit)
+                || WordReadings.IsUpperLetters(word)
+                || (word.Length == 1 && char.IsAsciiLetterLower(word[0]) && !data.TryGetUnit(word, out _))
+                || (data.TryGetNameToken(word.ToLowerInvariant(), out var tag) && tag.Kind == NameTokenKind.Prerelease));
+    }
 }

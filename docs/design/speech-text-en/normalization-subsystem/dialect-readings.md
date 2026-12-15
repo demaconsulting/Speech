@@ -61,10 +61,18 @@ every case and with a plural or possessive `s`, and the token keeps its hyphen a
 span covers each run of changed parts with the hyphens next to the run; a hyphen next to an empty part belongs to a run
 of hyphens and stays as written. A token with a symbol in it is left.
 
-*Marks and symbols.* A symbol of the symbol table glued to a number or letters is read by its name for that position
-(`~10`, `#5` "number five", `≥3`, `§12`, `√9`, `∆t`, `±√2`), marks alone or glued to letters by their names (`™®`,
-`Brand™`), a hash glued to a word as "hashtag" or "pound" (a hex colour or a directive), a hashtag that starts with
-digits by its parts (`#2024-goals`), and the protocol version after capitals (`HTTP/2`).
+*A number joined to a code (R56).* The digits of a hyphenated token are read as a designation (the digits of an
+identifier, D00D and D000 as a cardinal), and the one exception is a plain count before an ordinary word (`2000-seat`,
+`12-Gauge`, `50-Hz`); `NumericFacts.IsCodePart` tells a code part (a letter in either case that no unit names, capitals,
+a part with a digit, or a listed pre-release, Greek-letter or NATO word, with an optional possessive) from an ordinary
+word, so a number joined to a code is an identifier whichever side the code is on (`SCP-3966-A`, `3966-A`, `3966-Alpha`)
+and with or without a prefix. The dash follows Q1: spoken only when the part before it ends in a digit and the part
+after it starts a number. `NumericReadings.TryRangeUnit` (a range with a unit) hands a bare number, a typed hyphen, a
+number and a code letter (`3966-3B`, `800-63B`) to this reader and no longer reads it as a range. *Marks and symbols.* A
+symbol of the symbol table glued to a number or letters is read by its name for that position (`~10`, `#5` "number
+five", `≥3`, `§12`, `√9`, `∆t`, `±√2`), marks alone or glued to letters by their names (`™®`, `Brand™`), a hash glued to
+a word as "hashtag" or "pound" (a hex colour or a directive), a hashtag that starts with digits by its parts
+(`#2024-goals`), and the protocol version after capitals (`HTTP/2`).
 
 *Names.* A camel or Pascal case word is looked up as a listed mixed-case name, an acronym written in mixed case or the
 plural of a listed name (said as listed, or as written when the listing is the word), a name of `Mc` and a capitalized

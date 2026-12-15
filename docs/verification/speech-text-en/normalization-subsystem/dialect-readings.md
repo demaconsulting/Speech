@@ -35,6 +35,8 @@ between two digits. The direct tests build a span from `CodeWords` over a web ad
   word
 - **Hyphenated letters**: a capital letter beside a word, or after an unlisted capital run, is spoken as the letter
   with a silent hyphen; a listed letter-and-word compound keeps its hyphen
+- **A number joined to a code**: a number and a code part joined by a hyphen are one identifier on either side of the
+  number, with or without a prefix; a count before an ordinary word, a range, a date and a unit keep their readings
 - **Marks and symbols**: symbols, hash signs, emoticons, bracketed marks and heading markers are spoken by their
   symbol-table name or dropped as silent marks
 - **Names**: camel and Pascal case words are split into known words, acronyms and spelled pieces or read as listed;
@@ -76,6 +78,23 @@ A hyphen is silent next to a changed part (`pre-SCP-035` "S C P zero three five"
 `i7-12700K`, `o5-2`) and stays in an ordinary compound (`well-known`, `state-of-the-art`, `Epi-X`, `POST-TROPICAL`); a
 listed name such as `WI-FI` is said as listed. A standalone `--` is "dash dash", a dangling `COVID-` is silent and a
 spaced dash after a magnitude is left.
+
+##### A number joined to a code
+
+**Tests**: `DecisionTable_Normalize_NumberJoinedToACode_IsReadTheSameWithAndWithoutAPrefix`,
+`DecisionTable_Normalize_NumberHyphenCodeOrCount_IsReadAsPinned`,
+`NormalizationData_TryGetNameToken_GreekAndNatoWords_ArePrereleaseCodes`
+
+The matrix test reads five number classes (`3966`, `5001`, `045`, `173`, `12`) with ten code suffixes (`A`, `a`,
+`Alpha`, `alpha`, `ALPHA`, `Beta`, `B2`, `3B`, `IV`, `Omega-1`), each with and without `SCP-` and in four sentences
+(after a period, a comma, a possessive and in the middle), against expected words written by hand: `3966-A` "three nine
+six six A", `5001-A` "five thousand one A", `045-IV` "zero four five dash four", `3966-3B` "three nine six six dash
+three B", `3966-Omega-1` "three nine six six Omega one", `12-B` "twelve B", and the same words after "S C P". The pinned
+test holds what must not change (`pages 3-5`, `10-20`, `1990-1995`, dates, `10-12pm`, `10-20kg`, `5-10x`, the en dash
+ranges `5–10D` and `1–2D`, `2000-seat`, `12-Gauge`, `50-Hz`, `COVID-19`, `F-16`, `800-FLOWERS`, `1.2.3-beta`) and the
+owner's examples (`Experiment 3966-3B`, `Research 3966-Alpha`, `SP 800-63B` "S P eight hundred dash sixty three B"); the
+data test lists the Greek-letter and NATO words as `prerelease` tokens and tells a code part from an ordinary word or a
+unit.
 
 ##### Hyphenated letters
 

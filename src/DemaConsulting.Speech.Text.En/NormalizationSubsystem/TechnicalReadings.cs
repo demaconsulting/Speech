@@ -269,18 +269,18 @@ internal static class TechnicalReadings
     }
 
     /// <summary>
-    ///     Reads a vanity number (I-21): a toll-free code and letter words glued with dashes, <c>800-FLOWERS</c> "eight hundred flowers", <c>1-800-GOT-JUNK</c> "one eight hundred got junk".
+    ///     Reads a vanity number (I-21): a toll-free code (800, 833, 844, 855, 866, 877, 888) and letter words glued with dashes, <c>800-FLOWERS</c> "eight hundred flowers", <c>1-800-GOT-JUNK</c> "one eight hundred got junk"; a number of any other three digits joined to letters is a code (R56).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="index">The index of the mixed piece.</param>
     /// <param name="reading">The reading, when the piece is such a number.</param>
-    /// <returns><see langword="true"/> for the digit groups 3 or 1 and 3, then one or more groups of letters.</returns>
+    /// <returns><see langword="true"/> for a toll-free code, or 1 and a toll-free code, then one or more groups of letters.</returns>
     internal static bool TryVanity(CueContext cue, int index, out Reading reading)
     {
         reading = default;
         var parts = cue.Word(index).Split('-');
         var lead = parts.Length > 1 && parts[0] == "1" ? 1 : 0;
-        if (cue[index].PrefixLength > 0 || parts.Length < lead + 2 || parts[lead].Length != 3 || !parts[lead].All(char.IsAsciiDigit)
+        if (cue[index].PrefixLength > 0 || parts.Length < lead + 2 || parts[lead] is not ("800" or "833" or "844" or "855" or "866" or "877" or "888")
             || !parts.Skip(lead + 1).All(part => part.Length > 0 && char.IsAsciiLetterUpper(part[0]) && part.All(char.IsAsciiLetter)))
         {
             return false;

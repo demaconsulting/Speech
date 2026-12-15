@@ -681,7 +681,7 @@ internal enum NameTokenKind
     /// <summary>A product or license name that is a version cue (<c>iOS</c>, <c>Python</c>).</summary>
     Product,
 
-    /// <summary>A pre-release tag of a version (<c>beta</c>, <c>rc</c>).</summary>
+    /// <summary>A pre-release or stage tag of a version (<c>beta</c>, <c>rc</c>), or a Greek-letter or NATO word that is a code when a number is joined to it by a hyphen (<c>3966-Alpha</c>).</summary>
     Prerelease,
 }
 

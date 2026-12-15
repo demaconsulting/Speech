@@ -425,8 +425,8 @@ matches decides, and the last rule of every group is the default.
 - **Trigger**: 7 or 10 digits in 3-4 or 3-3-4 groups with `-`, `.`, space or `(555)`, `+cc`, after `Call`, `Dial`,
   `Fax`; vanity letters.
 - **Output**: Groups separated by commas, digits by I-60; service codes (911, 9-1-1) digit by digit.
-- **Also**: Vanity numbers read their letters as a word; `0800` is "oh eight hundred"; `x123` is an extension marker
-  like `ext.`.
+- **Also**: Vanity numbers (a toll-free code and letters: `800-FLOWERS`) read their letters as a word; any other three
+  digits joined to letters are a code (R56); `0800` is "oh eight hundred"; `x123` is an extension marker like `ext.`.
 - **Decided by**: T-03, T-04.
 - **Coverage**: 131 rows (1.3%); flagged: 2 conflict, 0 misfit, 0 partial.
 - **Examples**:
@@ -442,7 +442,10 @@ matches decides, and the last rule of every group is the default.
 - **Trigger**: Digit groups joined by `-`: SSN 3-2-4, ZIP+4, ISBN, card groups, account `1234-5678`, `SCP-049-2`,
   `12-3456`.
 - **Output**: SSN, ISBN and card groups with pauses and no dash; ZIP+4 "dash" between the five and the four, each
-  part by I-60; other groups by I-60 or I-61 joined by "dash".
+  part by I-60; other groups by I-60 or I-61 joined by "dash". A number joined by a hyphen to a code part (a letter in
+  either case, `3B`, `B2`, a Roman numeral, a capital initialism, a Greek-letter or NATO word) is an identifier on
+  either side of the number (`3966-A`, `3966-Alpha`, `3966-3B`, `800-63B`), read like the same code after a prefix; the
+  dash is spoken only between a digit and a number (R56).
 - **Decided by**: T-03, T-04, T-11.
 - **Coverage**: 156 rows (1.6%); flagged: 6 conflict, 5 misfit, 1 partial.
 - **Examples**:
@@ -665,7 +668,9 @@ matches decides, and the last rule of every group is the default.
   `between 5-10` "between five and ten"; `steps 1-2-3` "steps one, two, three"; a unit once at the end (Q34), a percent
   range once; a year range reads both years.
 - **Also**: A slash year pair (`2024/25`) and an ellipsis between numbers (`1…5`) read "to"; `between 8 to 10` is
-  "between eight and ten".
+  "between eight and ten". A typed hyphen between a number and a number with a code letter glued to it (`3966-3B`,
+  `800-63B`) is no range but an identifier with a dash (R56); an en dash keeps the range (`5–10D`), and so do a unit, a
+  times sign and a meridiem after the second number (`10-20kg`, `5-10x`, `10-12pm`).
 - **Decided by**: T-04, T-14.
 - **Coverage**: 304 rows (3.1%); flagged: 3 conflict, 0 misfit, 0 partial.
 - **Examples**:
@@ -1440,7 +1445,9 @@ clear.
 
 ### T-11 Hyphens
 
-1. Between two digit groups (`800-63B` too) -> "dash" (I-22).
+1. Between two digit groups (`800-63B` too) -> "dash" (I-22). The same holds with or without a prefix: the hyphen is
+   spoken only when the part before it ends in a digit and the part after it starts a number (`3966-3B`, `3966-IV`,
+   `SCP-3966-3B`); a code letter or word after a number (`3966-A`, `3966-Alpha`) is silent (R56).
 2. Inside a URL, path, file name or flag -> "dash" (I-16, I-17), even before a letter-digit token.
 3. A standalone `--`: in a command or code context (inside backticks, or within three words after a command name from
    the `command` cue group, as in `git checkout -- file.txt`; a flag with its name glued to it is item 2) -> "dash
@@ -1451,7 +1458,9 @@ clear.
    apart and the hyphen is silent, unless the token is a letter compound of L-03 that keeps its hyphen (`T-shirt`,
    `X-ray`; R52). A compound of two ordinary words stays unchanged here (item 6): the word pronouncer reads each of its
    parts as a word with its own stress where the compound ends in an `-ing` participle (R52).
-6. Default -> unchanged (a compound word).
+6. Default -> unchanged (a compound word). A plain count before an ordinary word (`2000-seat`, `12-Gauge`, `50-Hz`) is a
+   number; a number joined to a code part (a letter, a capital initialism, `B2`, `3B`, a Roman numeral, a Greek-letter
+   or NATO word in any case) is an identifier on either side of the number (R56).
 
 ### T-12 Marks, brackets and symbols
 

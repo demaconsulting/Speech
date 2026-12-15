@@ -1038,6 +1038,46 @@ public sealed class NormalizationDataTests
         Assert.Equal("not applicable", compound.Spoken);
     }
 
+    /// <summary>
+    ///     Proves the Greek-letter names and the NATO words are listed in lower case as pre-release codes, each said as written, with
+    ///     the words that are ordinary count words left out (<c>kilo</c>), and that the one fact of R56 tells a code part from an ordinary word or a unit.
+    /// </summary>
+    [Fact]
+    public void NormalizationData_TryGetNameToken_GreekAndNatoWords_ArePrereleaseCodes()
+    {
+        // Arrange
+        var data = NormalizationData.Default;
+        var words = new[]
+        {
+            "alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa", "lambda", "mu", "nu", "xi", "omicron", "pi", "rho", "sigma", "tau",
+            "upsilon", "phi", "chi", "psi", "omega", "alfa", "bravo", "charlie", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "lima", "mike", "november",
+            "oscar", "papa", "quebec", "romeo", "sierra", "tango", "uniform", "victor", "whiskey", "yankee", "zulu",
+        };
+
+        // Act / Assert: each word is a pre-release code said as written, and a code part in any case and with a possessive
+        foreach (var word in words)
+        {
+            Assert.True(data.TryGetNameToken(word, out var token), word);
+            Assert.Equal(NameTokenKind.Prerelease, token.Kind);
+            Assert.Equal(word, token.Spoken);
+            Assert.True(NumericFacts.IsCodePart(data, word), word);
+            Assert.True(NumericFacts.IsCodePart(data, char.ToUpperInvariant(word[0]) + word[1..]), word);
+            Assert.True(NumericFacts.IsCodePart(data, word.ToUpperInvariant()), word);
+            Assert.True(NumericFacts.IsCodePart(data, word + "'s"), word);
+        }
+
+        // Assert: a code part is a letter that no unit names, capitals, a part with a digit; an ordinary word, a unit and a lower-case unit letter are not
+        foreach (var code in new[] { "A", "a", "B2", "3B", "IV", "ES", "BLK", "Omega" })
+        {
+            Assert.True(NumericFacts.IsCodePart(data, code), code);
+        }
+
+        foreach (var other in new[] { "seat", "year", "Gauge", "Star", "Eleven", "Safe", "Foundation", "kilo", "Hz", "kg", "m", "s", "h", "g", string.Empty })
+        {
+            Assert.False(NumericFacts.IsCodePart(data, other), other);
+        }
+    }
+
     /// <summary>Proves the established hyphen compounds are matched in every case, also with a plural or possessive s, and that an unlisted compound is not matched.</summary>
     [Fact]
     public void NormalizationData_IsHyphenCompound_ListedForm_MatchesInEveryCaseAndWithAPlural()
