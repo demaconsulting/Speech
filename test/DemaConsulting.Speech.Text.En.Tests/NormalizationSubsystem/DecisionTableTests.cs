@@ -231,7 +231,9 @@ public sealed class DecisionTableTests
     [InlineData("The label says 1995-97 near the door.", "The label says nineteen ninety five to ninety seven near the door.")]
     [InlineData("She wrote 1990\u20132000 on the sign.", "She wrote nineteen ninety to two thousand on the sign.")]
     [InlineData("Between 1914-1917 it ended.", "Between nineteen fourteen and nineteen seventeen it ended.")]
-    [InlineData("The festival is June 5-7 downtown.", "The festival is June fifth to seventh downtown.")]
+    [InlineData("The festival is June 5-7 downtown.", "The festival is June fifth through seventh downtown.")]
+    [InlineData("January 1st – 14th, 2012: x", "January first through fourteenth, twenty twelve: x")]
+    [InlineData("It was December 26-29th, 2011.", "It was December twenty sixth through twenty ninth, twenty eleven.")]
     [InlineData("The label says 1999-00 near the door.", "The label says one nine nine nine dash zero zero near the door.")]
     [InlineData("I saw -3.5 in the notes.", "I saw minus three point five in the notes.")]
     [InlineData("She wrote .5 on the sign.", "She wrote zero point five on the sign.")]
@@ -274,6 +276,8 @@ public sealed class DecisionTableTests
     [InlineData("It dropped to -5 C overnight and will reach 20 C by noon.", "It dropped to minus five degrees Celsius overnight and will reach twenty degrees Celsius by noon.")]
     [InlineData("Open file 033-D now.", "Open file zero three three D now.")]
     [InlineData("Order at 800-FLOWERS today.", "Order at eight hundred flowers today.")]
+    [InlineData("It moves at .0018c now.", "It moves at point zero zero one eight C now.")]
+    [InlineData("It moves at 0.5c and .5c now.", "It moves at zero point five C and point five C now.")]
     public void DecisionTable_Normalize_BareDigitGroup_FollowsTheT01Rules(string text, string expected)
     {
         // Act

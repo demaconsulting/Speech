@@ -556,8 +556,10 @@ public sealed class RenderingSubsystemTests
         // Assert: ree plus the word, with the stress of the word
         Assert.Equal("pəɹfˈɔɹmɪŋ ɹˌikəntˈAnmənt ɪtsˈɛlf. pɹipˈɛɹ fˈɔɹ ɹifˈIɹɪŋ.", new MisakiRenderer().Render(unlisted));
 
-        // Assert: a listed word, a hyphenated form and a vowel after the prefix are as before
-        Assert.Equal("ɹəbˈɪld ɹəfˈIɹɪŋ ɹiˌænəmˈAɾɪŋ", new MisakiRenderer().Render(unchanged));
+        // Assert: a listed word and a vowel after the prefix are as before; the hyphenated re- and pre- before a consonant are the full vowel with a secondary stress
+        // Assert: a listed word and a vowel after the prefix are as before; the hyphenated re- and pre- before a consonant are the prefix as a stressed word of its own
+        Assert.Equal("ɹəbˈɪld ɹˈi fˈIɹɪŋ ɹiˌænəmˈAɾɪŋ", new MisakiRenderer().Render(unchanged));
+        Assert.Equal("ə pɹˈi pɹˈɪntᵻd ædvˈɛnʧəɹ", new MisakiRenderer().Render(Phonemizer.Phonemize("a pre-printed adventure")));
     }
 
     /// <summary>Proves both models stress the first part of a hyphenated compound and give the later parts a secondary stress, so the voice reads one compound word and not two stressed words with a break between them; a French <c>X-à-Y</c> phrase has its primary stress on the last element and a secondary stress on the first, in both models.</summary>
@@ -966,7 +968,7 @@ public sealed class RenderingSubsystemTests
     [InlineData("prepare", "pɹipˈɛɹ", "pɹᵻpˈɛɹ")]
     [InlineData("pretend", "pɹitˈɛnd", "pɹᵻtˈɛnd")]
     [InlineData("presented", "pɹizˈɛntᵻd", "pɹᵻzˈɛntᵻd")]
-    [InlineData("pre-digestion", "pɹidIʤˈɛsʧən", "pɹᵻdaɪdʒˈɛstʃən")]
+    [InlineData("pre-digestion", "pɹˈi dIʤˈɛsʧən", "pɹˌiːdaɪdʒˈɛstʃən")]
     [InlineData("predigestion", "pɹidIʤˈɛsʧən", "pɹᵻdaɪdʒˈɛstʃən")]
     public void RenderingSubsystem_SoundRules_UnstressedIyBeforeAVowelOrInInitialPre_IsATenseIForKokoro(string word, string kokoro, string piper)
     {
@@ -1094,7 +1096,7 @@ public sealed class RenderingSubsystemTests
         var rendered = sentences.Select(s => new MisakiRenderer().Render(Phonemizer.Phonemize(s)).Replace(open.ToString(), string.Empty, StringComparison.Ordinal).Replace(close.ToString(), string.Empty, StringComparison.Ordinal)).ToArray();
 
         // Assert: identical once the quote marks of the first form are set aside, with the tense i of pre-
-        Assert.All(rendered, text => Assert.Contains("pɹidIʤˈɛsʧən", text, StringComparison.Ordinal));
+        Assert.All(rendered, text => Assert.Contains("pɹˈi dIʤˈɛsʧən", text, StringComparison.Ordinal));
         Assert.Equal(rendered[0], rendered[2]);
         Assert.Equal(rendered[1].Replace("\"", string.Empty, StringComparison.Ordinal), rendered[2]);
     }

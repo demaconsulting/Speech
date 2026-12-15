@@ -311,6 +311,9 @@ internal enum CueGroup
     /// <summary>A word before a number that makes it an identifier (<c>Flight</c>, <c>Room</c>, <c>#</c>).</summary>
     Identifier,
 
+    /// <summary>A singular document-label noun before a pair of dashed numbers that makes the pair an identifier read with "dash" (<c>Addendum 176-1</c>, <c>Exhibit 2-3</c>), where a single number after it keeps its own reading (<c>Test 2024</c>).</summary>
+    PairLabel,
+
     /// <summary>A word before a number that makes it a phone number (<c>Call</c>, <c>Dial</c>).</summary>
     Phone,
 

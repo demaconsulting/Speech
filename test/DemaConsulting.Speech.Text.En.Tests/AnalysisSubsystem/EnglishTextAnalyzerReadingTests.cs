@@ -1010,6 +1010,30 @@ public sealed class EnglishTextAnalyzerReadingTests
     }
 
     /// <summary>
+    ///     Proves the embedded model reads <i>live</i> as the adjective (not recorded) after a copula and "must be" (the listener-flagged
+    ///     <i>the performance must be live</i> was read as the verb at 0.95) while the verb <i>live</i> after a modal and a subject keeps its reading.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="expected">The reading of <i>live</i> that the sentence must get.</param>
+    [Theory]
+    [InlineData("The performance must be live; recordings of the piece have no effect.", "live.adj")]
+    [InlineData("Tonight's concert is live from the arena.", "live.adj")]
+    [InlineData("The family must live near the school.", "live.verb")]
+    public void EnglishTextAnalyzer_Analyze_LiveAfterACopula_GetsTheReadingTheListenerExpected(string text, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf("live", StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+    }
+
+    /// <summary>
     ///     Creates an analyzer over a counting model source.
     /// </summary>
     /// <param name="source">The model source.</param>

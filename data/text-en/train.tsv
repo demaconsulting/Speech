@@ -20407,3 +20407,17 @@ syn4-662	resume	resume.noun	The staffing agency collects resumes from local grad
 syn4-663	resume	resume.noun	Typed resumes look neater than handwritten ones.	6	13	synthetic-v4	CC0-1.0	train
 syn4-664	resume	resume.noun	The applicant resumes sat unread on the desk.	14	21	synthetic-v4	CC0-1.0	train
 syn4-665	resume	resume.noun	Company resumes are kept on file for one year.	8	15	synthetic-v4	CC0-1.0	train
+syn4-666	live	live.adj	The wedding must be live, because the couple refuses to release a recording.	20	24	synthetic-v4	CC0-1.0	train
+syn4-667	live	live.adj	Tonight the debate will be live from the main hall.	27	31	synthetic-v4	CC0-1.0	train
+syn4-668	live	live.adj	The orchestra insisted that the broadcast stay live for the whole evening.	47	51	synthetic-v4	CC0-1.0	train
+syn4-669	live	live.adj	Every show on the festival stage is live, with no backing tracks.	36	40	synthetic-v4	CC0-1.0	train
+syn4-670	live	live.adj	The score must be live; a studio version would defeat the point.	18	22	synthetic-v4	CC0-1.0	train
+syn4-671	live	live.adj	His album is a live recording from a small club in Leeds.	15	19	synthetic-v4	CC0-1.0	train
+syn4-672	live	live.adj	The interview was live, so nobody could cut a single line.	18	22	synthetic-v4	CC0-1.0	train
+syn4-673	live	live.adj	Both sets are live and neither will appear on any record.	14	18	synthetic-v4	CC0-1.0	train
+syn4-674	live	live.adj	Ticket holders will see a live reading, not a playback.	26	30	synthetic-v4	CC0-1.0	train
+syn4-675	live	live.adj	That track is live, taken from the second night of the tour.	14	18	synthetic-v4	CC0-1.0	train
+syn4-676	live	live.verb	Most of the staff must live near the harbor.	23	27	synthetic-v4	CC0-1.0	train
+syn4-677	live	live.verb	The tenants will live in the east wing until spring.	17	21	synthetic-v4	CC0-1.0	train
+syn4-678	live	live.verb	Those who live alone should keep a spare key with a neighbor.	10	14	synthetic-v4	CC0-1.0	train
+syn4-679	live	live.verb	The old couple must live on a small pension.	20	24	synthetic-v4	CC0-1.0	train

@@ -932,7 +932,6 @@ ex-008560	numeric idea (I-31), or numeric context decides
 ex-008562	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008568	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008571	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-008573	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008577	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008594	numeric : 7200 rpm expands here but is spelled R P M in ex-001175 and ex-005655 (same word, other labels)
 ex-008600	numeric : mmHg standing alone expands to the unit name
@@ -1103,7 +1102,6 @@ ex-009319	no rule yet: the label reads 'Vec colon colon new' where the engine sa
 ex-009323	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009334	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009335	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-009338	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009340	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009344	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009345	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows

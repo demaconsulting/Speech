@@ -123,6 +123,23 @@ internal sealed class WordPronouncer
     };
 
     /// <summary>
+    ///     The prefixes of <see cref="CompoundPrefixForms"/> that keep their full vowel, with a secondary stress, before a consonant of the word after a hyphen
+    ///     (<i>pre-printed</i>, <i>re-firing</i> read with the long vowel IY2 of the prefix, not the reduced IY0); the hyphenated counterpart of <see cref="FullVowelPrefixes"/>, a small curated list.
+    /// </summary>
+    private static readonly Dictionary<string, Pronunciation> HyphenFullVowelPrefixes = new(StringComparer.Ordinal)
+    {
+        ["re"] = Pronunciation.Parse("R IY2"),
+        ["pre"] = Pronunciation.Parse("P R IY2"),
+    };
+
+    /// <summary>The same prefixes with the primary stress they have as a word of their own, for the compound spoken as separate words.</summary>
+    private static readonly Dictionary<string, Pronunciation> HyphenStressedPrefixes = new(StringComparer.Ordinal)
+    {
+        ["re"] = Pronunciation.Parse("R IY1"),
+        ["pre"] = Pronunciation.Parse("P R IY1"),
+    };
+
+    /// <summary>
     ///     The prefixes that, written with a hyphen before a word, keep the primary stress on that word (<c>re-enter</c>,
     ///     <c>non-fiction</c>, <c>ex-wife</c>), with the sound and weak stress they have as a prefix. In the dictionary
     ///     the primary stress is on the root for 99 percent of the words with <c>un-</c>, 96 of <c>dis-</c>, 95 of <c>mis-</c>,
@@ -1113,11 +1130,18 @@ internal sealed class WordPronouncer
         var source = PronunciationSource.Lexicon;
         var starts = new List<int>();
         var plainWords = parts.Length > 1;
+        Pronunciation? stressedPrefix = null;
         for (var i = 0; i < parts.Length; i++)
         {
             var part = parts[i];
             var prefixForm = i == 0 && parts.Length > 1 && CompoundPrefixForms.TryGetValue(part, out var form0) ? form0 : null;
 
+            // The curated prefixes of HyphenFullVowelPrefixes (pre-printed, re-firing) keep their full vowel with a secondary stress before a consonant, so a voice says the long vowel and not the reduced one
+            if (prefixForm is not null && HyphenFullVowelPrefixes.TryGetValue(part, out var fullForm) && !"aeiouy".Contains(parts[1][0], StringComparison.Ordinal))
+            {
+                prefixForm = fullForm;
+                stressedPrefix = HyphenStressedPrefixes[part];
+            }
             // A single letter as the first element (A-list, T-shirt) is the letter, spoken by its name, not the dictionary word of
             // that letter (a is the article first); a lower-case a that is the archaic or interjection prefix, and the French à (à-la-carte), keep the article
             if (i == 0 && prefixForm is null && parts.Length > 1 && part.Length == 1 && !accentedFirst && !IsArticlePrefix(parts, capitalized) && LetterNames.TryGet(part[0], out var letterName))
@@ -1157,6 +1181,15 @@ internal sealed class WordPronouncer
 
         // An unlisted compound of known words that ends in an -ing participle (reality-bending) is two words to a voice that stresses each: keep the stress each element has
         var apart = plainWords && !frenchPhrase && listed.Count == 0 && IsParticiple(parts[^1]) ? result : null;
+
+        // A curated prefix and one word (pre-printed, pre-war) is the stressed prefix and the word, each with its own stress, so a voice that drops a secondary stress before a primary one still says the long vowel of the prefix;
+        // a closed spelling the dictionary lists (prewar) gives its own stress pattern to the whole word, which must not reduce the prefix again
+        if (apart is null && stressedPrefix is not null && parts.Length == 2 && starts.Count == 1)
+        {
+            apart = stressedPrefix.Append(result.Phones[starts[0]..]);
+            stressedPhones = HyphenFullVowelPrefixes[parts[0]].Append(stressedPhones.Phones[starts[0]..]);
+        }
+
         return new PronouncedWord(stressedPhones, source, starts, apart);
     }
 

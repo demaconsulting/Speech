@@ -712,6 +712,8 @@ public sealed class PhonemizerSubsystemTests
         var rebuild = pronouncer.Pronounce("rebuild", null);
         var reanimating = pronouncer.Pronounce("reanimating", null);
         var hyphenated = pronouncer.Pronounce("re-firing", null);
+        var preprinted = pronouncer.Pronounce("pre-printed", null);
+        var reenter = pronouncer.Pronounce("re-enter", null);
         var unfollow = pronouncer.Pronounce("unfollow", null);
         var unknown = pronouncer.Pronounce("re" + "xyz", null);
 
@@ -720,10 +722,14 @@ public sealed class PhonemizerSubsystemTests
         Assert.Equal("R IY2 F AY1 R IH0 NG", refiring!.Pronunciation.ToString());
         Assert.Equal(PronunciationSource.Morphology, refiring.Source);
 
-        // Assert: a listed word, a vowel after the prefix, a hyphenated form, another prefix and an unknown remainder are as before
+        // Assert: the hyphenated pre- and re- keep the full vowel with a secondary stress before a consonant (pre-printed: P R IY2 ...), and not before a vowel (re-enter)
+        Assert.Equal("R IY2 F AY1 R IH0 NG", hyphenated!.Pronunciation.ToString());
+        Assert.StartsWith("P R IY2 P R IH1 N", preprinted!.Pronunciation.ToString(), StringComparison.Ordinal);
+        Assert.StartsWith("R IY0 EH1 N", reenter!.Pronunciation.ToString(), StringComparison.Ordinal);
+
+        // Assert: a listed word, a vowel after the prefix, another prefix and an unknown remainder are as before
         Assert.Equal("R IY0 B IH1 L D", rebuild!.Pronunciation.ToString());
         Assert.Equal("R IY0 AE2 N AH0 M EY1 T IH0 NG", reanimating!.Pronunciation.ToString());
-        Assert.Equal("R IY0 F AY1 R IH0 NG", hyphenated!.Pronunciation.ToString());
         Assert.StartsWith("AH0 N F AA1 L", unfollow!.Pronunciation.ToString(), StringComparison.Ordinal);
         Assert.Equal(PronunciationSource.LetterToSound, unknown!.Source);
     }

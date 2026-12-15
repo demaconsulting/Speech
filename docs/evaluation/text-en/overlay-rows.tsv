@@ -884,3 +884,4 @@ regression	reg-0647	golden-readings	-	no	-	id.contraction	id.contraction	id.cont
 regression	reg-0648	golden-readings	-	no	-	id.psyche	id.psyche	id.psyche	no
 regression	reg-0649	listening	-	no	-	present.adj-noun	present.adj-noun	present.adj-noun	no
 regression	reg-0650	listening	-	no	-	resume.verb	resume.verb	resume.verb	no
+regression	reg-0651	listening	-	no	-	live.adj	live.adj	live.adj	no
