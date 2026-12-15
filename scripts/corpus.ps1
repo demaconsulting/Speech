@@ -156,7 +156,12 @@ function Show-Rows([string]$title, $rows, [scriptblock]$detail) {
 if ($Explain) {
     if (-not $NoBuild) { Invoke-IncrementalBuild $cliProject }
     $dll = Join-Path $cliProject 'bin/Release/net10.0/DemaConsulting.Speech.Cli.dll'
-    $output = dotnet $dll analyze --explain --text $Explain
+    $output = @(dotnet $dll analyze --explain --text $Explain 2>&1 | ForEach-Object { "$_" })
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "speech-cli analyze failed (exit $LASTEXITCODE):"
+        $output | ForEach-Object { Write-Host "  $_" }
+        exit 1
+    }
     # The banner lines are noise
     $output | Where-Object { $_ -notmatch '^(Speech CLI version|Copyright \(c\))' } | ForEach-Object { Write-Host $_ }
 
@@ -174,7 +179,7 @@ if ($Explain) {
             $rel = [System.IO.Path]::GetRelativePath($root, $h.Path) -replace '\\', '/'
             Write-Host "    code  ${rel}:$($h.LineNumber)  $($h.Line.Trim() -replace '\s+', ' ' | ForEach-Object { if ($_.Length -gt 110) { $_.Substring(0, 110) } else { $_ } })"
         }
-        $family = $rule -replace '\.\d+$', ''
+        $family = $rule -replace '\.(\d+|default)$', ''
         $doc = Select-String -Path $ideas -Pattern "^#{2,4} $([regex]::Escape($family))\b" | Select-Object -First 1
         if ($doc) { Write-Host "    doc   ${ideas}:$($doc.LineNumber)  $($doc.Line)" }
     }

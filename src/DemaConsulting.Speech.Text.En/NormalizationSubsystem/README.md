@@ -8,6 +8,7 @@ Fixing a listening flag here? Do not read these files to find the rule. Run
 data rows. The symptom-to-file map, the test selection and the documentation rule are in "Fast path for listening
 flags" at the top of `docs/technical_overview/listening-loop.md`.
 
-- A rule is recorded only in `data/normalization-examples/CONVENTIONS.md` and the corpus
-  (`data/normalization-examples/examples.tsv`), never in a per-rule requirement, design or verification page.
-- The rule ids (`T-nn.m`) of `DecisionTable.cs` and `IDEAS.md` must be equal (`SpecConsistencyTests`).
+- Owner decisions and examples are recorded in `data/normalization-examples/CONVENTIONS.md` and the corpus
+  (`data/normalization-examples/examples.tsv`).
+- A new decision-table rule id (`T-nn.m`) must also be in the `IDEAS.md` catalog; `SpecConsistencyTests` enforces it.
+- Requirements, design and verification docs are per software item, never per rule.

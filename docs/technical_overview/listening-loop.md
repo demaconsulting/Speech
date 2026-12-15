@@ -61,12 +61,12 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
   of seven normalizer and lexicon commits moved no golden, model, record or manifest.
 - **Kokoro model package code** (not the front end): the Kokoro tests in full, including `Generate_Real*`.
 
-**Documentation rule.** Requirements, design and verification documents exist per software item (a unit or a file),
-never per rule: touch them only when the responsibility or interface of an item changes. A rule is recorded only in
-`data/normalization-examples/CONVENTIONS.md` (a `### Rn:` block; the next free number is `R59`; the corpus test reads
-the defined ids from that file, so no test edit is needed) and in the corpus rows. A new decision-table rule also gets
-its `IDEAS.md` entry with the same rule id, which `SpecConsistencyTests` checks. Do not write a plan document for a flag
-batch.
+**Documentation rule.** Owner decisions and examples are recorded in `data/normalization-examples/CONVENTIONS.md` (a
+`### Rn:` block; the next free number is `R59`; the corpus test reads the defined ids from that file, so no test edit is
+needed) and in the corpus rows. A new decision-table rule id must also be in the `IDEAS.md` catalog, which
+`SpecConsistencyTests` enforces. Requirements, design and verification documents are per software item (a unit or a
+file), never per rule: touch them only when the responsibility or interface of an item changes. Do not write a plan
+document for a flag batch.
 
 Measurements against reference engines and held-out data say how often the front end agrees with a label, but only a
 listener hears what a voice actually says. The quality of the spoken output is therefore improved in a loop that starts
@@ -176,9 +176,10 @@ the error cannot return unnoticed:
   sentence that allows two readings is split into one unambiguous sentence per reading, and a golden or listening
   sentence may never become a training row.
 
-A flag fix is corpus rows plus a rule or data tweak, a corpus run and the targeted tests. The rule itself is recorded
-only in `data/normalization-examples/CONVENTIONS.md` and the corpus rows. Requirements, design and verification
-documents are touched only when the responsibility or the interface of a software item changes, never per rule.
+A flag fix is corpus rows plus a rule or data tweak, a corpus run and the targeted tests. Owner decisions and examples
+are recorded in `data/normalization-examples/CONVENTIONS.md` and the corpus rows. A new decision-table rule id must also
+be in the `IDEAS.md` catalog, which `SpecConsistencyTests` enforces. Requirements, design and verification documents are
+per software item, never per rule: they are touched only when the responsibility or the interface of an item changes.
 
 ## Record the Finding
 
