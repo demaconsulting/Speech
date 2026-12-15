@@ -81,6 +81,24 @@ public sealed class TextNormalizerTests
         Assert.Equal(expected, aligned.ApplySpokenForms());
     }
 
+    /// <summary>Proves the medical initialisms of the curated list are spelled, EEG included (it is a dictionary word, so the shape rule would leave it as a word), with its plural and possessive, and that the neighboring initialisms keep their readings (EKG and ECG are left as written here and spelled by the phonemizer, as before).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The spoken text.</param>
+    [Theory]
+    [InlineData("Subject's vitals and EEG are monitored for biological response.", "Subject's vitals and E E G are monitored for biological response.")]
+    [InlineData("Two EEGs were normal.", "Two E E Gs were normal.")]
+    [InlineData("The EEG's trace was flat.", "The E E G's trace was flat.")]
+    [InlineData("The EKG, the ECG, the MRI of the CSF were normal.", "The EKG, the ECG, the M R I of the C S F were normal.")]
+    public void NormalizationEngine_Normalize_EegAndItsNeighbors_AreSpelled(string text, string expected)
+    {
+        // Act
+        var aligned = Normalize(text);
+
+        // Assert
+        AssertContract(aligned);
+        Assert.Equal(expected, aligned.ApplySpokenForms());
+    }
+
     /// <summary>Proves several dates in one text are read in one pass, each with its own rule, and the text between them is untouched.</summary>
     [Fact]
     public void NormalizationEngine_Normalize_SeveralDates_AreReadInOnePassWithTheirOwnRules()

@@ -768,6 +768,7 @@ public sealed class NormalizationDataTests
     /// <param name="spoken">The expected spoken form.</param>
     [Theory]
     [InlineData("FBI", "F B I")]
+    [InlineData("EEG", "E E G")]
     [InlineData("NASA", "NASA")]
     [InlineData("JSON", "jay-son")]
     [InlineData("OK", "okay")]

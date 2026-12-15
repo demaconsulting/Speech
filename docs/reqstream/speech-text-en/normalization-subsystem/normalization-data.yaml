@@ -134,6 +134,7 @@ sections:
                   - NormalizationData_TryGetAcronym_ListedForm_ReturnsTheSpokenForm
                   - NormalizationData_TryGetAcronym_WrongCaseOfExactRow_IsNotFound
                   - NormalizationData_TryGetAcronym_AmbiguousWords_AreMarkedAmbiguous
+                  - NormalizationEngine_Normalize_EegAndItsNeighbors_AreSpelled
                   - NormalizationData_GetAbbreviations_GuardedReading_CarriesItsConditions
                   - NormalizationData_GetUnits_LetterSymbol_HasOneReadingPerCue
                   - NormalizationData_TryGetUnit_ListedSymbol_ReturnsItsNames
