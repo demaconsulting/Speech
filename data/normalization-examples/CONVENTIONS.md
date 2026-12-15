@@ -409,10 +409,10 @@ sections and refine these rounds.
 
 ### R5: Month names
 
-- **Decision**: Months are recognized in any case, except the lower-case `may` (R57 amends this: it is the modal verb
-  and never the month). A counted noun right after the number cancels the date reading.
+- **Decision**: Months are recognized in any case. A counted noun right after the number cancels the date reading. The
+  one exception is the modal `may` after a number (R57).
 - **Examples**:
-  - may 5 → may five (R57; was "May fifth")
+  - may 5 → May fifth
   - May 5 → May fifth
   - May 5 people → May, five people
   - Dec. 25 people → December, twenty five people
@@ -885,19 +885,20 @@ Their numbers are stable and never reused.
 ### R56: A number joined to a code by a hyphen is an identifier
 
 - **Decision**: A number and a part joined by a hyphen are an identifier when the part is a code, on either side of the
-  number: a letter in either case, letters and digits (`3B`, `B2`), a Roman numeral, a capital initialism, or a
-  Greek-letter or NATO word in any case (`Alpha`, `omega`, `Zulu`). The number is read as the same code would be after a
-  prefix: `3966-A` is "three nine six six A", like `SCP-3966-A` without "S C P". R55 applies to D00D and D000
-  (`5001-A` is "five thousand one A"); a one or two digit number is said as a number (`12-B` is "twelve B", like
-  `SCP-12-B`). The hyphen follows Q1 and is the same with or without a prefix: "dash" only when the part before it ends
-  in a digit and the part after it starts a number (`3966-3B`, `3966-IV`), otherwise silent (`3966-A`, `3966-B2`,
-  `3966-Alpha`, `3966-Omega-1`). A count before an ordinary word or a unit stays a number (`2000-seat`, `12-Gauge`,
-  `50-Hz`); a range, a date and a number with a unit or a meridiem keep their readings (`pages 3-5`, `1990-1995`,
-  `10-20kg`, `10-12pm`); an en dash is a range (`5–10D`); a vanity number is a toll-free number (`800-FLOWERS`). A
-  letter that is a unit symbol is a code when it is a capital (`3966-W`) and a unit when it is lower case (`10000-m`).
-  Capitals spelled as a word keep their spelling (`3966-ALPHA` is "three nine six six A L P H A", as `SCP-3966-ALPHA`).
-  The Greek-letter and NATO words are the curated kind `prerelease` of `name-tokens.tsv`; `kilo` and `x-ray` are left
-  out because they are ordinary words.
+  number: a letter in either case, letters and digits (`3B`, `B2`), a Roman numeral, a capital initialism, a
+  Greek-letter word in any case (`Alpha`, `omega`) or a NATO word with a capital (`Zulu`, `HOTEL`). The number is read
+  as the same code would be after a prefix: `3966-A` is "three nine six six A", like `SCP-3966-A` without "S C P". R55
+  applies to D00D and D000 (`5001-A` is "five thousand one A"); a one or two digit number is said as a number (`12-B` is
+  "twelve B", like `SCP-12-B`). The hyphen follows Q1 and is the same with or without a prefix: "dash" only when the
+  part before it ends in a digit and the part after it starts a number (`3966-3B`, `3966-IV`), otherwise silent
+  (`3966-A`, `3966-B2`, `3966-Alpha`, `3966-Omega-1`). A count before an ordinary word or a unit stays a number
+  (`2000-seat`, `12-Gauge`, `50-Hz`, `150-hotel`, `3966-final`); a range, a date and a number with a unit or a meridiem
+  keep their readings (`pages 3-5`, `1990-1995`, `10-20kg`, `10-12pm`); an en dash is a range (`5–10D`); a vanity number
+  is a toll-free number (`800-FLOWERS`). A letter that is a unit symbol is a code when it is a capital (`3966-W`) and a
+  unit when it is lower case (`10000-m`). A Greek-letter or NATO word in capitals is the word (`3966-ALPHA` is "three
+  nine six six alpha", as `SCP-3966-ALPHA`; a word of up to three letters such as `PI` stays spelled). The words are the
+  curated kinds `greek` and `nato` of `name-tokens.tsv`; `kilo` and `x-ray` are left out because they are ordinary
+  words.
 - **History**: `3966-A`, `3966-Alpha` and `3966-3B` read as a cardinal or as a range ("three thousand nine hundred sixty
   six to three B") while `SCP-3966-A` read as a code: the reading depended on whether letters stood before the number,
   and `3966-3B` differed with a possessive. The count exception of the hyphen reader ("a plain count before a word") was
@@ -915,22 +916,21 @@ Their numbers are stable and never reused.
   - a 2000-seat hall → a two thousand seat hall
   - 5–10D → five to ten D
 
-### R57: A lower-case "may" is never the month
+### R57: A lower-case "may" after a number and before a word is the verb
 
-- **Decision**: A word `may` written with a lower-case first letter is the modal verb, never the month: no date is read
-  around it. `no fewer than 3 may enter` is "no fewer than three may enter" (the voice read "the third of May"), `may 5`
-  is "may five", `15 may 2027` is "fifteen may two thousand twenty seven" and `It may 5th be` is "It may fifth be".
-  `May` and `MAY` stay months (`May 5` is "May fifth", `MAY 5` too), and every other month keeps its reading in any case
-  (`march 3` is "March third"). This amends R5 for May only: R5 said that months are recognized in any case and read
-  `may 5` as "May fifth". The fact is in the decision table (`NumericFacts.IsModalMay`), not in the calendar data, which
-  still lists `may`.
-- **History**: The calendar lookup is case-insensitive, so every `may` beside a number was a date; the count words
-  "no fewer than 3 may enter" were heard as a date. The six rows that carried the old label (ex-000632, ex-001432,
-  ex-001446, ex-001448, ex-001856, ex-008247) were relabeled under this decision. Left as it is (not this decision):
-  `we march 3 miles` is read "we March, three miles" by the counted-noun rule of T-13.
+- **Decision**: A word `may` written with a lower-case first letter, standing after a number and not before one, is the
+  modal verb and no month: `no fewer than 3 may enter` is "no fewer than three may enter" (the voice read "the third of
+  May"). Before a number it stays the month as R5 says (`may 5` is "May fifth", `15 may 2027` is "the fifteenth of May
+  twenty twenty seven", `It may 5th be` is "It May fifth be"). `May` and `MAY` stay months, and every other month keeps
+  its reading in any case (`march 3` is "March third"). The fact is in the decision table (`NumericFacts.IsModalMay`),
+  not in the calendar data, which still lists `may`.
+- **History**: The calendar lookup is case-insensitive, so every `may` beside a number was a date; "no fewer than 3 may
+  enter" was heard as a date. A first version made every lower-case `may` the verb and relabeled six rows; the owner
+  kept R5 and narrowed the rule to the position after a number. Left as it is (not this decision): `we march 3 miles`
+  is read "we March, three miles" by the counted-noun rule of T-13.
 - **Examples**:
   - no fewer than 3 may enter → no fewer than three may enter
-  - I saw may 5 in the notes → I saw may five in the notes
+  - I saw may 5 in the notes → I saw May fifth in the notes
   - May 5 → May fifth
   - MAY 5 → May fifth
   - march 3 → March third

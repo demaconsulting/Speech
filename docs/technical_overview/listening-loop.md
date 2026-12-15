@@ -149,7 +149,7 @@ change moved. Take the case through these steps:
    - **(b) A new owner convention** in `data/normalization-examples/CONVENTIONS.md`, a `Qn` or `Rn` decision that
      changes labels. `R49` is one: a leading `#` and a space at the start of a line is a silent heading marker
      (`# 5 Results` is `Five Results`). It is a block with a **Decision** and **Examples**, the rows it relabels get
-     `convention:R49` in `basis`, and the next free number is `R52`.
+     `convention:R49` in `basis`, and the next free number is `R59`.
    - **(c) A new decision-table rule**: a named predicate in `NumericFacts` or `WordFacts`, a reading in the
      `*Readings` files and a rule block in `DecisionTable.cs`, documented in `data/normalization-examples/IDEAS.md`
      with its precedence. Rule `T-01.2` reads a round hundred before a counted noun as "N hundred" (`1500 people` is

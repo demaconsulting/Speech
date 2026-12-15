@@ -482,7 +482,7 @@ public sealed class DecisionTableTests
         ("a", "A"),
         ("Alpha", "Alpha"),
         ("alpha", "alpha"),
-        ("ALPHA", "A L P H A"),
+        ("ALPHA", "alpha"),
         ("Beta", "Beta"),
         ("B2", "B two"),
         ("3B", "dash three B"),

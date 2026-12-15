@@ -1113,7 +1113,7 @@ internal static class NumericFacts
         {
             var before = SkipBefore(cue, at, 1);
             if (CueBefore(cue, at, CueGroup.Date)
-                || (before >= 0 && !IsModalMay(cue.Word(before)) && cue.Data.TryGetCalendar(cue.Word(before), out _))
+                || (before >= 0 && !IsModalMay(cue, before) && cue.Data.TryGetCalendar(cue.Word(before), out _))
                 || (at + 2 < cue.Count && cue.IsExact(CueGroup.AtMark, at + 1) && cue[at + 2].Shape == PieceShape.Colon))
             {
                 return true;
@@ -1266,7 +1266,7 @@ internal static class NumericFacts
     /// <param name="index">The index of the word piece.</param>
     /// <returns><see langword="true"/> for <c>May 5</c>, <c>5 Mar</c> and <c>Dec 25th</c>.</returns>
     internal static bool IsMonthBesideDay(CueContext cue, int index) =>
-        IsMonthName(cue, cue.Word(index))
+        IsMonthName(cue, cue.Word(index)) && !IsModalMay(cue, index)
         && (IsDayNumber(cue, DayAfterMonth(cue, index)) || IsDayNumber(cue, cue.Previous(index)) || IsMonthBeforeNumber(cue, index, DayAfterMonth(cue, index)));
 
     /// <summary>
@@ -1332,7 +1332,7 @@ internal static class NumericFacts
         var next = index + 1;
         var day = DayOf(cue, index);
         return cue[index].PrefixLength == 0 && day is >= 1 and <= 31 && next < cue.Count && cue[next].Shape is PieceShape.Word or PieceShape.Capitals
-            && !cue.StartsSentence(next) && IsMonthName(cue, cue.Word(next));
+            && !cue.StartsSentence(next) && IsMonthName(cue, cue.Word(next)) && !IsModalMay(cue, next);
     }
 
     /// <summary>
@@ -1388,7 +1388,7 @@ internal static class NumericFacts
     /// <param name="neighbor">The index of the piece; negative for none.</param>
     /// <returns><see langword="true"/> for a month.</returns>
     internal static bool IsMonth(CueContext cue, int neighbor) =>
-        neighbor >= 0 && (IsMonthName(cue, cue.Word(neighbor)) || IsMonthRange(cue, neighbor));
+        neighbor >= 0 && !IsModalMay(cue, neighbor) && (IsMonthName(cue, cue.Word(neighbor)) || IsMonthRange(cue, neighbor));
 
     /// <summary>
     ///     Tells whether a word is a month name or abbreviation in any case, except the lower-case <c>may</c>, which is the verb and never the month (R57).
@@ -1397,15 +1397,27 @@ internal static class NumericFacts
     /// <param name="word">The word.</param>
     /// <returns><see langword="true"/> for a month.</returns>
     internal static bool IsMonthName(CueContext cue, string word) =>
-        !IsModalMay(word) && cue.Data.TryGetCalendar(word, out var entry) && entry.Kind == CalendarKind.Month;
+        cue.Data.TryGetCalendar(word, out var entry) && entry.Kind == CalendarKind.Month;
 
     /// <summary>
-    ///     Tells whether a word is <c>may</c> written with a lower-case first letter: the modal verb, never the month (R57); <c>May</c> and <c>MAY</c> stay months, and every other month keeps its reading in any case.
+    ///     Tells whether a piece is <c>may</c> written with a lower-case first letter after a number and not before one: the modal verb, never the month (R57, <c>3 may enter</c>).
+    ///     Before a number (<c>may 5</c>, <c>15 may 2027</c>) it stays the month (R5); <c>May</c>, <c>MAY</c> and every other month are not affected.
     /// </summary>
-    /// <param name="word">The word.</param>
-    /// <returns><see langword="true"/> for <c>may</c> (and <c>mAY</c>, any spelling with a lower-case first letter).</returns>
-    internal static bool IsModalMay(string word) =>
-        word.Length == 3 && char.IsAsciiLetterLower(word[0]) && word.Equals("may", StringComparison.OrdinalIgnoreCase);
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the word piece.</param>
+    /// <returns><see langword="true"/> for the modal <c>may</c>.</returns>
+    internal static bool IsModalMay(CueContext cue, int index)
+    {
+        var word = cue.Word(index);
+        if (word.Length != 3 || !char.IsAsciiLetterLower(word[0]) || !word.Equals("may", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var before = cue.Previous(index);
+        var next = cue.Next(index);
+        return before >= 0 && cue[before].Shape == PieceShape.Digits && !(next >= 0 && cue[next].Shape == PieceShape.Digits);
+    }
 
     /// <summary>
     ///     Tells whether a mixed piece is two words or numbers joined by a dash that end in a month name: two months (<c>September–November</c>), a year and a month (<c>2025–February</c>)
@@ -1510,8 +1522,7 @@ internal static class NumericFacts
 
     /// <summary>
     ///     Tells whether a part that a number is joined to by a hyphen is a code and not an ordinary word (R56): a letter in either case that no unit names, a
-    ///     part with a digit (<c>B2</c>, <c>3B</c>), capital letters (a Roman numeral, an initialism, <c>ALPHA</c>) or a listed pre-release, Greek-letter or NATO word
-    ///     in any case (<c>Alpha</c>, <c>omega</c>), with an optional possessive. A number joined to a code, whichever side the code is on, is an identifier.
+    ///     part with a digit (<c>B2</c>, <c>3B</c>), capital letters (a Roman numeral, an initialism, <c>ALPHA</c>) or a listed Greek-letter name in any case or NATO word capitalized, with an optional possessive. A number joined to a code, whichever side the code is on, is an identifier.
     /// </summary>
     /// <param name="data">The word lists.</param>
     /// <param name="part">The part after (or before) the hyphen.</param>
@@ -1523,6 +1534,7 @@ internal static class NumericFacts
             && (word.Any(char.IsAsciiDigit)
                 || WordReadings.IsUpperLetters(word)
                 || (word.Length == 1 && char.IsAsciiLetterLower(word[0]) && !data.TryGetUnit(word, out _))
-                || (data.TryGetNameToken(word.ToLowerInvariant(), out var tag) && tag.Kind == NameTokenKind.Prerelease));
+                || (data.TryGetNameToken(word.ToLowerInvariant(), out var tag)
+                    && (tag.Kind == NameTokenKind.Greek || (tag.Kind == NameTokenKind.Nato && char.IsAsciiLetterUpper(word[0])))));
     }
 }

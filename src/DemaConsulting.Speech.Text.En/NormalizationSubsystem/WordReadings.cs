@@ -858,7 +858,7 @@ internal static class WordReadings
         var next = WordAfter(cue, periodIndex + 1);
         var word = next >= 0 ? cue.Word(next) : string.Empty;
         var zone = cue.Data.TryGetZone(word, ZoneKind.Zone, out _);
-        var continues = next >= 0 && ((!NumericFacts.IsModalMay(word) && cue.Data.TryGetCalendar(word, out _)) || zone || IsUnambiguousLetterPair(cue, word));
+        var continues = next >= 0 && (cue.Data.TryGetCalendar(word, out _) || zone || IsUnambiguousLetterPair(cue, word));
         return continues ? AbbreviationRole.Prefix : otherwise;
     }
 

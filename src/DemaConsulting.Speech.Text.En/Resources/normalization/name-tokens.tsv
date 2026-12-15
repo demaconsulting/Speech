@@ -9,8 +9,10 @@
 #   kind    letter-digit  letters glued to digits that are a name, tag or unit and not an identifier (3D, 5G, B12, MP3, 1080p)
 #           k-name        a noun after a K number that keeps the letter K (5K race, 4K display, 64K cache); spoken is K
 #           product       a product, protocol or license name that is a version cue (iOS 17.4, Python 3.12, TLS 1.3)
-#           prerelease    a pre-release or stage tag, or a code word that a number is joined to by a hyphen: a tag after a version (1.2.3-beta, 1.2.3-rc1),
-#                         the Greek-letter names and the NATO words (3966-Alpha, 3966-omega); a lookup in any case lower-cases the part first (R56)
+#           prerelease    a pre-release or stage tag after a version (1.2.3-beta, 1.2.3-rc1, 1.0-final)
+#           greek         a Greek-letter name, a code that a number is joined to by a hyphen in any case (3966-Alpha, 3966-omega, R56)
+#           nato          a NATO word, a code in that position only when it is capitalized or all capitals (3966-Hotel; 150-hotel is a count)
+#                         a lookup in a code position lower-cases the part first
 # Any other token of letters and digits is an identifier (T-17.2). 401k is a name and lives in idioms.tsv.
 form	spoken	kind
 2D	two D	letter-digit
@@ -98,8 +100,8 @@ TLS	T L S	product
 SSL	S S L	product
 SSH	S S H	product
 OpenSSL	Open S S L	product
-alpha	alpha	prerelease
-beta	beta	prerelease
+alpha	alpha	greek
+beta	beta	greek
 rc	R C	prerelease
 RC	R C	prerelease
 dev	dev	prerelease
@@ -109,48 +111,48 @@ nightly	nightly	prerelease
 canary	canary	prerelease
 final	final	prerelease
 stable	stable	prerelease
-gamma	gamma	prerelease
-delta	delta	prerelease
-epsilon	epsilon	prerelease
-zeta	zeta	prerelease
-eta	eta	prerelease
-theta	theta	prerelease
-iota	iota	prerelease
-kappa	kappa	prerelease
-lambda	lambda	prerelease
-mu	mu	prerelease
-nu	nu	prerelease
-xi	xi	prerelease
-omicron	omicron	prerelease
-pi	pi	prerelease
-rho	rho	prerelease
-sigma	sigma	prerelease
-tau	tau	prerelease
-upsilon	upsilon	prerelease
-phi	phi	prerelease
-chi	chi	prerelease
-psi	psi	prerelease
-omega	omega	prerelease
-alfa	alfa	prerelease
-bravo	bravo	prerelease
-charlie	charlie	prerelease
-echo	echo	prerelease
-foxtrot	foxtrot	prerelease
-golf	golf	prerelease
-hotel	hotel	prerelease
-india	india	prerelease
-juliet	juliet	prerelease
-lima	lima	prerelease
-mike	mike	prerelease
-november	november	prerelease
-oscar	oscar	prerelease
-papa	papa	prerelease
-quebec	quebec	prerelease
-romeo	romeo	prerelease
-sierra	sierra	prerelease
-tango	tango	prerelease
-uniform	uniform	prerelease
-victor	victor	prerelease
-whiskey	whiskey	prerelease
-yankee	yankee	prerelease
-zulu	zulu	prerelease
+gamma	gamma	greek
+delta	delta	greek
+epsilon	epsilon	greek
+zeta	zeta	greek
+eta	eta	greek
+theta	theta	greek
+iota	iota	greek
+kappa	kappa	greek
+lambda	lambda	greek
+mu	mu	greek
+nu	nu	greek
+xi	xi	greek
+omicron	omicron	greek
+pi	pi	greek
+rho	rho	greek
+sigma	sigma	greek
+tau	tau	greek
+upsilon	upsilon	greek
+phi	phi	greek
+chi	chi	greek
+psi	psi	greek
+omega	omega	greek
+alfa	alfa	nato
+bravo	bravo	nato
+charlie	charlie	nato
+echo	echo	nato
+foxtrot	foxtrot	nato
+golf	golf	nato
+hotel	hotel	nato
+india	india	nato
+juliet	juliet	nato
+lima	lima	nato
+mike	mike	nato
+november	november	nato
+oscar	oscar	nato
+papa	papa	nato
+quebec	quebec	nato
+romeo	romeo	nato
+sierra	sierra	nato
+tango	tango	nato
+uniform	uniform	nato
+victor	victor	nato
+whiskey	whiskey	nato
+yankee	yankee	nato
+zulu	zulu	nato

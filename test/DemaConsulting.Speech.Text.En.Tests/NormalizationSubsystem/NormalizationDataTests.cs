@@ -1039,31 +1039,47 @@ public sealed class NormalizationDataTests
     }
 
     /// <summary>
-    ///     Proves the Greek-letter names and the NATO words are listed in lower case as pre-release codes, each said as written, with
-    ///     the words that are ordinary count words left out (<c>kilo</c>), and that the one fact of R56 tells a code part from an ordinary word or a unit.
+    ///     Proves the Greek-letter names and the NATO words are listed in lower case, each said as written: a Greek-letter name is a code part in any case, a NATO
+    ///     word only capitalized or in capitals (<c>150-hotel</c> is a count), a pre-release tag (<c>final</c>) is no code part, and the one fact of R56 tells a code
+    ///     part from an ordinary word or a unit.
     /// </summary>
     [Fact]
-    public void NormalizationData_TryGetNameToken_GreekAndNatoWords_ArePrereleaseCodes()
+    public void NormalizationData_TryGetNameToken_GreekAndNatoWords_AreCodesBySpelling()
     {
         // Arrange
         var data = NormalizationData.Default;
-        var words = new[]
+        var greek = new[]
         {
             "alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa", "lambda", "mu", "nu", "xi", "omicron", "pi", "rho", "sigma", "tau",
-            "upsilon", "phi", "chi", "psi", "omega", "alfa", "bravo", "charlie", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "lima", "mike", "november",
+            "upsilon", "phi", "chi", "psi", "omega",
+        };
+        var nato = new[]
+        {
+            "alfa", "bravo", "charlie", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "lima", "mike", "november",
             "oscar", "papa", "quebec", "romeo", "sierra", "tango", "uniform", "victor", "whiskey", "yankee", "zulu",
         };
 
-        // Act / Assert: each word is a pre-release code said as written, and a code part in any case and with a possessive
-        foreach (var word in words)
+        // Act / Assert: a Greek-letter name is a code part in any case and with a possessive
+        foreach (var word in greek)
         {
             Assert.True(data.TryGetNameToken(word, out var token), word);
-            Assert.Equal(NameTokenKind.Prerelease, token.Kind);
+            Assert.Equal(NameTokenKind.Greek, token.Kind);
             Assert.Equal(word, token.Spoken);
             Assert.True(NumericFacts.IsCodePart(data, word), word);
             Assert.True(NumericFacts.IsCodePart(data, char.ToUpperInvariant(word[0]) + word[1..]), word);
             Assert.True(NumericFacts.IsCodePart(data, word.ToUpperInvariant()), word);
             Assert.True(NumericFacts.IsCodePart(data, word + "'s"), word);
+        }
+
+        // Assert: a NATO word is a code part only capitalized or in capitals
+        foreach (var word in nato)
+        {
+            Assert.True(data.TryGetNameToken(word, out var token), word);
+            Assert.Equal(NameTokenKind.Nato, token.Kind);
+            Assert.Equal(word, token.Spoken);
+            Assert.False(NumericFacts.IsCodePart(data, word), word);
+            Assert.True(NumericFacts.IsCodePart(data, char.ToUpperInvariant(word[0]) + word[1..]), word);
+            Assert.True(NumericFacts.IsCodePart(data, word.ToUpperInvariant()), word);
         }
 
         // Assert: a code part is a letter that no unit names, capitals, a part with a digit; an ordinary word, a unit and a lower-case unit letter are not
@@ -1072,7 +1088,7 @@ public sealed class NormalizationDataTests
             Assert.True(NumericFacts.IsCodePart(data, code), code);
         }
 
-        foreach (var other in new[] { "seat", "year", "Gauge", "Star", "Eleven", "Safe", "Foundation", "kilo", "Hz", "kg", "m", "s", "h", "g", string.Empty })
+        foreach (var other in new[] { "seat", "year", "Gauge", "Star", "Eleven", "Safe", "Foundation", "kilo", "final", "stable", "dev", "Hz", "kg", "m", "s", "h", "g", string.Empty })
         {
             Assert.False(NumericFacts.IsCodePart(data, other), other);
         }
