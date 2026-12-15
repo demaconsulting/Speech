@@ -63,10 +63,10 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
 
 **Documentation rule.** Requirements, design and verification documents exist per software item (a unit or a file),
 never per rule: touch them only when the responsibility or interface of an item changes. A rule is recorded only in
-`data/normalization-examples/CONVENTIONS.md` (a `Qn` or `Rn` block; the next free number is `R59`, and the
-`BasisPattern` of `NormalizationExamplesTests.cs` is widened with it) and in the corpus rows. A new decision-table rule
-also gets its `IDEAS.md` entry with the same rule id, which `SpecConsistencyTests` checks. Do not write a plan document
-for a flag batch.
+`data/normalization-examples/CONVENTIONS.md` (a `### Rn:` block; the next free number is `R59`; the corpus test reads
+the defined ids from that file, so no test edit is needed) and in the corpus rows. A new decision-table rule also gets
+its `IDEAS.md` entry with the same rule id, which `SpecConsistencyTests` checks. Do not write a plan document for a flag
+batch.
 
 Measurements against reference engines and held-out data say how often the front end agrees with a label, but only a
 listener hears what a voice actually says. The quality of the spoken output is therefore improved in a loop that starts
