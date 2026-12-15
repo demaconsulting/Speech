@@ -4122,9 +4122,9 @@ changed. Model 351,395 bytes compressed (budget 1,000,000). `train --check` and 
 ## Heteronym data: `live` as the adjective after a copula (2026-12-15)
 
 Owner flag (Kokoro v1.0, `am_adam`): *The performance must be live; recordings of the piece have no effect.* read the
-adjective (not recorded) as the verb at 0.95. Data change only (trainer README, "Adding rows for a heteronym word"):
-14 rows `syn4-666` to `syn4-679` (10 `live.adj` after a copula, *must be* or *stay*; 4 `live.verb` contrasts), overlay row
+adjective (not recorded) as the verb at 0.95. Data change only (trainer README, "Adding rows for a heteronym word"): 14
+rows `syn4-666` to `syn4-679` (10 `live.adj` after a copula, *must be* or *stay*; 4 `live.verb` contrasts), overlay row
 `reg-0651` (origin `listening`, not seen in training), `gaps-v4.tsv` and `MANIFEST.tsv` updated. **The rows were written
-knowing the failing sentence, so they are not independent evidence.** Flip report: only the `live` group changed
-(4 training rows and the flag fixed, 0 broken; dev, both holdouts and generalization unchanged). Gate PASS (regression
+knowing the failing sentence, so they are not independent evidence.** Flip report: only the `live` group changed (4
+training rows and the flag fixed, 0 broken; dev, both holdouts and generalization unchanged). Gate PASS (regression
 634/644 = 98.45%, holdout-natural 1138/1167 = 97.51%); model 351,785 bytes.

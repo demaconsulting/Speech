@@ -34,10 +34,11 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
   (`TestData/*-pipeline-golden.tsv`, with token ids) and `data/listening/findings.tsv` replays; `-Tests g2p` names them.
 - A heteronym with the wrong reading (`wrong-heteronym`): `data/text-en/train.tsv` and a retrain, see "Triage by
   Category"; this is the one fix that needs the Trainer tests. Rows first, in their own commit: `train.tsv` (next id
-  `syn4-n`), `synthetic-provenance.tsv`, a `regression.tsv` row for the flag, an analyzer test it points to, `gaps-v4.tsv`
-  counts and the `MANIFEST.tsv` hashes (`trainer check-data` prints the expected values; edit them in). Then, in a
-  mechanical commit, `train`, `evaluate --flips-against <the old heteronyms.bin>` (only the word may flip), `evaluate
-  --gate`, `train --check`, `evaluate --write`, `evaluate --check --gate`: about five minutes (README of the trainer).
+  `syn4-n`), `synthetic-provenance.tsv`, a `regression.tsv` row for the flag, an analyzer test it points to,
+  `gaps-v4.tsv` counts and the `MANIFEST.tsv` hashes (`trainer check-data` prints the expected values; edit them in).
+  Then, in a mechanical commit, `train`, `evaluate --flips-against <the old heteronyms.bin>` (only the word may flip),
+  `evaluate --gate`, `train --check`, `evaluate --write`, `evaluate --check --gate`: about five minutes (README of the
+  trainer).
 - An acronym or initialism read as a word, or spelled wrongly: `Resources/normalization/acronyms.tsv` (`EEG`, `ALS`).
 - A name, code, product, place or established form: `name-tokens.tsv` (letter-digit names and pre-release tags such as
   `alpha`), `mixed-case-names.tsv`, `letter-compounds.tsv`, `places.tsv` (also state codes), `zones.tsv`, `idioms.tsv`,
