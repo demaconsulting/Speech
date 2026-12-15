@@ -495,9 +495,9 @@ matches decides, and the last rule of every group is the default.
 - **Statement**: A date is spoken as month name, ordinal day and year in the written order; a structurally valid
   month and day is a date even when the day does not exist (Q4, Q32, R3, R4, R5).
 - **Trigger**: `Month d, yyyy`, `d Month yyyy`, `Mon. d`, `d/m/yyyy`, `d.m.yyyy`, `yyyy-mm-dd`, `yyyymmdd` with a date
-  cue, `the 3rd of May`, weekday abbreviations, `Sept. 11`, `may 5`.
-- **Cues**: T-03 to T-05; a month token in any case expands only next to a day or year number; a counted noun
-  right after the number cancels the date (`May 5 people` "May, five people").
+  cue, `the 3rd of May`, weekday abbreviations, `Sept. 11`; a lower-case `may` is never the month (R57).
+- **Cues**: T-03 to T-05; a month token in any case (not the lower-case `may`) expands only next to a day or year
+  number; a counted noun right after the number cancels the date (`May 5 people` "May, five people").
 - **Output**: "March fifth, twenty twenty four"; day first: "the fifteenth of March"; ISO and compact dates read as
   natural dates, comma-less; the year by I-62, a two-digit year as written (`oh five`); a shape with no valid
   month/day order (`13/13/2024`) is read as numbers with the separators.
@@ -1484,7 +1484,7 @@ clear.
 2. A sentence boundary between the month word and the number -> not a date.
 3. `Month d` with a valid day, in any case -> date (I-25).
 4. `Mar.`, `Sun.` or `May` after `the`, `not` or a pronoun, or a period-less month with no day or year -> the word
-   (I-13).
+   (I-13). A lower-case `may` is never the month: `3 may enter` and `may 5` keep the word and the cardinal (R57).
 5. Default -> the word.
 
 ### T-14 Dialects: URL, code, markup, prose

@@ -1097,7 +1097,7 @@ internal static class NumericFacts
         {
             var before = SkipBefore(cue, at, 1);
             if (CueBefore(cue, at, CueGroup.Date)
-                || (before >= 0 && cue.Data.TryGetCalendar(cue.Word(before), out _))
+                || (before >= 0 && !IsModalMay(cue.Word(before)) && cue.Data.TryGetCalendar(cue.Word(before), out _))
                 || (at + 2 < cue.Count && cue.IsExact(CueGroup.AtMark, at + 1) && cue[at + 2].Shape == PieceShape.Colon))
             {
                 return true;
@@ -1375,13 +1375,21 @@ internal static class NumericFacts
         neighbor >= 0 && (IsMonthName(cue, cue.Word(neighbor)) || IsMonthRange(cue, neighbor));
 
     /// <summary>
-    ///     Tells whether a word is a month name or abbreviation in any case.
+    ///     Tells whether a word is a month name or abbreviation in any case, except the lower-case <c>may</c>, which is the verb and never the month (R57).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="word">The word.</param>
     /// <returns><see langword="true"/> for a month.</returns>
     internal static bool IsMonthName(CueContext cue, string word) =>
-        cue.Data.TryGetCalendar(word, out var entry) && entry.Kind == CalendarKind.Month;
+        !IsModalMay(word) && cue.Data.TryGetCalendar(word, out var entry) && entry.Kind == CalendarKind.Month;
+
+    /// <summary>
+    ///     Tells whether a word is <c>may</c> written with a lower-case first letter: the modal verb, never the month (R57); <c>May</c> and <c>MAY</c> stay months, and every other month keeps its reading in any case.
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <returns><see langword="true"/> for <c>may</c> (and <c>mAY</c>, any spelling with a lower-case first letter).</returns>
+    internal static bool IsModalMay(string word) =>
+        word.Length == 3 && char.IsAsciiLetterLower(word[0]) && word.Equals("may", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     ///     Tells whether a mixed piece is two words or numbers joined by a dash that end in a month name: two months (<c>September–November</c>), a year and a month (<c>2025–February</c>)

@@ -56,16 +56,17 @@ of the specification are the same sets.
 `DecisionTable_Decide_NullContext_ThrowsArgumentNullException`
 
 A theory gives the group of a piece of each shape: three or more digits (`in 1066`, group 1), a plain number, a signed
-number, a currency amount, a percent, thousands and an ordinal (15), dotted, dashed, slash and colon pieces (3 to 6),
-a times sign, an exponent and scientific notation (7), digits with letters (8), Roman (9), titles, capitals, dotted
-letters and a slashed alternative (10), a hyphenated word and `--` (11), `&&`, an emoticon, a hash word, `#5`, `~10`
-and a bracketed number (12), `May 5` (13), a URL and an identifier with an underscore (14), `CEO's` and `1989's` (16),
+number, a currency amount, a percent, thousands and an ordinal (15), dotted, dashed, slash and colon pieces (3 to 6), a
+times sign, an exponent and scientific notation (7), digits with letters (8), Roman (9), titles, capitals, dotted
+letters and a slashed alternative (10), a hyphenated word and `--` (11), `&&`, an emoticon, a hash word, `#5`, `~10` and
+a bracketed number (12), `May 5` (13), a URL and an identifier with an underscore (14), `CEO's` and `1989's` (16),
 `H2O` (17) and `getUserId` (18). The neighbor-dependent routing sends a day before a month (also in capitals and after
 an ordinal) to 13, but not `32 March`, a times sign between numbers or after a digit to 7 (not between letters), and a
-sign before a currency sign, a currency sign before a number, a trailing dollar and `100%` to 15. A comma after a
-number is claimed by no group (-1) and `Decide` leaves it as written with `T-10.default` and idea I-08. A piece with a
+sign before a currency sign, a currency sign before a number, a trailing dollar and `100%` to 15. A comma after a number
+is claimed by no group (-1) and `Decide` leaves it as written with `T-10.default` and idea I-08. A piece with a
 two-character prefix that no rule of T-03 or T-04 reads (`-+0.99`, `+-5-10`) falls to the default of its group and
-changes nothing. A null context throws from `Decide`, `GroupOf` and `NumericDate`.
+changes nothing. A null context throws from `Decide`, `GroupOf` and `NumericDate`. A lower-case `may` is no month (R57):
+`may 5` is routed to group 10 and `3 may` to 15, while `march 3`, `May 5` and `MAY 5` go to 13.
 
 ##### Numeric date test
 

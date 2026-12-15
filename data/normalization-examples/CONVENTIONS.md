@@ -8,7 +8,7 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
-and a last group (`R44` to `R56`, owner decisions of the third review, the proofreader flags and the thousand reading of
+and a last group (`R44` to `R57`, owner decisions of the third review, the proofreader flags and the thousand reading of
 a designation) closes the remaining questions. They refine the first round and **win where the two conflict**; the
 section "Where round 2 overrides round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
@@ -350,7 +350,7 @@ section "Where round 2 overrides round 1" lists the places. A `basis` such as `c
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R56` (owner decisions of the third review, the proofreader flags and the thousand reading of a
+decisions) and `R44` to `R57` (owner decisions of the third review, the proofreader flags and the thousand reading of a
 designation) follow in their own
 sections and refine these rounds.
 
@@ -409,9 +409,11 @@ sections and refine these rounds.
 
 ### R5: Month names
 
-- **Decision**: Months are recognized in any case. A counted noun right after the number cancels the date reading.
+- **Decision**: Months are recognized in any case, except the lower-case `may` (R57 amends this: it is the modal verb
+  and never the month). A counted noun right after the number cancels the date reading.
 - **Examples**:
-  - may 5 → May fifth
+  - may 5 → may five (R57; was "May fifth")
+  - May 5 → May fifth
   - May 5 people → May, five people
   - Dec. 25 people → December, twenty five people
 
@@ -912,3 +914,23 @@ Their numbers are stable and never reused.
   - pages 3-5 → pages three through five
   - a 2000-seat hall → a two thousand seat hall
   - 5–10D → five to ten D
+
+### R57: A lower-case "may" is never the month
+
+- **Decision**: A word `may` written with a lower-case first letter is the modal verb, never the month: no date is read
+  around it. `no fewer than 3 may enter` is "no fewer than three may enter" (the voice read "the third of May"), `may 5`
+  is "may five", `15 may 2027` is "fifteen may two thousand twenty seven" and `It may 5th be` is "It may fifth be".
+  `May` and `MAY` stay months (`May 5` is "May fifth", `MAY 5` too), and every other month keeps its reading in any case
+  (`march 3` is "March third"). This amends R5 for May only: R5 said that months are recognized in any case and read
+  `may 5` as "May fifth". The fact is in the decision table (`NumericFacts.IsModalMay`), not in the calendar data, which
+  still lists `may`.
+- **History**: The calendar lookup is case-insensitive, so every `may` beside a number was a date; the count words
+  "no fewer than 3 may enter" were heard as a date. The six rows that carried the old label (ex-000632, ex-001432,
+  ex-001446, ex-001448, ex-001856, ex-008247) were relabeled under this decision. Left as it is (not this decision):
+  `we march 3 miles` is read "we March, three miles" by the counted-noun rule of T-13.
+- **Examples**:
+  - no fewer than 3 may enter → no fewer than three may enter
+  - I saw may 5 in the notes → I saw may five in the notes
+  - May 5 → May fifth
+  - MAY 5 → May fifth
+  - march 3 → March third

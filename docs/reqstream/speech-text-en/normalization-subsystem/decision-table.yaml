@@ -61,7 +61,8 @@ sections:
               - id: SpeechTextEn-Normalization-DecisionTable-NumericGroups
                 title: >-
                   The DecisionTable unit shall read digit groups, dotted, dashed, slashed and coloned numbers,
-                  times and exponents, letters after a number, month words, currency, percent, measures and
+                  times and exponents, letters after a number, month words (a lower-case "may" is the modal verb
+                  and never the month), currency, percent, measures and
                   ordinals (groups T-00 to T-08, T-13 and T-15) by the cues around them, so that the rows of the
                   labeled corpus are spoken as labeled, and shall report the pieces a reading covers.
                 justification: |
