@@ -1,5 +1,10 @@
 # Normalization conventions
 
+**Fixing a listening flag?** Start with "Fast path for listening flags" at the top of
+`docs/technical_overview/listening-loop.md` (`pwsh ./scripts/corpus.ps1`). Owner decisions and examples are recorded in
+this file and the corpus. A new decision-table rule id must also be in the `IDEAS.md` catalog, which
+`SpecConsistencyTests` enforces. Requirements, design and verification docs are per software item, never per rule.
+
 These are the owner's decisions (2026-12-11) on how written English is turned into the words a careful American
 reader would say aloud, so the voice never has to guess. They settle the questions the labeling of
 `examples.tsv` raised and are the specification seed for the rewrite of the normalizer: a label in the `ideal`

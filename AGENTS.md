@@ -116,6 +116,8 @@ Handle simple tasks directly; delegate to specialized agents only for:
 - **Pre-PR lint cleanup** (fix all lint issues before pull request) → Call the lint-fix agent
 - **Scoped fixes with no new user-visible behavior** (PR review comments, doc
   corrections, known bug fixes with defined root cause) → Call the developer agent
+- **Listening-flag / normalizer fixes** → developer agent, following the fast path in
+  docs/technical_overview/listening-loop.md
 - **Light quality checking** (basic validation) → Call the quality agent
 - **Any change introducing new user-visible behavior** (features, enhancements,
   new commands or options) → Call the implementation agent

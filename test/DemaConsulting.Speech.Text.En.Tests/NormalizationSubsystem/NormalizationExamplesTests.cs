@@ -41,8 +41,11 @@ public sealed partial class NormalizationExamplesTests
     /// <summary>The pattern of the ideas column: none, gap or the ids of the ideas of IDEAS.md joined with <c>+</c>.</summary>
     private static readonly Regex IdeasPattern = new(@"^(none|gap|I-\d\d(\+I-\d\d)*)$", RegexOptions.CultureInvariant);
 
-    /// <summary>The pattern of a basis: agreed, resolved, judged or the numbers of the decisions of CONVENTIONS.md (Q1 to Q35, R1 to R58) that set the label.</summary>
-    private static readonly Regex BasisPattern = new(@"^(agreed|resolved|judged|convention:(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|[1-4][0-9]|5[0-8]))(\+(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|[1-4][0-9]|5[0-8])))*)$", RegexOptions.CultureInvariant);
+    /// <summary>The pattern of a basis: agreed, resolved, judged or the ids of the decisions of CONVENTIONS.md (<c>Q8b</c>, <c>R56</c>) joined with <c>+</c>; the ids are checked against the file.</summary>
+    private static readonly Regex BasisPattern = new(@"^(agreed|resolved|judged|convention:[QR][0-9]+b?(\+[QR][0-9]+b?)*)$", RegexOptions.CultureInvariant);
+
+    /// <summary>The heading of a decision block of CONVENTIONS.md, such as <c>### R56: Title</c>.</summary>
+    private static readonly Regex ConventionHeading = new(@"^### ([QR][0-9]+b?):", RegexOptions.CultureInvariant | RegexOptions.Multiline);
 
     /// <summary>The status values of the examples file.</summary>
     private static readonly string[] Statuses = ["test-labeled", "finding", "needs-label", "real-labeled", "model-authored", "generated"];
@@ -61,6 +64,9 @@ public sealed partial class NormalizationExamplesTests
         var update = Environment.GetEnvironmentVariable(UpdateVariable) == "1";
         var formatFailures = new List<string>();
         var known = ReadKnownDeviations(Path.Combine(folder, KnownDeviationsFile), formatFailures);
+        var conventions = ConventionHeading.Matches(File.ReadAllText(Path.Combine(folder, "CONVENTIONS.md"), Encoding.UTF8))
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var deviating = new HashSet<string>(StringComparer.Ordinal);
         var unexplained = new List<string>();
@@ -95,7 +101,7 @@ public sealed partial class NormalizationExamplesTests
             }
 
             rows++;
-            CheckRow(columns, i + 1, ids, formatFailures);
+            CheckRow(columns, i + 1, ids, conventions, formatFailures);
             var actual = NormalizationHarness.Normalize(Unescape(columns[1])).ApplySpokenForms();
             var ideal = Unescape(columns[2]);
             if (!SameSpeech(actual, ideal))
@@ -297,8 +303,9 @@ public sealed partial class NormalizationExamplesTests
     /// <param name="columns">The row's cells.</param>
     /// <param name="lineNumber">The 1-based line number, for the message.</param>
     /// <param name="ids">The ids seen so far.</param>
+    /// <param name="conventions">The decision ids that CONVENTIONS.md defines.</param>
     /// <param name="failures">Receives one message per problem.</param>
-    private static void CheckRow(string[] columns, int lineNumber, HashSet<string> ids, List<string> failures)
+    private static void CheckRow(string[] columns, int lineNumber, HashSet<string> ids, HashSet<string> conventions, List<string> failures)
     {
         if (!ids.Add(columns[0]))
         {
@@ -318,6 +325,13 @@ public sealed partial class NormalizationExamplesTests
         if (!BasisPattern.IsMatch(columns[8]))
         {
             failures.Add($"line {lineNumber}: '{columns[0]}' has the invalid basis '{columns[8]}'");
+        }
+        else if (columns[8].StartsWith("convention:", StringComparison.Ordinal))
+        {
+            foreach (var id in columns[8]["convention:".Length..].Split('+').Where(id => !conventions.Contains(id)))
+            {
+                failures.Add($"line {lineNumber}: '{columns[0]}' names the decision '{id}', which CONVENTIONS.md does not define");
+            }
         }
 
         if (!IdeasPattern.IsMatch(columns[9]))

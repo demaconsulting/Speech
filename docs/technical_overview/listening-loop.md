@@ -1,5 +1,73 @@
 # The Listening-Improvement Loop
 
+## Fast path for listening flags
+
+A batch of flags is corpus rows plus a data or rule tweak, a corpus run and the targeted tests: minutes, not hours.
+Work in the checkout you are in; the commands use its own files. Use net10.0 only and run one build or test at a time.
+
+```pwsh
+pwsh ./scripts/corpus.ps1 -Explain "the flagged sentence"  # ~10 s: rule id, code line, IDEAS.md section, data rows
+pwsh ./scripts/corpus.ps1                                  # ~15 s: the whole corpus; prints only the rows that moved
+pwsh ./scripts/corpus.ps1 -Tests normalizer                # ~90 s: the corpus, then the tests of a normalizer change
+pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of a Phonemes.En change (no corpus)
+```
+
+1. **Find it.** `-Explain` prints what `speech-cli analyze --explain` prints and a "Where" section: for each rule id the
+   lines of the code and the heading of `IDEAS.md` that hold it, and the data rows that name a word of the sentence.
+2. **Add rows first** to `data/normalization-examples/examples.tsv`: the flagged sentence with its ideal and two or
+   three counter-examples (see "A New Normalization Case"). A new id is the highest plus one.
+3. **Fix** in the place the symptom names (below), then run `scripts/corpus.ps1`. It refreshes the `current` column and
+   prints new deviations, new matches, changed outputs, new rows, and the counts (match, holdout, unlisted, stale).
+   Done when: no new deviation, no unlisted deviation, no stale known-deviation, and every changed output is intended.
+4. **Run the tests** of the change (below), then `pwsh ./fix.ps1 -Changed` and
+   `pwsh ./lint.ps1 -Changed -Base <the branch this one is stacked on>`. `-All` of `build.ps1` and `lint.ps1` is for the
+   pull request, once, not per flag.
+
+**Symptom to location** (the flag category of the export, then the file):
+
+- A word said wrongly by the dictionary or the letter-to-sound model (`mispronounced-word`):
+  `data/phonemes-en/lexicon-additions.tsv` (a word CMUdict lacks), `lexicon-corrections.tsv` (a wrong dictionary entry),
+  `form-overrides.tsv` (an inflected form the morphology cannot derive). The plural and `-ed` forms follow the stem.
+- A heteronym with the wrong reading (`wrong-heteronym`): `data/text-en/train.tsv` and a retrain, see "Triage by
+  Category"; this is the one fix that needs the Trainer tests.
+- An acronym or initialism read as a word, or spelled wrongly: `Resources/normalization/acronyms.tsv` (`EEG`, `ALS`).
+- A name, code, product, place or established form: `name-tokens.tsv` (letter-digit names and pre-release tags such as
+  `alpha`), `mixed-case-names.tsv`, `letter-compounds.tsv`, `places.tsv` (also state codes), `zones.tsv`, `idioms.tsv`,
+  `code-words.tsv`, `word-parts.tsv` (camel-case parts).
+- An abbreviation, unit, currency, symbol, month or weekday: `abbreviations.tsv`, `latin-abbreviations.tsv`,
+  `units.tsv`, `currencies.tsv`, `symbols.tsv`, `calendar.tsv`.
+- Context decides the reading (a year or a count, a unit before a noun, a Roman numeral, `may`): the cue words of
+  `cues.tsv` (grouped by the cue lists of ideas I-09 to I-15) or `roman-contexts.tsv`; the decision itself is a rule.
+- A number, date, time or identifier shape read wrongly (a rule): `NormalizationSubsystem/DecisionTable.cs` holds the
+  ordered rule blocks (`// T-nn.m`, the first match wins). The tests of a block are the facts in `NumericFacts.cs`
+  (groups T-00 to T-08, T-13, T-15) or `WordFacts.cs` (T-09 to T-12, T-14, T-16 to T-18); the words come from the
+  readings in `NumericReadings.cs`, `TechnicalReadings.cs` (versions, IP, phone), `WordReadings.cs` (Roman numerals,
+  abbreviations, places, plurals) and `DialectReadings.cs` (hyphenated, camel-case, formulas, URLs, paths, hex).
+  Markup, invisible characters and the prepare-stage rules (`P-nn`) are in `TextPreparer.cs`.
+- Stress, rhythm or pauses (`prosody-or-pause`), and `voice-glitch`: not the normalizer; see "Triage by Category".
+
+**Tests to run**, by kind of change (all net10.0):
+
+- **A normalizer data file or code** (`Resources/normalization/*.tsv`, `NormalizationSubsystem/`): the corpus run, then
+  `scripts/corpus.ps1 -Tests normalizer`: Text.En.Tests, Phonemes.En.Tests, Kokoro.Tests without the real-model tests
+  (`Generate_Real*`, about 50 s that no front-end change can affect) and Piper.Tests. Kokoro and Piper pin 100 sentences
+  each, 32 of them with digits or symbols that the corpus does not hold, so they stay in the set (about 15 s together).
+- **A Phonemes.En lexicon table or rule** (`data/phonemes-en/*.tsv`, the phonemizer): `scripts/corpus.ps1 -Tests g2p`;
+  the corpus is not involved.
+- **Text.En heteronym code, the tokenizer, the analysis subsystem or `data/text-en/`**: the above, plus the Trainer
+  tests (`dotnet test --project test/DemaConsulting.Speech.Text.En.Trainer.Tests -f net10.0`, one to one and a half
+  minutes). They score heteronym sentences, so a normalizer or lexicon change leaves them alone: skip them locally and
+  leave them to CI, whose `lint.ps1` also re-checks the model and the training data. The last batch
+  of seven normalizer and lexicon commits moved no golden, model, record or manifest.
+- **Kokoro model package code** (not the front end): the Kokoro tests in full, including `Generate_Real*`.
+
+**Documentation rule.** Owner decisions and examples are recorded in `data/normalization-examples/CONVENTIONS.md` (a
+`### Rn:` block; the next free number is `R59`; the corpus test reads the defined ids from that file, so no test edit is
+needed) and in the corpus rows. A new decision-table rule id must also be in the `IDEAS.md` catalog, which
+`SpecConsistencyTests` enforces. Requirements, design and verification documents are per software item (a unit or a
+file), never per rule: touch them only when the responsibility or interface of an item changes. Do not write a plan
+document for a flag batch.
+
 Measurements against reference engines and held-out data say how often the front end agrees with a label, but only a
 listener hears what a voice actually says. The quality of the spoken output is therefore improved in a loop that starts
 and ends with listening. Every step of the loop exists in the repository today, and every step after the export is done
@@ -108,9 +176,10 @@ the error cannot return unnoticed:
   sentence that allows two readings is split into one unambiguous sentence per reading, and a golden or listening
   sentence may never become a training row.
 
-A flag fix is corpus rows plus a rule or data tweak, a corpus run and the targeted tests. The rule itself is recorded
-only in `data/normalization-examples/CONVENTIONS.md` and the corpus rows. Requirements, design and verification
-documents are touched only when the responsibility or the interface of a software item changes, never per rule.
+A flag fix is corpus rows plus a rule or data tweak, a corpus run and the targeted tests. Owner decisions and examples
+are recorded in `data/normalization-examples/CONVENTIONS.md` and the corpus rows. A new decision-table rule id must also
+be in the `IDEAS.md` catalog, which `SpecConsistencyTests` enforces. Requirements, design and verification documents are
+per software item, never per rule: they are touched only when the responsibility or the interface of an item changes.
 
 ## Record the Finding
 

@@ -81,6 +81,10 @@ $RuntimeReads = [ordered]@{
     '^data/text-en/'            = 'DemaConsulting.Speech.Text.En.Trainer.Tests'
     '^docs/evaluation/text-en/' = 'DemaConsulting.Speech.Text.En.Trainer.Tests'
     '^test/'                    = 'DemaConsulting.Speech.Text.En.Trainer.Tests'
+    # The Text.En tests read the normalization corpus, its known deviations, holdout and the IDEAS and CONVENTIONS files
+    # from the repository root (NormalizationExamplesTests, SpecConsistencyTests); without this entry a corpus-only
+    # change selected no test project at all
+    '^data/normalization-examples/' = 'DemaConsulting.Speech.Text.En.Tests'
 }
 
 # [PROJECT-SPECIFIC] Short -Project names that no resolution rule can derive (exact name, alias, unique dot-segment
