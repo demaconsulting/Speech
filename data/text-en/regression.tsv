@@ -642,3 +642,4 @@ reg-0647	id	id.contraction	Id rather walk home than wait for the late bus.	0	2	g
 reg-0648	id	id.psyche	Freud wrote that the id is driven by pleasure while the ego follows reality.	21	23	golden-readings	readings-golden.tsv:399	no	CC0-1.0
 reg-0649	present	present.adj-noun	This allows for the alteration of reality's strength in a given location, as well as the nullification of reality-bending properties present in many anomalies.	133	140	listening	EnglishTextAnalyzerReadingTests.cs:988	no	CC0-1.0
 reg-0650	resume	resume.verb	[08:46] The primary containment chamber resumes ascension.	40	47	listening	EnglishTextAnalyzerReadingTests.cs:989	no	CC0-1.0
+reg-0651	live	live.adj	The performance must be live; recordings of the piece have no effect.	24	28	listening	EnglishTextAnalyzerReadingTests.cs:1019	no	CC0-1.0
