@@ -1228,7 +1228,7 @@ regression	learn.verb	1	1	10000	1
 regression	learned.adj	1	1	10000	1
 regression	legitimate.adj	1	1	10000	1
 regression	legitimate.verb	1	1	10000	1
-regression	live.adj	4	4	10000	4
+regression	live.adj	5	5	10000	4
 regression	live.verb	8	8	10000	8
 regression	mate.companion	1	1	10000	1
 regression	mate.drink	1	1	10000	0

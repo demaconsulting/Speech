@@ -2606,7 +2606,7 @@ holdout-natural	harvest-00479	produce.verb	produce.verb	produce.verb
 holdout-natural	harvest-00480	separate.verb	separate.verb	separate.verb
 holdout-natural	harvest-00481	impact.noun	impact.noun	impact.noun
 holdout-natural	harvest-00482	use.verb	use.verb	use.verb
-holdout-natural	harvest-00483	present.verb	present.verb	present.adj-noun
+holdout-natural	harvest-00483	present.verb	present.adj-noun	present.adj-noun
 holdout-natural	harvest-00484	present.verb	present.verb	present.verb
 holdout-natural	harvest-00485	attribute.verb	attribute.verb	attribute.verb
 holdout-natural	harvest-00486	deliberate.adj	deliberate.adj	deliberate.adj
@@ -4021,5 +4021,6 @@ regression	reg-0645	id.psyche	id.identifier	id.identifier
 regression	reg-0646	id.identifier	id.identifier	id.identifier
 regression	reg-0647	id.contraction	id.contraction	id.contraction
 regression	reg-0648	id.psyche	id.psyche	id.psyche
-regression	reg-0649	present.adj-noun	-	present.adj-noun
-regression	reg-0650	resume.verb	-	resume.verb
+regression	reg-0649	present.adj-noun	present.adj-noun	present.adj-noun
+regression	reg-0650	resume.verb	resume.verb	resume.verb
+regression	reg-0651	live.adj	-	live.adj
