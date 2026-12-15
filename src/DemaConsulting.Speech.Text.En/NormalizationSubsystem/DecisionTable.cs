@@ -190,7 +190,7 @@ internal static class DecisionTable
         }
         else if (piece.Shape == PieceShape.DigitsLetters && piece.PrefixLength == 0)
         {
-            return NumericReadings.TryOldMoney(cue, index, out reading) || NumericReadings.TryRangeUnit(cue, index, out reading) || NumericReadings.TryFractionSuffix(cue, index, out reading);
+            return NumericReadings.TryOrdinalRange(cue, index, out reading) || NumericReadings.TryOldMoney(cue, index, out reading) || NumericReadings.TryRangeUnit(cue, index, out reading) || NumericReadings.TryFractionSuffix(cue, index, out reading);
         }
         else if (piece.Shape == PieceShape.DigitsLetters)
         {
@@ -567,11 +567,11 @@ internal static class DecisionTable
             return Spoken(piece, "I-36", "T-04.6", sign + NumericReadings.NumberPair(left, right, "to", contiguous: false));
         }
 
-        // T-04.7 A month before: the days of the month, ordinals joined by "to"; a plural noun or "between" before, or a counted noun,
+        // T-04.7 A month before: the days of the month, ordinals joined by "through"; a plural noun or "between" before, or a counted noun,
         // unit or meridiem after: a range, "through" for a contiguous set, "and" after between (I-34, Q12, R13)
         if (IsDayRange(cue, index, left, right))
         {
-            return Spoken(piece, "I-34", "T-04.7", Verbalizers.Ordinal(left) + " to " + Verbalizers.Ordinal(right));
+            return Spoken(piece, "I-34", "T-04.7", Verbalizers.Ordinal(left) + " through " + Verbalizers.Ordinal(right));
         }
 
         if (HasRangeCue(cue, index, contiguous))
@@ -978,6 +978,13 @@ internal static class DecisionTable
 
         // T-08.9 All-capital US and the other ambiguous capital words (L-15) - read by group T-10 (T-10.1 inside a shouted run, T-10.7 and T-10.8 on the acronym list): a word piece never reaches this group
 
+        // T-08.default A decimal number and one letter (.0018c, 0.5c) that is no unit: the number, a leading point read as "point", and the letter as written (I-23)
+        if (plain && number.Contains('.', StringComparison.Ordinal) && suffix.Length == 1 && letters)
+        {
+            var decimalWords = number[0] == '.' ? "point " + TechnicalReadings.SpellDigits(number.AsSpan(1)) : NumericReadings.Amount(number);
+            return Spoken(piece, "I-23", "T-08.default", sign + decimalWords + " " + Verbalizers.Letters(suffix));
+        }
+
         // T-08.default A whole number and one to three capital letters is an identifier and its letters (12B); anything else stays as written (I-23)
         if (IsLetteredIdentifier(sign, number, suffix) && (suffix.Length == 1 || suffix.All(char.IsAsciiLetterUpper)))
         {
@@ -1255,6 +1262,12 @@ internal static class DecisionTable
         if (IsMagnitudeBefore(cue, before))
         {
             return Default(cue, index, "T-11.default");
+        }
+
+        // T-04.7 A spaced dash between two days after a month (January 1st – 14th): "through" and the second day as an ordinal (Q12)
+        if (NumericReadings.TryDayRangeSpaced(cue, index, before, after, out var days))
+        {
+            return days;
         }
 
         if (IsBetweenDigits(cue, before, after))

@@ -167,6 +167,8 @@ section "Where round 2 overrides round 1" lists the places. A `basis` such as `c
   - 9–5 → nine to five
   - sections 3-4 → three through four
   - Section 3-4 → three dash four
+  - Addendum 176-1 → Addendum one seventy six dash one (R59)
+  - December 26-29th → December twenty sixth through twenty ninth (R59)
 
 ### Q13: Impossible times and dates
 
@@ -961,3 +963,27 @@ Their numbers are stable and never reused.
   - We met in 2024. → We met in twenty twenty four.
   - Moved to the site 1993. → Moved to the site one thousand nine hundred ninety three.
   - Moved to SCP-3966 1993. → Moved to S C P three nine six six one thousand nine hundred ninety three.
+
+### R59: Day ranges, document-label identifiers, decimals with a letter and hyphenated prefixes
+
+- **Decision** (owner, Proofreader flags of 2026-12-15, applying Q12 and Q11):
+  - **Day ranges** after a month read "through" with an ordinal at both ends, wherever the suffix stands: a hyphen, an
+    en dash or a spaced dash, the ordinal suffix on either end, on both or on neither (`December 26-29th`,
+    `May 5th-7`, `January 1st – 14th`, `July 4 - 6`). The year after the range is a year (Q11: 2010 onward "twenty …").
+    This replaces the "to" of the earlier day-range rows (`June 5-7`, `Jan. 1-3`, `Dec 11-12`); months and
+    quantities keep "to" (R13).
+  - **Document-label nouns** (the cue group `pair-label`: Addendum, Appendix, Exhibit, Interview, Experiment, Test,
+    Incident, Document, Log, Entry, Report, Note, Exploration, Recovery, Procedure, Protocol) before a pair of dashed
+    numbers make it an identifier read with "dash", like the singular nouns of Q12 (`Section 3-4`); a plural noun is
+    still a range. The group acts only on a dashed pair, so a single number after the same noun keeps its own reading
+    (`Incident 1993`, R58).
+  - **A decimal and one letter** (`.0018c`, `0.5c`): the number as a decimal, a leading point read "point", and the
+    letter stays the letter C.
+  - **A hyphenated `pre-` or `re-` before a consonant** (`pre-printed`, `re-firing`) is the stressed prefix and the
+    word, "pree printed", each with its own stress (Phonemes.En, `WordPronouncer`, a curated two-prefix list).
+- **Examples**:
+  - December 26-29th, 2011 → December twenty sixth through twenty ninth, twenty eleven
+  - January 1st – 14th, 2012 → January first through fourteenth, twenty twelve
+  - Addendum 176-1 → Addendum one seventy six dash one
+  - Sections 3-4 → Sections three through four
+  - a speed of .0018c → a speed of point zero zero one eight C

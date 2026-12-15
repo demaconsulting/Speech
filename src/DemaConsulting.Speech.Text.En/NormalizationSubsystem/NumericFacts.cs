@@ -747,7 +747,7 @@ internal static class NumericFacts
     /// <param name="prefix">The character glued before the first group, or <c>'\0'</c>.</param>
     /// <param name="contiguous">Whether a contiguous-set noun (pages) stands before the piece.</param>
     internal static bool IsIdentifierDashed(CueContext cue, int index, char prefix, bool contiguous) =>
-        prefix == '\0' && !contiguous && cue.PreviousIs(CueGroup.Identifier, index);
+        prefix == '\0' && !contiguous && (cue.PreviousIs(CueGroup.Identifier, index) || cue.PreviousIs(CueGroup.PairLabel, index));
 
     /// <summary>
     ///     Tells whether dashed groups are an SSN <c>3-2-4</c>, a card <c>4-4-4-4</c> or an ISBN, which are read with pauses and no dash.
@@ -996,8 +996,22 @@ internal static class NumericFacts
             return false;
         }
 
-        var isDay = cue[before].Shape is PieceShape.Ordinal or PieceShape.Dashed || (cue[before].Shape == PieceShape.Digits && cue[before].Length <= 2);
-        return IsMonth(cue, before) || (isDay && IsMonth(cue, SkipBefore(cue, before, 1)));
+        var isDay = cue[before].Shape is PieceShape.Ordinal or PieceShape.Dashed || (cue[before].Shape == PieceShape.Digits && cue[before].Length <= 2)
+            || NumericReadings.TryDayRange(cue, before, out _, out _);
+        return IsMonth(cue, before) || (isDay && IsMonth(cue, SkipBefore(cue, before, 1))) || IsSpacedDayRangeEnd(cue, before);
+    }
+
+    /// <summary>
+    ///     Tells whether a piece is the second day of a range written with a spaced dash after a month (<c>January 1st – 14th</c>), so a year after it is a year.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="end">The index of the second day.</param>
+    private static bool IsSpacedDayRangeEnd(CueContext cue, int end)
+    {
+        var dash = end - 1;
+        var start = dash - 1;
+        return start >= 1 && cue[end].Shape is PieceShape.Ordinal or PieceShape.Digits && cue[dash].Shape == PieceShape.Symbol && cue.SpanOf(dash).IndexOfAnyExcept('-', '\u2013') < 0
+            && NumericReadings.TryDayRangeSpaced(cue, dash, start, end, out _);
     }
 
     /// <summary>
@@ -1285,6 +1299,7 @@ internal static class NumericFacts
         {
             PieceShape.Digits => DayOf(cue, number) is < 1 or > 31,
             PieceShape.Dashed => true,
+            PieceShape.Mixed or PieceShape.DigitsLetters => NumericReadings.TryDayRange(cue, number, out _, out _),
             PieceShape.LetterDigit => NumericReadings.AbbreviatedYear(cue.Word(number)) is not null,
             _ => false,
         };

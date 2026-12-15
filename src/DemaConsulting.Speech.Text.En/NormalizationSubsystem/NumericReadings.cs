@@ -771,22 +771,80 @@ internal static class NumericReadings
     }
 
     /// <summary>
-    ///     Reads two ordinals joined by a hyphen (<c>10th-12th</c>, <c>May 5th-7th</c>): "tenth through twelfth", "to" after a month; after "the" the second ordinal has its own "the" (I-34, I-40).
+    ///     Reads two ordinals joined by a hyphen (<c>10th-12th</c>, <c>May 5th-7th</c>): "tenth through twelfth"; after "the" the second ordinal has its own "the". After a month
+    ///     one end may be a plain day (<c>December 26-29th</c>, <c>May 5th-7</c>): both ends read as ordinal days, "through" (I-34, I-40, Q12).
     /// </summary>
     internal static bool TryOrdinalRange(CueContext cue, int index, out Reading reading)
     {
         reading = default;
-        var text = cue.Word(index);
-        var dash = text.IndexOfAny(DashSeparators);
-        if (dash < 3 || cue[index].PrefixLength > 0 || !TryOrdinalDigits(cue, text[..dash], out var first) || !TryOrdinalDigits(cue, text[(dash + 1)..], out var second))
+        if (!TryDayRange(cue, index, out var first, out var second))
         {
             return false;
         }
 
         var month = IsMonthBefore(cue, index);
         var article = !month && cue.Is(CueGroup.Article, index - 1);
-        reading = Spoken(cue[index], "I-34", "T-04.7", Verbalizers.Ordinal(first) + (month ? " to " : " through ") + (article ? "the " : string.Empty) + Verbalizers.Ordinal(second));
+        reading = Spoken(cue[index], "I-34", "T-04.7", Verbalizers.Ordinal(first) + " through " + (article ? "the " : string.Empty) + Verbalizers.Ordinal(second));
         return true;
+    }
+
+    /// <summary>
+    ///     Splits a glued range of days (<c>5th-7th</c>, <c>26-29th</c>, <c>26th-29</c>) into its two digit groups: two ordinals, or after a month an ordinal and a plain day.
+    /// </summary>
+    internal static bool TryDayRange(CueContext cue, int index, out string first, out string second)
+    {
+        first = second = string.Empty;
+        var text = cue.Word(index);
+        var dash = text.IndexOfAny(DashSeparators);
+        if (dash < 1 || cue[index].PrefixLength > 0 || cue[index].Shape is not (PieceShape.Mixed or PieceShape.DigitsLetters))
+        {
+            return false;
+        }
+
+        var month = IsMonthBefore(cue, index);
+        return TryDayEnd(cue, text[..dash], month, out first, out var firstOrdinal) && TryDayEnd(cue, text[(dash + 1)..], month, out second, out var secondOrdinal) && (firstOrdinal || secondOrdinal);
+    }
+
+    /// <summary>
+    ///     Reads a day range written as two pieces around a spaced dash after a month (<c>January 1st – 14th</c>, <c>May 5 - 7</c>): the dash is "through" and the number after it an ordinal (I-34, Q12).
+    /// </summary>
+    internal static bool TryDayRangeSpaced(CueContext cue, int index, int before, int after, out Reading reading)
+    {
+        reading = default;
+        if (before < 0 || after < 0 || !IsMonthBefore(cue, before) || !IsDayEnd(cue, before) || !IsDayEnd(cue, after) || DayOf(cue, before) is < 1 or > 31 || DayOf(cue, after) is < 1 or > 31)
+        {
+            return false;
+        }
+
+        var spans = new[]
+        {
+            new ReadSpan(cue[index].Start, cue[index].Length, "through", NormalizationKind.Symbol),
+            new ReadSpan(cue[after].Start, cue[after].Length, Verbalizers.Ordinal(DayDigits(cue, after)), NormalizationKind.DateTime),
+        };
+        reading = new Reading("I-34", "T-04.7", after - index + 1, spans);
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether a piece is an ordinal or a one or two digit number without a sign.
+    /// </summary>
+    private static bool IsDayEnd(CueContext cue, int index) =>
+        cue[index].PrefixLength == 0 && (cue[index].Shape == PieceShape.Ordinal || (cue[index].Shape == PieceShape.Digits && cue[index].Length <= 2));
+
+    /// <summary>
+    ///     Splits one end of a day range into its digits: an ordinal as written (<c>12th</c>), or after a month a plain day of one or two digits.
+    /// </summary>
+    private static bool TryDayEnd(CueContext cue, string text, bool month, out string digits, out bool ordinal)
+    {
+        digits = string.Empty;
+        ordinal = text.Length > 2 && TryOrdinalDigits(cue, text, out digits);
+        if (ordinal)
+        {
+            return true;
+        }
+
+        digits = text;
+        return month && text.Length is 1 or 2 && text.All(char.IsAsciiDigit);
     }
 
     /// <summary>
