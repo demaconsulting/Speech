@@ -918,7 +918,8 @@ Their numbers are stable and never reused.
 
 ### R57: A lower-case "may" after a number and before a word is the verb
 
-- **Decision**: A word `may` written with a lower-case first letter, standing after a number and not before one, is the
+- **Decision**: A word `may` written with a lower-case first letter, standing after a number (a plain number or an
+  ordinal) and not before one, is the
   modal verb and no month: `no fewer than 3 may enter` is "no fewer than three may enter" (the voice read "the third of
   May"). Before a number it stays the month as R5 says (`may 5` is "May fifth", `15 may 2027` is "the fifteenth of May
   twenty twenty seven", `It may 5th be` is "It May fifth be"). `May` and `MAY` stay months, and every other month keeps
@@ -930,6 +931,8 @@ Their numbers are stable and never reused.
   is read "we March, three miles" by the counted-noun rule of T-13.
 - **Examples**:
   - no fewer than 3 may enter → no fewer than three may enter
+  - The 3rd may be wrong → The third may be wrong
+  - 3rd may 2027 → the third of May twenty twenty seven
   - I saw may 5 in the notes → I saw May fifth in the notes
   - May 5 → May fifth
   - MAY 5 → May fifth

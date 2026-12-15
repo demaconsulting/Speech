@@ -1416,7 +1416,7 @@ internal static class NumericFacts
 
         var before = cue.Previous(index);
         var next = cue.Next(index);
-        return before >= 0 && cue[before].Shape == PieceShape.Digits && !(next >= 0 && cue[next].Shape == PieceShape.Digits);
+        return before >= 0 && cue[before].Shape is PieceShape.Digits or PieceShape.Ordinal && !(next >= 0 && cue[next].Shape is PieceShape.Digits or PieceShape.Ordinal);
     }
 
     /// <summary>
@@ -1530,11 +1530,31 @@ internal static class NumericFacts
     internal static bool IsCodePart(NormalizationData data, string part)
     {
         var word = part.Length > 2 && part[^2] is '\'' or '\u2019' && part[^1] is 's' ? part[..^2] : part;
-        return word.Length > 0
-            && (word.Any(char.IsAsciiDigit)
-                || WordReadings.IsUpperLetters(word)
-                || (word.Length == 1 && char.IsAsciiLetterLower(word[0]) && !data.TryGetUnit(word, out _))
-                || (data.TryGetNameToken(word.ToLowerInvariant(), out var tag)
-                    && (tag.Kind == NameTokenKind.Greek || (tag.Kind == NameTokenKind.Nato && char.IsAsciiLetterUpper(word[0])))));
+        return word.Length > 0 && (IsCodeShape(data, word) || IsCodeWord(data, word));
+    }
+
+    /// <summary>
+    ///     Tells whether a part is a code by its shape: it has a digit (<c>3B</c>), it is in capitals (<c>IV</c>), or it is a lone lower-case letter that no unit names (R56).
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="word">The part without a possessive.</param>
+    private static bool IsCodeShape(NormalizationData data, string word) =>
+        word.Any(char.IsAsciiDigit)
+        || WordReadings.IsUpperLetters(word)
+        || (word.Length == 1 && char.IsAsciiLetterLower(word[0]) && !data.TryGetUnit(word, out _));
+
+    /// <summary>
+    ///     Tells whether a part is a listed code word: a Greek-letter name in any case, or a NATO word with a capital first letter (R56).
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="word">The part without a possessive.</param>
+    private static bool IsCodeWord(NormalizationData data, string word)
+    {
+        if (!data.TryGetNameToken(word.ToLowerInvariant(), out var tag))
+        {
+            return false;
+        }
+
+        return tag.Kind == NameTokenKind.Greek || (tag.Kind == NameTokenKind.Nato && char.IsAsciiLetterUpper(word[0]));
     }
 }

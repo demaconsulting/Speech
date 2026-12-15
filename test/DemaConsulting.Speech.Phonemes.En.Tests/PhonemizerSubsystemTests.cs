@@ -1283,7 +1283,8 @@ public sealed class PhonemizerSubsystemTests
     {
         // Arrange
         var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
-        var empty = LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n"));
+        using var emptyReader = new StringReader("word\tarpabet\tnote\n");
+        var empty = LexiconCorrections.Parse(emptyReader);
         var bare = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, empty, empty);
         var added = new Dictionary<string, (string Added, string Guessed, string Kokoro)>
         {

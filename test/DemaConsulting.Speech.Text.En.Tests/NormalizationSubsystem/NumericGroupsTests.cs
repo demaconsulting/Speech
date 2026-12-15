@@ -104,6 +104,8 @@ public sealed class NumericGroupsTests
     [InlineData("They left on 15 may 2027 for good.", "They left on the fifteenth of May twenty twenty seven for good.")]
     [InlineData("It may 5th be a problem.", "It May fifth be a problem.")]
     [InlineData("No fewer than 3 may enter at any time.", "No fewer than three may enter at any time.")]
+    [InlineData("The 3rd may be wrong.", "The third may be wrong.")]
+    [InlineData("They left on 3rd may 2027.", "They left on the third of May twenty twenty seven.")]
     [InlineData("Come on May 3, or march 3, or MAY 3.", "Come on May third, or March third, or May third.")]
     [InlineData("Come on 3 May or 3 MAY or 3 march.", "Come on the third of May or the third of May or the third of March.")]
     [InlineData("The 3 may be wrong, and 5 p.m. may be late.", "The three may be wrong, and five P M may be late.")]
