@@ -43,7 +43,7 @@ decided the convention questions (`CONVENTIONS.md`), and the final `ideal` was s
 
 - `agreed`: both labelers agreed and no convention changed the reading.
 - `convention:Qn` or `convention:Rn`: a decision of `CONVENTIONS.md` (round 1 `Q1` to `Q35`, round 2 `R1` to `R30`,
-  technical decisions `R31` to `R43`, owner decisions `R44` to `R57`) decided or changed the label; several decisions
+  technical decisions `R31` to `R43`, owner decisions `R44` to `R58`) decided or changed the label; several decisions
   are joined with `+` (`convention:Q5+Q8b`, `convention:Q26+R16`).
 - `resolved`: the labelers disagreed because one of them erred; the correct reading was taken.
 - `judged`: an unclear row, decided by the principles with no specific decision applying.
@@ -164,7 +164,7 @@ the technical overview chapter "The Listening-Improvement Loop".
      code change. Example: the unlisted agency `USDA` would be read as a word; the row
      `USDA<TAB>U S D A<TAB>letters<TAB>no<TAB>exact` in `acronyms.tsv`, like the `EPA` row, spells it.
    - **(b) New owner convention**: a decision in [CONVENTIONS.md](CONVENTIONS.md) that changes labels, a `### Rn:` block
-     with a **Decision** and **Examples**; the next free number is `R58`. Example: `R49`, a line-start `#` before a
+     with a **Decision** and **Examples**; the next free number is `R59`. Example: `R49`, a line-start `#` before a
      space is a silent heading marker (`# 5 Results` is `Five Results`); the relabeled rows get `convention:R49`.
    - **(c) New decision-table rule**: a named predicate in `NumericFacts` or `WordFacts`, a reading in the `*Readings`
      files and the rule block in `DecisionTable.cs`, described in [IDEAS.md](IDEAS.md) with its precedence. Example:

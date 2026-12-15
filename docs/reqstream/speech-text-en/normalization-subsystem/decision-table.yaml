@@ -62,7 +62,7 @@ sections:
                 title: >-
                   The DecisionTable unit shall read digit groups, dotted, dashed, slashed and coloned numbers,
                   times and exponents, letters after a number, month words (a lower-case "may" is the modal verb
-                  and never the month), currency, percent, measures and
+                  and never the month), years after a title or a numbered place name (Paris 1993, Site-19 1993), currency, percent, measures and
                   ordinals (groups T-00 to T-08, T-13 and T-15) by the cues around them, so that the rows of the
                   labeled corpus are spoken as labeled, and shall report the pieces a reading covers.
                 justification: |

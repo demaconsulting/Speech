@@ -204,7 +204,8 @@ matches decides, and the last rule of every group is the default.
   people stopped`) or the number dates the noun (`1995 dollars`).
 - **Output**: Year reading (I-62); otherwise a cardinal.
 - **Also**: Further year cues: `©`, `Copyright`, `FY`, `PERIOD:`, `Between`, `Established`, `pre-` before 4 digits, a
-  work, product, event or plan title (`1984`, `Windows Server 2022`, `Paris 2024`, `Vision 2030`), a model year before a
+  work, product, event or plan title (`1984`, `Windows Server 2022`, `Paris 2024`, `Vision 2030`, and a numbered place
+  name of a name word, a hyphen and digits: `Site-19 1993`, `Area-51 1993`, R58), a model year before a
   make (`1999 Ford`), an author-year citation (`Smith, 1996`), a year as a sentence subject before a verb, a quoted bare
   year and a list of years after a verb; a spaced operator makes the number an operand, not a year; a quote mark plus a
   counted noun (`'60 seconds`) is no year; a model code before a number (`RX 6800`, `Ram 1500`) is an identifier cue.
@@ -1254,7 +1255,9 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
    (hour 0 to 24, a leading zero is "zero": `0530` "zero five thirty") -> military time (I-26).
 4. A year cue (I-10: also after a title comma, `for`, `to`, `born`, `died`, `dated`, `the date`, and after a dash in
    a standard id) -> year (I-62); a counted noun, unit, `%` or magnitude word right after the number cancels the
-   cue, unless that noun starts a new clause or the number dates the noun (`1995 dollars`).
+   cue, unless that noun starts a new clause or the number dates the noun (`1995 dollars`). A sentence-final period is
+   no obstacle (`We met in 2024.`); a capitalized name word or a numbered place name (`Site-19 1993`) before the number
+   is a title cue, an all-capital code (`SCP-3966 1993`) or a one-letter head (`B-12 1993`) is not (R58).
 5. A quantity word before (`over`, `nearly`, `only`), or a counted noun, unit, `%` or magnitude word after ->
    value: cardinal (I-59).
 6. Exactly 4 digits that are a round hundred from 1100 to 9900 and no other cue -> "N hundred" (I-61, R32); any

@@ -66,7 +66,11 @@ sign before a currency sign, a currency sign before a number, a trailing dollar 
 is claimed by no group (-1) and `Decide` leaves it as written with `T-10.default` and idea I-08. A piece with a
 two-character prefix that no rule of T-03 or T-04 reads (`-+0.99`, `+-5-10`) falls to the default of its group and
 changes nothing. A null context throws from `Decide`, `GroupOf` and `NumericDate`. A lower-case `may` is no month (R57):
-`may 5` is routed to group 10 and `3 may` to 15, while `march 3`, `May 5` and `MAY 5` go to 13.
+`may 5` is routed to group 10 and `3 may` to 15, while `march 3`, `May 5` and `MAY 5` go to 13. A four-digit year after
+a numbered place name is a year (R58: `Moved to Site-19 1993.`, `Area-51 1993`) as after a capitalized word
+(`Paris 1993`, `We met in 2024.`, `In 1999.`); after a lower-case word (`the site 1993`), an identifier head
+(`Incident 1993`), an all-capital code (`SCP-3966 1993`), a one-letter head (`B-12 1993`) or before a counted noun
+(`Site-19 1993 people`) it is a cardinal.
 
 ##### Numeric date test
 

@@ -8,7 +8,7 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
-and a last group (`R44` to `R57`, owner decisions of the third review, the proofreader flags and the thousand reading of
+and a last group (`R44` to `R58`, owner decisions of the third review, the proofreader flags and the thousand reading of
 a designation) closes the remaining questions. They refine the first round and **win where the two conflict**; the
 section "Where round 2 overrides round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
@@ -350,7 +350,7 @@ section "Where round 2 overrides round 1" lists the places. A `basis` such as `c
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R57` (owner decisions of the third review, the proofreader flags and the thousand reading of a
+decisions) and `R44` to `R58` (owner decisions of the third review, the proofreader flags and the thousand reading of a
 designation) follow in their own
 sections and refine these rounds.
 
@@ -934,3 +934,22 @@ Their numbers are stable and never reused.
   - May 5 → May fifth
   - MAY 5 → May fifth
   - march 3 → March third
+
+### R58: A year after a numbered place name is a year
+
+- **Decision**: A four-digit year that stands after a numbered place name is read as a year: `Moved to Site-19 1993.` is
+  "Moved to Site nineteen nineteen ninety three." The numbered place name is a name word with a capital first letter
+  and a lower-case rest of at least three letters, a hyphen and digits (`Site-19`, `Area-51`, `Sector-7`); it counts as
+  the capitalized word that already makes a year after it (`Paris 2024`, `Windows Server 2022`, the title cue of I-10).
+  This is the conservative choice: an all-capital code (`SCP-3966 1993`), a one-letter head (`B-12 1993`), a lower-case
+  place word (`the site 1993`) and an identifier head (`Incident 1993`) are no title, and the number stays a cardinal.
+  The existing guards apply: a counted noun after the number cancels the year (`Site-19 1993 people`).
+- **History**: The sentence-final period was suspected, but a year before a period reads as a year (`We met in 2024.`,
+  `In 1999.`). The cause was that `Site-19` is one hyphenated piece, and the title cue before a year accepted only a
+  plain capitalized word, so `Site-19 1993` fell to the cardinal of T-01.
+- **Examples**:
+  - Moved to Site-19 1993. → Moved to Site nineteen nineteen ninety three.
+  - Moved to Area-51 1993 → Moved to Area fifty one nineteen ninety three
+  - We met in 2024. → We met in twenty twenty four.
+  - Moved to the site 1993. → Moved to the site one thousand nine hundred ninety three.
+  - Moved to SCP-3966 1993. → Moved to S C P three nine six six one thousand nine hundred ninety three.

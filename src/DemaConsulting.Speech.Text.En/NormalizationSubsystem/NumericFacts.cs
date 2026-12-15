@@ -1035,7 +1035,9 @@ internal static class NumericFacts
     }
 
     /// <summary>
-    ///     Tells whether a capitalized word that starts no sentence stands before a number (<c>Windows Server 2022</c>, <c>Paris 2024</c>), the title of a work or event.
+    ///     Tells whether a capitalized word that starts no sentence stands before a number (<c>Windows Server 2022</c>, <c>Paris 2024</c>), the title of a work or event;
+    ///     a numbered place name (a capitalized name word of three letters or more, a hyphen and digits: <c>Site-19</c>, <c>Area-51</c>, <c>Sector-7</c>) counts as such a word (R58).
+    ///     A code in capitals (<c>SCP-3966</c>) and a one-letter head (<c>B-12</c>) do not.
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="index">The index of the digit piece.</param>
@@ -1043,8 +1045,22 @@ internal static class NumericFacts
     internal static bool IsTitleBefore(CueContext cue, int index)
     {
         var previous = cue.Previous(index);
-        return previous >= 0 && (IsCapitalized(cue, previous) || (cue[previous].Shape == PieceShape.ApostropheS && char.IsUpper(cue.Text[cue[previous].Start]))) && !cue.StartsSentence(previous);
+        return previous >= 0
+            && (IsCapitalized(cue, previous) || IsNumberedPlaceName(cue, previous) || (cue[previous].Shape == PieceShape.ApostropheS && char.IsUpper(cue.Text[cue[previous].Start])))
+            && !cue.StartsSentence(previous);
     }
+
+    /// <summary>
+    ///     Tells whether a piece is a numbered place name: a name word with a capital first letter and a lower-case rest of at least three letters, a hyphen and digits (<c>Site-19</c>, <c>Area-51</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="neighbor">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a numbered place name.</returns>
+    private static bool IsNumberedPlaceName(CueContext cue, int neighbor) =>
+        cue[neighbor].Shape is PieceShape.Hyphenated or PieceShape.Mixed
+        && cue.Word(neighbor).Split('-') is [var name, var number]
+        && name.Length >= 3 && char.IsAsciiLetterUpper(name[0]) && name.Skip(1).All(char.IsAsciiLetterLower)
+        && number.Length > 0 && number.All(char.IsAsciiDigit);
 
     /// <summary>
     ///     Tells whether a comma stands before a number after a name, an abbreviation, a year or a year word (<c>Smith et al., 1996</c>, <c>Montana, 2023</c>).
