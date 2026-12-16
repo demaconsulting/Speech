@@ -1285,7 +1285,7 @@ regression	precipitate.adj-noun	1	1	10000	1
 regression	precipitate.verb	1	1	10000	1
 regression	predicate.noun	1	1	10000	1
 regression	predicate.verb	1	1	10000	1
-regression	present.adj-noun	5	5	10000	2
+regression	present.adj-noun	5	5	10000	3
 regression	present.verb	4	4	10000	4
 regression	primer.paint	1	1	10000	1
 regression	primer.textbook	1	1	10000	0
@@ -1333,7 +1333,7 @@ regression	rerelease.verb	1	1	10000	1
 regression	research.noun	1	1	10000	1
 regression	research.verb	1	1	10000	1
 regression	resume.noun	1	1	10000	1
-regression	resume.verb	2	2	10000	1
+regression	resume.verb	2	2	10000	2
 regression	retard.noun	1	1	10000	1
 regression	retard.verb	1	1	10000	1
 regression	rodeo.drive	1	1	10000	1
