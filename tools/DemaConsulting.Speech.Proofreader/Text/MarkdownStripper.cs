@@ -52,8 +52,8 @@ internal static partial class MarkdownStripper
                 continue;
             }
 
-            // A blank line or a horizontal rule ends the current paragraph; a link reference definition is no prose.
-            if (line.Trim().Length == 0 || RuleRegex().IsMatch(line) || DefinitionRegex().IsMatch(line))
+            // A blank line or a horizontal rule ends the current paragraph.
+            if (line.Trim().Length == 0 || RuleRegex().IsMatch(line))
             {
                 needsBlankLine = true;
                 continue;
@@ -70,6 +70,13 @@ internal static partial class MarkdownStripper
                     content = stripped;
                     startsBlock = true;
                 }
+            }
+
+            // A link reference definition is no prose, also inside a quote or a list item.
+            if (DefinitionRegex().IsMatch(content))
+            {
+                needsBlankLine = true;
+                continue;
             }
 
             content = content.Trim();

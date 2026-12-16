@@ -560,7 +560,12 @@ internal static class NumericFacts
     ///     Tells whether the number is the end of a range (<c>from 20 to 60 nm</c>) whose first number has the cue group before it.
     /// </summary>
     private static bool RangeStartHasCue(CueContext cue, CueGroup group, int numberIndex) =>
-        numberIndex >= 2 && cue.Word(numberIndex - 1) is "to" or "through" or "and" or "or" && cue[numberIndex - 2].Shape is PieceShape.Digits or PieceShape.Number && cue.PreviousIs(group, numberIndex - 2);
+        numberIndex >= 2 && cue.Word(numberIndex - 1) is var connector && IsRangeConnector(connector) && cue[numberIndex - 2].Shape is PieceShape.Digits or PieceShape.Number && cue.PreviousIs(group, numberIndex - 2);
+
+    /// <summary>Tells whether a word joins the two ends of a range (<c>to</c>, <c>through</c>, <c>and</c>, <c>or</c>), in any case.</summary>
+    private static bool IsRangeConnector(string word) =>
+        word.Equals("to", StringComparison.OrdinalIgnoreCase) || word.Equals("through", StringComparison.OrdinalIgnoreCase)
+        || word.Equals("and", StringComparison.OrdinalIgnoreCase) || word.Equals("or", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     ///     Tells whether an inch symbol (<c>in</c>) is the inch here: it has a period, an inch mark around it, or a determiner before the number and a noun after.

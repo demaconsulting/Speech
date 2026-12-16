@@ -284,7 +284,7 @@ internal static class DecisionTable
         {
             var part = parts[k];
             var digits = part.Length > 1 && part[^1] == 's' ? part[..^1] : string.Empty;
-            if (digits.Length is not (2 or 4) || digits[^1] != '0' || !digits.All(char.IsAsciiDigit) || (digits.Length == 2 && digits[0] == '0') || (digits.Length == 4 && (digits[0] is not ('1' or '2') || digits[..2] == "00")))
+            if (!IsDecadeDigits(digits))
             {
                 return false;
             }
@@ -294,6 +294,17 @@ internal static class DecisionTable
 
         reading = Say("I-55", "T-08.6", NormalizationKind.Number, piece.Start, piece.Length, spoken[0] + " slash " + spoken[1]);
         return true;
+    }
+
+    /// <summary>Tells whether digits name a decade: two digits ending in zero with no leading zero (<c>20</c>), or four digits ending in zero that start 1 or 2 (<c>1920</c>).</summary>
+    private static bool IsDecadeDigits(string digits)
+    {
+        if (digits.Length is not (2 or 4) || digits[^1] != '0' || !digits.All(char.IsAsciiDigit))
+        {
+            return false;
+        }
+
+        return digits.Length == 2 ? digits[0] != '0' : digits[0] is '1' or '2' && digits[..2] != "00";
     }
 
     /// <summary>
@@ -310,10 +321,10 @@ internal static class DecisionTable
         }
 
         var context = false;
-        for (var j = index - 1; j >= 0 && j >= index - 20 && !context; j--)
+        for (var j = index - 1; j >= 0 && j >= index - 20 && !context && !cue.StartsSentence(j + 1); j--)
         {
             var word = cue.Word(j);
-            context = (word.Length >= 4 && word.StartsWith("ECC", StringComparison.OrdinalIgnoreCase) && word[3] is 'N' or 'n') || (word.Length >= 5 && char.IsAsciiDigit(word[0]) && word[1] is >= 'A' and <= 'E' && word[2..5].All(char.IsAsciiDigit));
+            context = IsExportControlHead(word) || IsExportControlCode(word);
         }
 
         if (!context)
@@ -324,6 +335,14 @@ internal static class DecisionTable
         reading = Say("I-23", "T-17.2", NormalizationKind.Initialism, piece.Start, piece.Length, TechnicalReadings.SpellDigits(text[..1]) + " E " + TechnicalReadings.SpellDigits(text[2..]));
         return true;
     }
+
+    /// <summary>Tells whether a word is the head word of an export control list (the acronym of the classification number, with an optional plural).</summary>
+    private static bool IsExportControlHead(string word) =>
+        word.Length >= 4 && word.StartsWith("ECC", StringComparison.OrdinalIgnoreCase) && word[3] is 'N' or 'n';
+
+    /// <summary>Tells whether a word starts with an export control code: a digit, a letter A to E and three digits (<c>3A004</c>, <c>6A004.a.5</c>).</summary>
+    private static bool IsExportControlCode(string word) =>
+        word.Length >= 5 && char.IsAsciiDigit(word[0]) && word[1] is >= 'A' and <= 'E' && word[2..5].All(char.IsAsciiDigit);
 
     /// <summary>
     ///     Pre-routing rules T-07.7, T-15.4, T-17.default and T-08.8 for a number with a suffix glued to it that the group of its piece does not know: a power (<c>x²</c>, <c>10^-3</c>), per mille, degree, minute and second marks, a foot and inch height, counted units (<c>1h30m</c>),
