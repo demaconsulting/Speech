@@ -47,14 +47,9 @@ public sealed class HeteronymScoringReferenceTests
         var scored = 0;
         var different = 0;
         var nonZero = 0;
-        foreach (var row in rows)
+        foreach (var item in rows.Select(row => Prepare(inventory, row)).OfType<PreparedRow>().Where(static prepared => prepared.Candidates.Length > 1))
         {
-            if (!Prepare(inventory, row, out var context, out var target, out var formIndex, out var candidates, out var features, out var legacyCount)
-                || candidates.Length < 2)
-            {
-                continue;
-            }
-
+            var (context, target, formIndex, candidates, features, legacyCount) = item;
             var scores = new int[candidates.Length];
             classifier.ScoreModel(candidates, features, legacyCount, scores);
             var expected = ReferenceScores(inventory, model, groupStart, candidates, features, legacyCount);
@@ -94,30 +89,11 @@ public sealed class HeteronymScoringReferenceTests
     /// </summary>
     /// <param name="inventory">The inventory.</param>
     /// <param name="row">The row.</param>
-    /// <param name="context">The classifier context of the target's sentence.</param>
-    /// <param name="target">The index of the target within the context.</param>
-    /// <param name="formIndex">The form index of the target.</param>
-    /// <param name="candidates">The candidate reading indexes of the target's form.</param>
-    /// <param name="features">The feature keys: the features of the sentence, then the concepts.</param>
-    /// <param name="legacyCount">The number of leading keys that are features of the sentence.</param>
-    /// <returns><see langword="true"/> when the target span is exactly one runtime token.</returns>
-    private static bool Prepare(
-        ReadingInventory inventory,
-        (string Reading, string Sentence, int Start, int End) row,
-        out ContextToken[] context,
-        out int target,
-        out int formIndex,
-        out int[] candidates,
-        out uint[] features,
-        out int legacyCount)
+    /// <returns>The prepared row, or <see langword="null"/> when the target span is not exactly one runtime token.</returns>
+    private static PreparedRow? Prepare(ReadingInventory inventory, (string Reading, string Sentence, int Start, int End) row)
     {
-        context = [];
-        target = -1;
-        candidates = [];
-        features = [];
-        legacyCount = 0;
-        Assert.True(inventory.TryFindForm(row.Sentence.AsSpan(row.Start, row.End - row.Start), out formIndex));
-        candidates = inventory.GetCandidates(formIndex).ToArray();
+        Assert.True(inventory.TryFindForm(row.Sentence.AsSpan(row.Start, row.End - row.Start), out var formIndex));
+        var candidates = inventory.GetCandidates(formIndex).ToArray();
         Assert.True(inventory.TryGetReadingIndex(row.Reading, out var labelIndex));
         Assert.Contains(labelIndex, candidates);
 
@@ -134,17 +110,24 @@ public sealed class HeteronymScoringReferenceTests
                 }
 
                 var described = PartOfSpeechAdapter.DescribeSentence(analysisText, sentence, null);
-                context = described[..sentence.Count];
-                target = t;
+                var context = described[..sentence.Count];
                 var keys = new uint[HeteronymFeatureExtractor.MaxFeatures];
-                HeteronymFeatureExtractor.Extract(context, t, ConceptCatalog.Embedded, keys, out legacyCount, out var count);
-                features = keys[..count];
-                return true;
+                HeteronymFeatureExtractor.Extract(context, t, ConceptCatalog.Embedded, keys, out var legacyCount, out var count);
+                return new PreparedRow(context, t, formIndex, candidates, keys[..count], legacyCount);
             }
         }
 
-        return false;
+        return null;
     }
+
+    /// <summary>A row prepared for scoring: the classifier context, the target and its form, the candidates and the features.</summary>
+    /// <param name="Context">The classifier context of the target's sentence.</param>
+    /// <param name="Target">The index of the target within the context.</param>
+    /// <param name="FormIndex">The form index of the target.</param>
+    /// <param name="Candidates">The candidate reading indexes of the target's form.</param>
+    /// <param name="Features">The feature keys: the features of the sentence, then the concepts.</param>
+    /// <param name="LegacyCount">The number of leading keys that are features of the sentence.</param>
+    private sealed record PreparedRow(ContextToken[] Context, int Target, int FormIndex, int[] Candidates, uint[] Features, int LegacyCount);
 
     /// <summary>
     ///     Scores the candidates the plain way: for every feature a binary search of the sorted keys of the candidate's group and a
