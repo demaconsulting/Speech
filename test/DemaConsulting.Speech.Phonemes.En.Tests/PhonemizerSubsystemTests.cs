@@ -479,6 +479,10 @@ public sealed class PhonemizerSubsystemTests
         var pairs = new (string Written, string Folded)[]
         {
             ("manœuvring", "manoeuvring"),
+            ("scarabæus", "scarabaeus"),
+            ("scarabæi", "scarabaei"),
+            ("Encyclopædia", "Encyclopaedia"),
+            ("antennæ", "antennae"),
             ("Œdipus", "Oedipus"),
             ("ﬁre", "fire"),
             ("ﬂow", "flow"),
