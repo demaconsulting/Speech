@@ -18,6 +18,7 @@ dev	jesus.spanish	4	3	7500	0
 dev	progress.verb	4	3	7500	3
 dev	putt.verb	8	6	7500	0
 dev	rebel.verb	8	6	7500	6
+dev	do.verb	63	49	7778	63
 dev	sewer.drain	9	7	7778	9
 dev	advocate.verb	5	4	8000	4
 dev	affiliate.noun	5	4	8000	5
@@ -194,7 +195,6 @@ dev	discard.verb	6	6	10000	5
 dev	discharge.noun	4	4	10000	4
 dev	discount.verb	5	5	10000	4
 dev	discourse.noun	7	7	10000	7
-dev	do.verb	63	63	10000	63
 dev	document.noun	12	12	10000	12
 dev	document.verb	5	5	10000	4
 dev	duplicate.adj-noun	4	4	10000	4

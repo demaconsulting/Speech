@@ -8,11 +8,11 @@ dev	harvest-headings-2	7	7	10000	7
 dev	harvest-headings-2-llm	1	1	10000	0
 dev	harvest-imperative	31	31	10000	31
 dev	harvest-imperative-llm	4	3	7500	2
-dev	harvest-masc	443	435	9819	436
+dev	harvest-masc	443	427	9639	436
 dev	harvest-masc-llm	135	131	9704	101
 dev	harvest-open-train	206	206	10000	206
 dev	harvest-open-train-llm	71	70	9859	41
-dev	harvest-silver	169	168	9941	167
+dev	harvest-silver	169	162	9586	167
 dev	harvest-silver-llm	70	67	9571	47
 dev	harvest-tech-clauses	8	8	10000	8
 dev	harvest-tech-deverbal	19	19	10000	19
