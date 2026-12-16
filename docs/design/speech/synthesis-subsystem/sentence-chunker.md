@@ -139,10 +139,11 @@ unit indices.
   **Line breaks (R77).** `FindLineBreaks(text)` is public so the sentence analysis uses the very same decision. A line
   break ends a sentence when the line before it does not end in a sentence mark and either a blank line separates the
   lines, or the next line starts a new unit (bullet, enumerator, table pipe, heading or quote mark, bracketed tag, time
-  or date, chat name), or the line before is such an entry, or it is short (40 characters or fewer) and the next line
-  does not start in lower case and the line does not end in a function word; a line that ends in `,`, `;` or a dash
+  or date, chat name), or the line before is such an entry or a heading (a few words in capitals or title case that do
+  not end in a function word) and the next line does not start in lower case; a line that ends in `,`, `;` or a dash
   splits only before a new unit. With no sentence breaks supplied the chunker cuts the primary ranges at these breaks;
-  an analyzer's breaks already contain them. A soft-wrapped sentence stays whole.
+  an analyzer's breaks already contain them. Everything else is a soft wrap: a missing closing mark alone is no
+  sentence end, so a soft-wrapped sentence stays whole.
 
   **Address colons.** The colon of a web address scheme (`https://`: letters, then `://`) and of a drive letter (`C:\`
   and `D:/`: one letter that starts a word, then a backslash or slash) is kept inside its chunk like the colon of

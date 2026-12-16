@@ -38,12 +38,21 @@ code with an underscore, a call, a scope, a variable or a path escape.
 would be cut in two (see *TextNormalizer Design*, rule A5'). A character is a *barrier* when it is white space, a
 semicolon, or a comma or a colon that is not between two digits and not the colon of a scheme or a drive (`ChunkSafety`,
 declared in `ChunkSafety.cs` and owned by `TextNormalizer`). `CodeWords` can mark the barriers in its words instead of
-naming them, and `SplitAtBarriers` uses that to cut the span of a code-like token (a web address, a path, a flag) at
-every barrier: each part between two barriers is a span of its own with the words of its part, a part with no words is a
-`Dropped` span, a part whose words are spelled letters is an `Initialism` span, and the barrier characters stay as
-written outside every span, so `https://www.example.com` is "H T T P S" before its colon and "slash slash W W W dot
-example dot com" after it. It returns `null` when the words of the span are not those that `CodeWords` gives for the
-text, so only a token read in the web address or code dialect is cut.
+naming them, and `SplitAtBarriers` uses that to cut the span of a code-like token (a path, a flag, an identifier chain)
+at every barrier: each part between two barriers is a span of its own with the words of its part, a part with no words
+is a `Dropped` span, a part whose words are spelled letters is an `Initialism` span, and the barrier characters stay as
+written outside every span, so `my_var,other_var` is "my underscore var" before its comma and "other underscore var"
+after it. It returns `null` when the words of the span are not those that `CodeWords` gives for the text, so only a
+token read in the web address or code dialect is cut.
+
+*Web addresses.* A bare web address, one that starts with a scheme or `www.` and has a host with a dot, has a dedicated
+reading (`UrlDomainReading`, rule T-14.10, R69) that is decided before the dialect rules. It speaks the domain and the
+full path, in one span: the scheme, a leading `www.`, a user name, a port, the query and the fragment are dropped, each
+`/` of the path is "slash", each segment is read as `CodeWords` reads that token in the web address dialect (words,
+identifiers, numbers in pairs, a file extension after "dot"), and a trailing slash is silent
+(`https://github.com/org/repo?tab=1` is "github dot com slash org slash repo"). The colon of a scheme sits inside the
+span (A5'); the colon of a port after a letter cannot, so the port is spoken in two spans, the host and the path, and
+its colon stays as written. A host with no dot, a domain with no scheme and an e-mail address use the dialect rules.
 
 *Hyphens.* A token of letters, digits and hyphens is read part by part. A hyphen next to a part that changes is silent,
 a hyphen between two digit groups says "dash", and a hyphen between two parts that stay as written (a compound word, a

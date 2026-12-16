@@ -1404,10 +1404,16 @@ public class SentenceChunkerTests
         // Act
         var heading = SplitAtLineBreaks("Weekly Summary\nThe group met on Monday and agreed on a plan.");
         var blank = SplitAtLineBreaks("The group met on Monday and agreed on the plan for the whole next\n\nquarter and then went home");
+        var capitals = SplitAtLineBreaks("CHAPTER ONE\nIt was a dark night");
+        var title = SplitAtLineBreaks("The Hound of the Baskervilles\nHolmes was waiting");
+        var wrappedTitle = SplitAtLineBreaks("They read The Hound of the Baskervilles\nand liked it");
 
         // Assert
         Assert.Equal(["Weekly Summary", "The group met on Monday and agreed on a plan."], heading);
         Assert.Equal(["The group met on Monday and agreed on the plan for the whole next", "quarter and then went home"], blank);
+        Assert.Equal(["CHAPTER ONE", "It was a dark night"], capitals);
+        Assert.Equal(["The Hound of the Baskervilles", "Holmes was waiting"], title);
+        Assert.Equal(["They read The Hound of the Baskervilles and liked it"], wrappedTitle);
     }
 
     /// <summary>
@@ -1420,6 +1426,9 @@ public class SentenceChunkerTests
     [InlineData("The old bridge was closed because of the\nRiver flooding and nobody could cross for a week.")]
     [InlineData("When the lights went out in the middle of the show,\nthe whole crowd sat still and waited for the band.")]
     [InlineData("They walked to the shop\nand bought some bread.")]
+    [InlineData("She went home\nAfter dinner we slept")]
+    [InlineData("The rain stopped\nSuddenly the sun came out")]
+    [InlineData("It was late\nShe had a long day ahead of her")]
     public void SentenceChunker_FindLineBreaks_SoftWrappedProse_DoesNotSplit(string text)
     {
         // Act

@@ -304,9 +304,9 @@ sections:
               - id: Speech-Synthesis-SentenceChunker-LineBreakSplitting
                 title: >-
                   The SentenceChunker class shall end a sentence at a line break after a line with no
-                  closing punctuation when the next line starts a new unit, the line is a list, table,
-                  chat or log entry, or the line is short, and shall not split a soft-wrapped sentence
-                  at its line breaks.
+                  closing punctuation only on a strong signal (the next line starts a new unit, or the
+                  line is a list, table, chat or log entry or a heading), and shall not split a
+                  soft-wrapped sentence at its line breaks.
                 justification: |
                   Chat, log and table lines carry no final mark, so without this rule many lines fuse
                   into one sentence and are spoken as one run-on utterance; a hard-wrapped paragraph

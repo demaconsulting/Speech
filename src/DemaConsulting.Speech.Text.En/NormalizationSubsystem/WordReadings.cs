@@ -1268,13 +1268,17 @@ internal static class WordReadings
 
         // The number, an optional range (10 to 15, 10-15) and then a unit of measure that is no preposition (a forecast says "SE 4 ft", a flight code "SW 1000 boards")
         var at = number + 1;
-        if (at + 1 < cue.Count && cue.Word(at) is "to" or "or" or "and" or "-" && cue[at + 1].Shape is PieceShape.Digits or PieceShape.Number)
+        if (at + 1 < cue.Count && IsRangeConnector(cue.Word(at)) && cue[at + 1].Shape is PieceShape.Digits or PieceShape.Number)
         {
             at += 2;
         }
 
         return at < cue.Count && cue[at].Shape == PieceShape.Word && !cue.Is(CueGroup.InchSymbol, at) && cue.Data.GetUnits(cue.Word(at)).Any();
     }
+
+    /// <summary>Tells whether a word joins the two numbers of a range in any case (<c>to</c>, <c>TO</c>, <c>or</c>, <c>and</c>, a hyphen).</summary>
+    private static bool IsRangeConnector(string word) =>
+        word == "-" || word.Equals("to", StringComparison.OrdinalIgnoreCase) || word.Equals("or", StringComparison.OrdinalIgnoreCase) || word.Equals("and", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     ///     Decides whether a compass letter is a direction: capitalized after a street type or before a street name, lower case after

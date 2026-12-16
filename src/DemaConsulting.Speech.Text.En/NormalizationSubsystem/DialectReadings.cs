@@ -1462,7 +1462,7 @@ internal static class DialectReadings
         reading = default;
         var text = cue.Text;
         var piece = cue[index];
-        if (text[piece.Start] is not ('|' or '-' or ':' or '+' or '='))
+        if (text[piece.Start] is not ('|' or '-' or ':'))
         {
             return false;
         }
@@ -1494,20 +1494,33 @@ internal static class DialectReadings
         return first;
     }
 
-    /// <summary>Tells whether a line is a ruler row: only pipes, hyphens and alignment colons, with at least one pipe and one hyphen.</summary>
+    /// <summary>Tells whether a line is a ruler row: it starts and ends with a pipe and holds only pipes, hyphens, alignment colons and white space, with at least one hyphen.</summary>
     private static bool IsRulerRow(string text, int first)
     {
-        var pipes = 0;
+        if (text[first] != '|')
+        {
+            return false;
+        }
+
         var hyphens = 0;
         var end = first;
-        while (end < text.Length && text[end] != '\n' && text[end] is '|' or '-' or ':' or '+' or '=' or ' ' or '\t' or '\r')
+        while (end < text.Length && text[end] != '\n' && text[end] is '|' or '-' or ':' or ' ' or '\t' or '\r')
         {
-            pipes += text[end] == '|' ? 1 : 0;
             hyphens += text[end] == '-' ? 1 : 0;
             end++;
         }
 
-        return (end >= text.Length || text[end] == '\n') && pipes > 0 && hyphens > 0;
+        if (end < text.Length && text[end] != '\n')
+        {
+            return false;
+        }
+
+        while (end > first && char.IsWhiteSpace(text[end - 1]))
+        {
+            end--;
+        }
+
+        return hyphens > 0 && end - first > 1 && text[end - 1] == '|';
     }
 
     /// <summary>Reads a pipe of a row of cells: the row starts and ends with a pipe; the pipes at its edges are silent, the others are a pause.</summary>

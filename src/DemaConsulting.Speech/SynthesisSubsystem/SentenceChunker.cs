@@ -291,11 +291,12 @@ public static class SentenceChunker
     ///     A line break between two non-blank lines ends the sentence when the line before it does not already end in a sentence
     ///     mark (<c>. ! ? …</c>, optionally followed by closing quotes or brackets; the sentence analysis decides those) and either
     ///     a blank line separates the two, or the line before it does not end in a continuation mark (<c>, ; -</c> or a dash,
-    ///     an opening bracket) or a function or clause-starting word (<c>of</c>, <c>that</c>) and one of these holds: the next line
-    ///     starts a new unit (a bullet, an enumerator, a table pipe, a Markdown heading or quote mark, a bracketed log tag, a time
-    ///     of day or date, a chat name such as <c>Alice:</c> or <c>&lt;alice&gt;</c>); the line before it is such an entry itself;
-    ///     or the line before it is short (<see cref="ShortLineLength"/> characters or fewer) and the next line does not start in
-    ///     lower case. A line that ends in a continuation mark splits only before a line that starts a new unit.
+    ///     an opening bracket) and a strong signal says so: the next line starts a new unit (a bullet, an enumerator, a table pipe,
+    ///     a Markdown heading or quote mark, a bracketed log tag, a time of day or date, a chat name such as <c>Alice:</c> or
+    ///     <c>&lt;alice&gt;</c>); or the line before it is an entry (such a unit) or a heading (a few words in capitals or in title
+    ///     case that do not end in a function word) and the next line does not start in lower case. A line that ends in a
+    ///     continuation mark splits only before a line that starts a new unit. Anything else, a short line of prose included,
+    ///     is a soft wrap: a missing closing mark is no sentence end.
     /// </remarks>
     /// <param name="text">The text. Must not be <see langword="null"/>.</param>
     /// <returns>
@@ -378,16 +379,58 @@ public static class SentenceChunker
             return nextIsUnit;
         }
 
-        if (nextIsUnit || StartsUnit(text, previous))
+        if (nextIsUnit)
         {
             return true;
         }
 
-        return previous.Length <= ShortLineLength && !char.IsLower(text[next.Start]) && !IsFunctionWord(TrimToWord(LastWord(text, previous)));
+        // Only a line that is an entry or a heading itself ends a sentence by its shape; a lower-case start is a wrap of that entry
+        return !char.IsLower(text[next.Start]) && (StartsUnit(text, previous) || IsHeadingLine(text, previous));
     }
 
-    /// <summary>The longest line, in characters, that counts as short: a heading or a chat message, not a wrapped line of prose.</summary>
-    internal const int ShortLineLength = 40;
+    /// <summary>The longest line, in characters, that counts as a heading.</summary>
+    internal const int HeadingLength = 60;
+
+    /// <summary>The most words of a heading.</summary>
+    private const int HeadingWords = 8;
+
+    /// <summary>
+    ///     Tells whether a line is a heading by its shape: a few words, all in capitals or in title case (a lower-case function word only
+    ///     between capitalized words), with no comma, semicolon or colon, that do not end in a function word.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="line">The trimmed range of the line.</param>
+    /// <returns><see langword="true"/> when the line is a heading.</returns>
+    private static bool IsHeadingLine(string text, SourceRange line)
+    {
+        var s = text.AsSpan(line.Start, line.Length);
+        if (line.Length > HeadingLength || s.IndexOfAny(",;:") >= 0 || IsFunctionWord(TrimToWord(LastWord(text, line))))
+        {
+            return false;
+        }
+
+        var words = 0;
+        var letters = false;
+        foreach (var range in s.Split(' '))
+        {
+            var word = s[range];
+            if (word.IsEmpty)
+            {
+                continue;
+            }
+
+            words++;
+            letters |= word.ContainsAnyInRange('A', 'z');
+            var capitalized = char.IsUpper(word[0]) || char.IsDigit(word[0]);
+            var minor = words > 1 && IsFunctionWord(TrimToWord(word));
+            if (words > HeadingWords || !(capitalized || minor))
+            {
+                return false;
+            }
+        }
+
+        return words > 0 && letters;
+    }
 
     /// <summary>Gets the last white-space-delimited word of a range.</summary>
     private static ReadOnlySpan<char> LastWord(string text, SourceRange range)

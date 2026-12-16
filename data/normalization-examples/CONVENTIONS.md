@@ -1277,11 +1277,14 @@ Their numbers are stable and never reused.
   - the next line starts a new unit: a bullet (`-`, `*`, `+`, `•`, `–` or `>` and a space), an enumerator (`1.`, `2)`,
     `a)`), a table pipe, a Markdown heading (`#` and a space), a bracketed tag (`[INFO]`, `[09:15]`), a chat nick
     (`<ann>`), a time of day or an ISO date, or a speaker label (`Alice:`, a one-word nick in lower case);
-  - the line before it is such an entry itself (a list, chat, log or table line);
-  - the line before it is short (40 characters or fewer), the next line does not start in lower case and the short line
-    does not end in a function or clause-starting word (`of`, `the`, `that`).
-  A line that ends in `,`, `;` or a dash (or an opening bracket) splits only before a new unit. A long line followed by
-  a lower-case line, a line that ends in a function word, a comma or a dash, is a soft wrap and is never split.
+  - the line before it is such an entry itself (a list, chat, log or table line) or a heading (at most 60 characters
+    and eight words, all in capitals or in title case with a lower-case function word only between capitalized words, no
+    comma, semicolon or colon, and no function or clause-starting word at its end: `Weekly Summary`, `CHAPTER I`), and
+    the next line does not start in lower case (it would be the wrap of that entry).
+  Nothing else splits: a short line of prose with no closing mark is a soft wrap, and a missing closing mark alone is
+  no sentence end (`She went home` / `After dinner we slept` stays one sentence). A line that ends in `,`, `;` or a
+  dash (or an opening bracket) splits only before a new unit. A long line followed by a lower-case line, a line that
+  ends in a function word, a comma or a dash, is a soft wrap and is never split.
 - **Examples**:
   - `<ann> lunch anyone` and `<raj> sure thing` on two lines → two sentences.
   - A table row `| Tea | 4 |` and the next row → one sentence each.
