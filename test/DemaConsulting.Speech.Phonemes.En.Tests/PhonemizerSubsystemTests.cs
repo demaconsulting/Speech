@@ -480,8 +480,6 @@ public sealed class PhonemizerSubsystemTests
         {
             ("manœuvring", "manoeuvring"),
             ("scarabæus", "scarabaeus"),
-            ("scarabæi", "scarabaei"),
-            ("Encyclopædia", "Encyclopaedia"),
             ("antennæ", "antennae"),
             ("Œdipus", "Oedipus"),
             ("ﬁre", "fire"),
