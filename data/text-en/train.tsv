@@ -20593,14 +20593,6 @@ syn4-848	alternate	alternate.verb	Colors alternate across the stripes.	7	16	synt
 syn4-849	read	read.present	Read the rules before you post.	0	4	synthetic-v4	CC0-1.0	train
 syn4-850	read	read.present	Read the notes below.	0	4	synthetic-v4	CC0-1.0	train
 syn4-851	read	read.present	Read each question carefully.	0	4	synthetic-v4	CC0-1.0	train
-syn4-852	use	use.noun	Before surgery, use of aspirin is not advised.	16	19	synthetic-v4	CC0-1.0	train
-syn4-853	use	use.noun	If a child is ill, use of the nasal spray is allowed.	19	22	synthetic-v4	CC0-1.0	train
-syn4-854	use	use.noun	For adults over 65, use of the vaccine is common.	20	23	synthetic-v4	CC0-1.0	train
-syn4-855	use	use.noun	In most cases, use of a ladder is safer than a chair.	15	18	synthetic-v4	CC0-1.0	train
-syn4-856	use	use.noun	During training, use of phones is banned.	17	20	synthetic-v4	CC0-1.0	train
-syn4-857	use	use.noun	Despite the risks, use of the old bridge continues.	19	22	synthetic-v4	CC0-1.0	train
-syn4-858	use	use.noun	When cooking fish, use of fresh herbs helps.	19	22	synthetic-v4	CC0-1.0	train
-syn4-859	use	use.noun	At the lab, use of gloves is required.	12	15	synthetic-v4	CC0-1.0	train
 syn4-860	estimate	estimate.verb	The EPA estimates that the rule costs 5 million dollars.	8	17	synthetic-v4	CC0-1.0	train
 syn4-861	estimate	estimate.verb	The IRS estimates that most returns arrive on time.	8	17	synthetic-v4	CC0-1.0	train
 syn4-862	estimate	estimate.verb	The CDC estimates that millions of people are infected.	8	17	synthetic-v4	CC0-1.0	train
