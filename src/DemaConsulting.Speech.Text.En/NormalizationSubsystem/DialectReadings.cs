@@ -665,7 +665,7 @@ internal static class DialectReadings
         }
         var number = piece.Shape switch
         {
-            PieceShape.Digits when rest.Length > 2 && prefix == "#" => TechnicalReadings.IdentifierDigits(rest, afterLetterCode: false).Words,
+            PieceShape.Digits when rest.Length > 2 && prefix == "#" => TechnicalReadings.PairedDigits(rest),
             PieceShape.Digits => NumericReadings.Value(rest),
             PieceShape.Number when !rest.Contains('.', StringComparison.Ordinal) => NumericReadings.Value(rest.Replace(",", string.Empty, StringComparison.Ordinal)),
             PieceShape.Percent when rest.AsSpan(0, rest.Length - 1).IndexOfAnyExceptInRange('0', '9') < 0 => NumericReadings.Value(rest.AsSpan(0, rest.Length - 1)) + " percent",
@@ -1109,6 +1109,51 @@ internal static class DialectReadings
     }
 
     /// <summary>
+    ///     Reads a chain of parenthesized subparagraph markers whose outer brackets are pieces of their own (<c>b)(5)(ii</c> for <c>(b)(5)(ii)</c>): digits and lower-case Roman numerals of the
+    ///     letters i, v and x are cardinals, a single letter is read as written (R74).
+    /// </summary>
+    /// <param name="text">The token without its outer brackets.</param>
+    /// <returns>The spoken words, or <see langword="null"/> when the token is no such chain.</returns>
+    private static string? SubparagraphChain(string text)
+    {
+        if (!text.Contains(")(", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var words = new List<string>();
+        var numerals = 0;
+        foreach (var group in text.Split(")(", StringSplitOptions.None))
+        {
+            if (group.Length is 0 or > 4 || !group.All(char.IsAsciiLetterOrDigit))
+            {
+                return null;
+            }
+
+            if (group.All(char.IsAsciiDigit))
+            {
+                words.Add(NumericReadings.Value(group));
+                numerals++;
+            }
+            else if (group.All(c => c is 'i' or 'v' or 'x') && WordReadings.TryRoman(group, out var value))
+            {
+                words.Add(WordReadings.RomanWords(value, regnal: false));
+                numerals++;
+            }
+            else if (group.Length == 1)
+            {
+                words.Add(group);
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        return numerals > 0 ? string.Join(' ', words) : null;
+    }
+
+    /// <summary>
     ///     Reads a mixed piece of letters and symbols (<c>C#</c>, <c>@NASA</c>, <c>6'2"</c>, <c>parse_input</c>, <c>Ctrl+C</c>); <see langword="null"/> when it stays; sets the idea and rule.
     /// </summary>
     internal static string? MixedWords(CueContext cue, string text, ref string rule, ref string idea)
@@ -1132,6 +1177,14 @@ internal static class DialectReadings
         if (text.Length > 1 && text[0] == '@' && text.Skip(1).All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
         {
             return "at " + CodeWords(data, text[1..], SeparatorDialect.Code);
+        }
+
+        // A chain of parenthesized subparagraph markers (b)(5)(ii): the numerals are cardinals (R74)
+        if (SubparagraphChain(text) is { } chain)
+        {
+            rule = "T-14.12";
+            idea = "I-41";
+            return chain;
         }
 
         var open = text.IndexOf('<', StringComparison.Ordinal);
@@ -1335,5 +1388,414 @@ internal static class DialectReadings
         }
 
         return (cue.Data.TryGetSymbol("#", SymbolContext.BeforeWord, out var tag) ? tag : "hashtag") + " " + CodeWords(cue.Data, rest, SeparatorDialect.Code);
+    }
+
+    /// <summary>The weekday abbreviations of a forecast day tag and the day each is.</summary>
+    private static readonly Dictionary<string, string> TagDays = new(StringComparer.Ordinal)
+    {
+        ["SUN"] = "Sunday",
+        ["MON"] = "Monday",
+        ["TUE"] = "Tuesday",
+        ["TUES"] = "Tuesday",
+        ["WED"] = "Wednesday",
+        ["THU"] = "Thursday",
+        ["THUR"] = "Thursday",
+        ["THURS"] = "Thursday",
+        ["FRI"] = "Friday",
+        ["SAT"] = "Saturday",
+    };
+
+    /// <summary>
+    ///     Pre-routing rule T-14.11 (R72): a forecast day tag, a weekday abbreviation in capitals after a period or at the start of a line and before an ellipsis, with an optional
+    ///     <c>NIGHT</c> (<c>.THU...</c>, <c>.SAT NIGHT...</c>), is the day name: "Thursday", "Saturday night". The ellipsis stays; the words of the forecast after it are literal (R24).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="reading">The reading, when the piece is a day tag.</param>
+    /// <returns><see langword="true"/> when the piece is a day tag.</returns>
+    internal static bool TryDayTag(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var piece = cue[index];
+        var text = cue.Word(index);
+        if (text.Length < 3 || !(text[0] == '.' || char.IsAsciiLetterUpper(text[0])))
+        {
+            return false;
+        }
+
+        var dotted = text[0] == '.';
+        if (!TagDays.TryGetValue(dotted ? text[1..] : text, out var day) || (!dotted && !WordFacts.StartsLine(cue, index)))
+        {
+            return false;
+        }
+
+        // The tag ends in an ellipsis, directly or after NIGHT
+        if (EllipsisAt(cue.Text, piece.End))
+        {
+            reading = Reading.Say("I-46", "T-14.11", NormalizationKind.Abbreviation, piece.Start, piece.Length, day);
+            return true;
+        }
+
+        if (index + 1 < cue.Count && cue.Word(index + 1) == "NIGHT" && EllipsisAt(cue.Text, cue[index + 1].End))
+        {
+            reading = new Reading("I-46", "T-14.11", 2, [new ReadSpan(piece.Start, piece.Length, day, NormalizationKind.Abbreviation), new ReadSpan(cue[index + 1].Start, cue[index + 1].Length, "night", NormalizationKind.Abbreviation)]);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Tells whether at least two periods stand at an offset of a text.</summary>
+    private static bool EllipsisAt(string text, int at) =>
+        at + 1 < text.Length && text[at] == '.' && text[at + 1] == '.';
+
+    /// <summary>
+    ///     Pre-routing rule T-12.8 (R63): a cell boundary of a Markdown table row is a short pause (a comma), a pipe at the edge of a row is silent, and every piece of a
+    ///     ruler row (<c>|---|:--:|</c>) is silent, so a pipe is never spoken in a table. The colons of an alignment marker stay as written (no span may cover a colon).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="reading">The reading, when the piece belongs to a table row.</param>
+    /// <returns><see langword="true"/> when the piece is a pipe of a table row or a piece of a ruler row.</returns>
+    internal static bool TryTableMark(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var text = cue.Text;
+        var piece = cue[index];
+        if (text[piece.Start] is not ('|' or '-' or ':'))
+        {
+            return false;
+        }
+
+        var first = RowStart(text, piece.Start);
+        if (IsRulerRow(text, first))
+        {
+            reading = RulerReading(text, piece);
+            return true;
+        }
+
+        return TryCellPipe(text, piece, first, out reading);
+    }
+
+    /// <summary>Finds the start of the line of an offset, past its leading white space.</summary>
+    private static int RowStart(string text, int at)
+    {
+        var first = at;
+        while (first > 0 && text[first - 1] != '\n')
+        {
+            first--;
+        }
+
+        while (first < at && char.IsWhiteSpace(text[first]))
+        {
+            first++;
+        }
+
+        return first;
+    }
+
+    /// <summary>Tells whether a line is a ruler row: it starts and ends with a pipe and holds only pipes, hyphens, alignment colons and white space, with at least one hyphen.</summary>
+    private static bool IsRulerRow(string text, int first)
+    {
+        if (text[first] != '|')
+        {
+            return false;
+        }
+
+        var hyphens = 0;
+        var end = first;
+        while (end < text.Length && text[end] != '\n' && text[end] is '|' or '-' or ':' or ' ' or '\t' or '\r')
+        {
+            hyphens += text[end] == '-' ? 1 : 0;
+            end++;
+        }
+
+        if (end < text.Length && text[end] != '\n')
+        {
+            return false;
+        }
+
+        while (end > first && char.IsWhiteSpace(text[end - 1]))
+        {
+            end--;
+        }
+
+        return hyphens > 0 && end - first > 1 && text[end - 1] == '|';
+    }
+
+    /// <summary>Reads a pipe of a row of cells: the row starts and ends with a pipe; the pipes at its edges are silent, the others are a pause.</summary>
+    private static bool TryCellPipe(string text, Piece piece, int first, out Reading reading)
+    {
+        reading = default;
+        if (piece.Length != 1 || text[piece.Start] != '|' || text[first] != '|')
+        {
+            return false;
+        }
+
+        var last = piece.End;
+        while (last < text.Length && text[last] != '\n')
+        {
+            last++;
+        }
+
+        while (last > piece.Start && char.IsWhiteSpace(text[last - 1]))
+        {
+            last--;
+        }
+
+        if (text[last - 1] != '|' || last - first < 3)
+        {
+            return false;
+        }
+
+        reading = piece.Start == first || piece.Start == last - 1
+            ? new Reading("I-02", "T-12.8", 1, [new ReadSpan(piece.Start, 1, string.Empty, NormalizationKind.Dropped)])
+            : Reading.Say("I-02", "T-12.8", NormalizationKind.Symbol, piece.Start, 1, ",");
+        return true;
+    }
+
+    /// <summary>Makes the silent reading of a piece of a ruler row: every run of the piece without a colon is dropped; a colon stays as written.</summary>
+    private static Reading RulerReading(string text, Piece piece)
+    {
+        var spans = new List<ReadSpan>();
+        var from = piece.Start;
+        for (var i = piece.Start; i <= piece.End; i++)
+        {
+            if (i < piece.End && text[i] != ':')
+            {
+                continue;
+            }
+
+            if (i > from)
+            {
+                spans.Add(new ReadSpan(from, i - from, string.Empty, NormalizationKind.Dropped));
+            }
+
+            from = i + 1;
+        }
+
+        return new Reading("I-02", "T-12.8", 1, [.. spans]);
+    }
+
+    /// <summary>
+    ///     Pre-routing rule T-14.8 (R65): an at sign and a handle is "at" and the handle split at its case changes and digits, underscores, dots and hyphens silent, digits one at
+    ///     a time (<c>@j_smith42</c> is "at J smith four two"). An e-mail address has text before its at sign and is another shape.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="reading">The reading, when the piece is a mention.</param>
+    /// <returns><see langword="true"/> when the piece is a mention.</returns>
+    internal static bool TryMention(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var piece = cue[index];
+        var text = cue.Word(index);
+        if (text.Length < 2 || text[0] != '@' || !(char.IsAsciiLetter(text[1]) || text[1] == '_'))
+        {
+            return false;
+        }
+
+        var suffix = text.EndsWith("'s", StringComparison.Ordinal) || text.EndsWith("\u2019s", StringComparison.Ordinal) ? text[^2..] : string.Empty;
+        var handle = text[1..^suffix.Length];
+        if (handle.Length == 0 || !handle.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '.' or '-') || !handle.Any(char.IsAsciiLetter))
+        {
+            return false;
+        }
+
+        var words = new List<string> { "at" };
+        foreach (var part in handle.Split(['_', '.', '-'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            words.AddRange(MentionParts(cue.Data, part));
+        }
+
+        reading = Reading.Say("I-53", "T-14.8", NormalizationKind.Symbol, piece.Start, piece.Length, string.Join(' ', words) + suffix);
+        return true;
+    }
+
+    /// <summary>Splits a run of a handle at its digits and case changes: a digit run is spelled one digit at a time, a lone letter is the capital letter, a run of capitals is read as an acronym.</summary>
+    private static IEnumerable<string> MentionParts(NormalizationData data, string part)
+    {
+        var i = 0;
+        while (i < part.Length)
+        {
+            var start = i;
+            if (char.IsAsciiDigit(part[i]))
+            {
+                while (i < part.Length && char.IsAsciiDigit(part[i]))
+                {
+                    i++;
+                }
+
+                yield return TechnicalReadings.SpellDigits(part.AsSpan(start, i - start));
+                continue;
+            }
+
+            // A letter run ends before a digit, before a capital after a lower-case letter, and before the last capital of a capital run followed by lower case (NASAFan)
+            i++;
+            while (i < part.Length && char.IsAsciiLetter(part[i]))
+            {
+                var lowerToUpper = char.IsAsciiLetterLower(part[i - 1]) && char.IsAsciiLetterUpper(part[i]);
+                var capitalRunEnds = i + 1 < part.Length && char.IsAsciiLetterUpper(part[i - 1]) && char.IsAsciiLetterUpper(part[i]) && char.IsAsciiLetterLower(part[i + 1]);
+                if (lowerToUpper || capitalRunEnds)
+                {
+                    break;
+                }
+
+                i++;
+            }
+
+            var run = part[start..i];
+            yield return MentionRun(data, run);
+        }
+    }
+
+    /// <summary>Reads one run of letters of a handle: a lone letter is the capital letter, a run of capitals is read as an acronym, any other run by the code dialect (a word stays, an unpronounceable run is spelled).</summary>
+    private static string MentionRun(NormalizationData data, string run)
+    {
+        if (run.Length == 1)
+        {
+            return run.ToUpperInvariant();
+        }
+
+        return WordReadings.IsUpperLetters(run) ? WordReadings.SpellOrKeep(data, run) : CodeWords(data, run, SeparatorDialect.Code);
+    }
+
+    /// <summary>The names of shell variables that stay "dollar" and a word (<c>$HOME</c>), never a ticker tag.</summary>
+    private static readonly HashSet<string> ShellVariables = new(StringComparer.Ordinal)
+    {
+        "HOME", "PATH", "USER", "PWD", "SHELL", "TERM", "LANG", "TEMP", "TMP", "TMPDIR", "EDITOR", "DISPLAY", "IFS", "UID", "GID", "HOST", "MAIL", "PS1", "PS2",
+    };
+
+    /// <summary>
+    ///     Pre-routing rule T-14.9 (R70): a ticker tag, a dollar sign glued to two to five capitals (<c>$AAPL</c>), is the ticker spelled with no "dollar" ("A A P L"). A shell variable
+    ///     (<c>$HOME</c>) and a dollar amount are not ticker tags.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="reading">The reading, when the piece is a ticker tag.</param>
+    /// <returns><see langword="true"/> when the piece is a ticker tag.</returns>
+    internal static bool TryTickerTag(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var piece = cue[index];
+        var text = cue.Word(index);
+        if (text.Length is < 3 or > 6 || text[0] != '$' || !WordReadings.IsUpperLetters(text.AsSpan(1)) || ShellVariables.Contains(text[1..]))
+        {
+            return false;
+        }
+
+        reading = Reading.Say("I-53", "T-14.9", NormalizationKind.Initialism, piece.Start, piece.Length, Verbalizers.Letters(text.AsSpan(1)));
+        return true;
+    }
+
+    /// <summary>
+    ///     Pre-routing rule T-14.10 (R69): a bare web address (a scheme or <c>www.</c>, then a host) is read as its domain and its path: no scheme, no <c>www</c>, no port, no query and no
+    ///     fragment, each <c>/</c> of the path is "slash", each segment is read as the code dialect reads it and a trailing slash is silent
+    ///     (<c>https://www.github.com/org/repo?tab=1</c> is "github dot com slash org slash repo"). The rest of the address is dropped; a colon, comma or semicolon of it cannot be covered by a span
+    ///     (A5') and stays as written.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="piece">The piece, a <see cref="PieceShape.Url"/>.</param>
+    /// <param name="address">The address as written.</param>
+    /// <returns>The reading, or <see langword="null"/> when the address has no host with a dot.</returns>
+    internal static Reading? UrlDomainReading(NormalizationData data, Piece piece, string address)
+    {
+        var from = 0;
+        var scheme = address.IndexOf("://", StringComparison.Ordinal);
+        if (scheme > 0)
+        {
+            from = scheme + 3;
+        }
+
+        var end = address.AsSpan(from).IndexOfAny("/?#\\");
+        end = end < 0 ? address.Length : from + end;
+        if (end <= from)
+        {
+            return null;
+        }
+
+        // The path runs from the end of the host to a query or fragment; slashes that end it are silent
+        var pathStart = end;
+        var queryAt = address.AsSpan(pathStart).IndexOfAny("?#");
+        var pathEnd = queryAt < 0 ? address.Length : pathStart + queryAt;
+        while (pathEnd > pathStart && address[pathEnd - 1] is '/' or '\\')
+        {
+            pathEnd--;
+        }
+
+        var login = address.LastIndexOf('@', end - 1, end - from);
+        if (login >= 0)
+        {
+            // A user name or password with a character that no span may cover is left to the code dialect
+            if (address.AsSpan(from, login - from).IndexOfAny(":,;") >= 0)
+            {
+                return null;
+            }
+
+            from = login + 1;
+        }
+
+        var spanEnd = end;
+        var hasPort = false;
+        var port = address.LastIndexOf(':', end - 1, end - from);
+        if (port > from && address.AsSpan(port + 1, end - port - 1).ToString().All(char.IsAsciiDigit))
+        {
+            // A port after a digit is covered with its host (the colon sits between digits); after a letter its colon stays as written
+            spanEnd = char.IsAsciiDigit(address[port - 1]) ? end : port;
+            end = port;
+            hasPort = true;
+        }
+
+        if (end - from > 4 && address.AsSpan(from, 4).Equals("www.", StringComparison.OrdinalIgnoreCase))
+        {
+            from += 4;
+        }
+
+        var host = address.AsSpan(from, end - from).ToString();
+        if (host.Length == 0 || !host.Contains('.', StringComparison.Ordinal) || !host.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-') || host.EndsWith('.') || host.StartsWith('.'))
+        {
+            return null;
+        }
+
+        var spans = new List<ReadSpan>();
+        DropRuns(address, piece.Start, 0, from, spans);
+        if (!hasPort)
+        {
+            // The domain and the path in one span, read part by part: "github dot com slash org slash repo"
+            var text = address.AsSpan(from, pathEnd - from).ToString();
+            spans.Add(new ReadSpan(piece.Start + from, pathEnd - from, CodeWords(data, text, SeparatorDialect.Url), NormalizationKind.Symbol));
+        }
+        else
+        {
+            spans.Add(new ReadSpan(piece.Start + from, spanEnd - from, CodeWords(data, host, SeparatorDialect.Url), NormalizationKind.Symbol));
+            DropRuns(address, piece.Start, spanEnd, pathStart, spans);
+            if (pathEnd > pathStart)
+            {
+                spans.Add(new ReadSpan(piece.Start + pathStart, pathEnd - pathStart, CodeWords(data, address.AsSpan(pathStart, pathEnd - pathStart).ToString(), SeparatorDialect.Url), NormalizationKind.Symbol));
+            }
+        }
+
+        DropRuns(address, piece.Start, Math.Max(pathEnd, spanEnd), address.Length, spans);
+        return new Reading("I-16", "T-14.10", 1, [.. spans]);
+    }
+
+    /// <summary>Adds a dropped span for each run of a part of a token that holds no character a span may not cover.</summary>
+    private static void DropRuns(string token, int offset, int from, int to, List<ReadSpan> spans)
+    {
+        var start = from;
+        for (var i = from; i <= to; i++)
+        {
+            if (i < to && !ChunkSafety.IsBarrier(token, i))
+            {
+                continue;
+            }
+
+            if (i > start)
+            {
+                spans.Add(new ReadSpan(offset + start, i - start, string.Empty, NormalizationKind.Dropped));
+            }
+
+            start = i + 1;
+        }
     }
 }

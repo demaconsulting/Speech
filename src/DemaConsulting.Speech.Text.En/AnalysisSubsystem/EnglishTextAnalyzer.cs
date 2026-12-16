@@ -561,10 +561,16 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
             pronunciationIndex++;
         }
 
-        // Step 5: the breaks are the tokenizer's, reconciled with the normalization when selected.
+        // Step 5: the breaks are the tokenizer's, reconciled with the normalization when selected, and the line breaks that end a
+        // sentence (chat, log, list and table lines with no closing punctuation, R77): the chunker decides them, so both agree.
         IReadOnlyList<int> sentenceBreaks = aligned is null
             ? tokenizerBreaks.AsReadOnly()
             : aligned.ReconcileBreaks(tokenizerBreaks);
+        var lineBreaks = SentenceChunker.FindLineBreaks(analysisText);
+        if (lineBreaks.Count > 0)
+        {
+            sentenceBreaks = [.. new SortedSet<int>(sentenceBreaks.Concat(lineBreaks))];
+        }
 
         // Step 6: a request canceled while the result was being built (including during its last
         // sentence) must neither return nor report; then report one aggregate-counts event, the

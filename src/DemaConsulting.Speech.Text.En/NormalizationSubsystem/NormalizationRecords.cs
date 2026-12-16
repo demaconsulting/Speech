@@ -544,6 +544,9 @@ internal enum CueGroup
 
     /// <summary>The name of a command-line program that a <c>--</c> after it ends the options of (<c>git</c>, <c>npm</c>, <c>dotnet</c>); matched in every case.</summary>
     Command,
+
+    /// <summary>An ordinary English word that the fallback test would spell when it is written in capitals (<c>go</c>, <c>birds</c>, <c>world</c>); in a sentence that also has lower-case words it is read as the word (R75); matched in every case.</summary>
+    ShoutWord,
 }
 
 /// <summary>Where a cue word stands relative to the token it explains.</summary>

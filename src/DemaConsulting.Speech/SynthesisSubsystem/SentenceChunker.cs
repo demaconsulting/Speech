@@ -242,7 +242,7 @@ public static class SentenceChunker
 
         // Primary pass: sentence boundaries, from the analyzer when supplied, else punctuation.
         var primaryRanges = sentenceBreaks is null
-            ? SplitOnBoundaries(text, whole, PrimaryBoundaries, mergeConsecutive: true)
+            ? SplitAtLineBreaks(text, SplitOnBoundaries(text, whole, PrimaryBoundaries, mergeConsecutive: true))
             : SplitAtBreaks(text, whole, sentenceBreaks);
 
         // Secondary (clause) pass always applies, then the whitespace budget for long clauses.
@@ -281,6 +281,284 @@ public static class SentenceChunker
         }
 
         return chunks;
+    }
+
+    /// <summary>
+    ///     Finds the line breaks of <paramref name="text"/> that end a sentence (R77): a break after a line that has no closing
+    ///     punctuation, for chat, log, list and table entries, where a soft-wrapped line of prose must not split mid-sentence.
+    /// </summary>
+    /// <remarks>
+    ///     A line break between two non-blank lines ends the sentence when the line before it does not already end in a sentence
+    ///     mark (<c>. ! ? …</c>, optionally followed by closing quotes or brackets; the sentence analysis decides those) and either
+    ///     a blank line separates the two, or the line before it does not end in a continuation mark (<c>, ; -</c> or a dash,
+    ///     an opening bracket) and a strong signal says so: the next line starts a new unit (a bullet, an enumerator, a table pipe,
+    ///     a Markdown heading or quote mark, a bracketed log tag, a time of day or date, a chat name such as <c>Alice:</c> or
+    ///     <c>&lt;alice&gt;</c>); or the line before it is an entry (such a unit) or a heading (a few words in capitals or in title
+    ///     case that do not end in a function word) and the next line does not start in lower case. A line that ends in a
+    ///     continuation mark splits only before a line that starts a new unit. Anything else, a short line of prose included,
+    ///     is a soft wrap: a missing closing mark is no sentence end.
+    /// </remarks>
+    /// <param name="text">The text. Must not be <see langword="null"/>.</param>
+    /// <returns>
+    ///     The ascending offsets, each the first non-white-space character of the line that starts a new sentence; empty when the
+    ///     text has no such break.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is <see langword="null"/>.</exception>
+    public static IReadOnlyList<int> FindLineBreaks(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (text.IndexOf('\n', StringComparison.Ordinal) < 0)
+        {
+            return [];
+        }
+
+        var breaks = new List<int>();
+        SourceRange previous = default;
+        var newlines = 0;
+        var lineStart = 0;
+        while (lineStart <= text.Length)
+        {
+            var lineEnd = text.IndexOf('\n', lineStart);
+            if (lineEnd < 0)
+            {
+                lineEnd = text.Length;
+            }
+
+            var line = Trim(text, lineStart, lineEnd);
+            if (line.Length == 0)
+            {
+                newlines++;
+            }
+            else
+            {
+                if (previous.Length > 0 && IsLineBreakSentenceEnd(text, previous, line, newlines >= 2))
+                {
+                    breaks.Add(line.Start);
+                }
+
+                previous = line;
+                newlines = 1;
+            }
+
+            lineStart = lineEnd + 1;
+        }
+
+        return breaks;
+    }
+
+    /// <summary>
+    ///     Decides whether the line break between two non-blank lines ends a sentence (see <see cref="FindLineBreaks"/>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="previous">The trimmed range of the line before the break.</param>
+    /// <param name="next">The trimmed range of the line after the break.</param>
+    /// <param name="blankBetween">Whether a blank line separates the two.</param>
+    /// <returns><see langword="true"/> when the next line starts a new sentence.</returns>
+    private static bool IsLineBreakSentenceEnd(string text, SourceRange previous, SourceRange next, bool blankBetween)
+    {
+        var last = previous.End - 1;
+        while (last > previous.Start && text[last] is '"' or '\'' or ')' or ']' or '}' or '\u201D' or '\u2019' or '\u00BB')
+        {
+            last--;
+        }
+
+        // A sentence mark: the sentence analysis decides what follows it
+        if (text[last] is '.' or '!' or '?' or '\u2026')
+        {
+            return false;
+        }
+
+        if (blankBetween)
+        {
+            return true;
+        }
+
+        var nextIsUnit = StartsUnit(text, next);
+        if (text[last] is ',' or ';' or '-' or '\u2013' or '\u2014' or '(' or '[' or '{')
+        {
+            return nextIsUnit;
+        }
+
+        if (nextIsUnit)
+        {
+            return true;
+        }
+
+        // Only a line that is an entry or a heading itself ends a sentence by its shape; a lower-case start is a wrap of that entry
+        return !char.IsLower(text[next.Start]) && (StartsUnit(text, previous) || IsHeadingLine(text, previous));
+    }
+
+    /// <summary>The longest line, in characters, that counts as a heading.</summary>
+    internal const int HeadingLength = 60;
+
+    /// <summary>The most words of a heading.</summary>
+    private const int HeadingWords = 8;
+
+    /// <summary>
+    ///     Tells whether a line is a heading by its shape: a few words, all in capitals or in title case (a lower-case function word only
+    ///     between capitalized words), with no comma, semicolon or colon, that do not end in a function word.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="line">The trimmed range of the line.</param>
+    /// <returns><see langword="true"/> when the line is a heading.</returns>
+    private static bool IsHeadingLine(string text, SourceRange line)
+    {
+        var s = text.AsSpan(line.Start, line.Length);
+        if (line.Length > HeadingLength || s.IndexOfAny(",;:") >= 0 || IsFunctionWord(TrimToWord(LastWord(text, line))))
+        {
+            return false;
+        }
+
+        var words = 0;
+        var letters = false;
+        foreach (var range in s.Split(' '))
+        {
+            var word = s[range];
+            if (word.IsEmpty)
+            {
+                continue;
+            }
+
+            words++;
+            letters |= word.ContainsAnyInRange('A', 'z');
+            var capitalized = char.IsUpper(word[0]) || char.IsDigit(word[0]);
+            var minor = words > 1 && IsFunctionWord(TrimToWord(word));
+            if (words > HeadingWords || !(capitalized || minor))
+            {
+                return false;
+            }
+        }
+
+        return words > 0 && letters;
+    }
+
+    /// <summary>Gets the last white-space-delimited word of a range.</summary>
+    private static ReadOnlySpan<char> LastWord(string text, SourceRange range)
+    {
+        var start = range.End;
+        while (start > range.Start && !char.IsWhiteSpace(text[start - 1]))
+        {
+            start--;
+        }
+
+        return text.AsSpan(start, range.End - start);
+    }
+
+    /// <summary>
+    ///     Tells whether a line starts a new unit: a list, table, heading, quote, log or chat entry.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="line">The trimmed range of the line.</param>
+    /// <returns><see langword="true"/> when the line starts like an entry.</returns>
+    private static bool StartsUnit(string text, SourceRange line)
+    {
+        var s = text.AsSpan(line.Start, line.Length);
+        var first = s[0];
+
+        // A bullet or a Markdown heading or quote mark, then a space; a table row starts with a pipe
+        if (first is '|')
+        {
+            return true;
+        }
+
+        if (first is '-' or '*' or '+' or '\u2022' or '\u2013' or '>' && s.Length > 1 && s[1] == ' ')
+        {
+            return true;
+        }
+
+        if (first == '#')
+        {
+            var hashes = 0;
+            while (hashes < s.Length && s[hashes] == '#')
+            {
+                hashes++;
+            }
+
+            return hashes < s.Length && s[hashes] == ' ';
+        }
+
+        // An enumerator: 1. 2) a)
+        var digits = 0;
+        while (digits < s.Length && char.IsAsciiDigit(s[digits]))
+        {
+            digits++;
+        }
+
+        if (digits is >= 1 and <= 3 && digits + 1 < s.Length && s[digits] is '.' or ')' && s[digits + 1] == ' ')
+        {
+            return true;
+        }
+
+        if (char.IsAsciiLetter(first) && s.Length > 2 && s[1] == ')' && s[2] == ' ')
+        {
+            return true;
+        }
+
+        // A time of day or an ISO date at the start of a log or chat line
+        if (StartsWithTimeOrDate(s))
+        {
+            return true;
+        }
+
+        // A bracketed tag or name ([INFO], [12:30], [Alice]) and a chat nick (<alice>)
+        if ((first == '[' && s.IndexOf(']') is > 1 and <= 40) || (first == '<' && s.IndexOf('>') is > 1 and <= 24 && s[1..s.IndexOf('>')].IndexOf(' ') < 0))
+        {
+            return true;
+        }
+
+        // A speaker label: one or two short words and a colon (Alice: ...); a lower-case nick is one word
+        var colon = s.IndexOf(':');
+        if (colon is > 0 and <= 20 && colon + 1 < s.Length && s[colon + 1] == ' ')
+        {
+            var label = s[..colon];
+            var words = label.Count(' ') + 1;
+            var capitalized = char.IsAsciiLetterUpper(first) || first == '@';
+            return label.IndexOfAny(['.', ',', '(', ')', '/']) < 0 && (capitalized ? words <= 2 : words == 1 && char.IsAsciiLetterOrDigit(first));
+        }
+
+        return false;
+    }
+
+    /// <summary>Tells whether a line starts with a time of day (<c>9:30</c>, <c>12:30:01</c>) or an ISO date (<c>2026-12-16</c>).</summary>
+    private static bool StartsWithTimeOrDate(ReadOnlySpan<char> s)
+    {
+        var i = 0;
+        while (i < s.Length && i < 4 && char.IsAsciiDigit(s[i]))
+        {
+            i++;
+        }
+
+        if (i == 0 || i + 2 >= s.Length || !char.IsAsciiDigit(s[i + 1]) || !char.IsAsciiDigit(s[i + 2]))
+        {
+            return false;
+        }
+
+        var separator = s[i];
+        var followed = i + 3 >= s.Length || s[i + 3] is ' ' or ':' or '-' or 'T' or '.';
+        return (i is 1 or 2 && separator == ':' && followed) || (i == 4 && separator == '-' && followed);
+    }
+
+    /// <summary>
+    ///     Splits ranges at the sentence-ending line breaks of the text (<see cref="FindLineBreaks"/>).
+    /// </summary>
+    /// <param name="source">The original source text.</param>
+    /// <param name="ranges">The trimmed ranges of the punctuation pass.</param>
+    /// <returns>The ranges, cut at each line break that ends a sentence.</returns>
+    private static List<SourceRange> SplitAtLineBreaks(string source, List<SourceRange> ranges)
+    {
+        var breaks = FindLineBreaks(source);
+        if (breaks.Count == 0)
+        {
+            return ranges;
+        }
+
+        var result = new List<SourceRange>(ranges.Count + breaks.Count);
+        foreach (var range in ranges)
+        {
+            result.AddRange(SplitAtBreaks(source, range, breaks));
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -661,8 +939,9 @@ public static class SentenceChunker
             // (e.g. the ":" in "12:30" or the "," in "1,000"), or a decimal point followed by a
             // digit with no digit (and no letter) before it (e.g. the leading "." in ".5") - is
             // part of a numeral, not a clause/sentence boundary; leave it attached rather than
-            // splitting. See IsDigitFlanked for the exact discriminator.
-            if (IsDigitFlanked(source, i, range))
+            // splitting. See IsDigitFlanked for the exact discriminator. The colon of a web address
+            // scheme ("https://") or of a drive ("C:\") is part of the address in the same way.
+            if (IsDigitFlanked(source, i, range) || (source[i] == ':' && IsAddressColon(source, i, range)))
             {
                 i++;
                 continue;
@@ -686,6 +965,30 @@ public static class SentenceChunker
 
         AddTrimmed(ranges, source, start, range.End);
         return ranges;
+    }
+
+    /// <summary>
+    ///     Determines whether the colon at <paramref name="index"/> belongs to a web address or a drive: the colon after the letters of a scheme
+    ///     (<c>https://</c>) or after a single letter that starts a word and is followed by a backslash or a slash (<c>C:\Users</c>). Such an address is one chunk
+    ///     (the same test as <c>ChunkSafety.IsAddressColon</c> of the English normalizer, which lets a span cover that colon).
+    /// </summary>
+    /// <param name="source">The original source text being scanned.</param>
+    /// <param name="index">The index of the colon.</param>
+    /// <param name="range">The range being scanned; neighbors outside it are ignored.</param>
+    /// <returns><see langword="true"/> when the colon is the colon of a scheme or a drive.</returns>
+    private static bool IsAddressColon(string source, int index, SourceRange range)
+    {
+        if (index <= range.Start || index + 1 >= range.End || !char.IsAsciiLetter(source[index - 1]))
+        {
+            return false;
+        }
+
+        if (index + 2 < range.End && source[index + 1] == '/' && source[index + 2] == '/')
+        {
+            return true;
+        }
+
+        return source[index + 1] is '\\' or '/' && (index - 1 == range.Start || !char.IsLetterOrDigit(source[index - 2]));
     }
 
     /// <summary>

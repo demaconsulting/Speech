@@ -547,6 +547,8 @@ sections:
               - Speech-Synthesis-SentenceChunker-NonPositiveMaxLengthRejection
               - Speech-Synthesis-SentenceChunker-NullTextRejection
               - Speech-Synthesis-SentenceChunker-NumeralPunctuationRetention
+              - Speech-Synthesis-SentenceChunker-LineBreakSplitting
+              - Speech-Synthesis-SentenceChunker-AddressColonRetention
               - Speech-Synthesis-SentenceChunker-LeadingDecimalPointRetention
               - Speech-Synthesis-SentenceChunker-LetterPrecededPeriodSplits
               - Speech-Synthesis-SentenceChunker-ConsecutiveBoundaryMerging

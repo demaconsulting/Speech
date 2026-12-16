@@ -1265,7 +1265,11 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
    value: cardinal (I-59).
 6. Exactly 4 digits that are a round hundred from 1100 to 9900 and no other cue -> "N hundred" (I-61, R32); any
    other 3 to 5 digits and no other cue -> full cardinal (I-59, R16, R32).
-7. Default (6 or more digits) -> digit by digit (I-60).
+7. Three to six digits after `PR`, `issue` or `pull request` -> an issue or pull request number, a digit and pairs like
+   `#3617` (I-60, R64).
+8. Three to six digits after `ending in`, `ends in` or `last four` (not an exact thousand) -> the ending of a card or
+   account number, digit by digit (I-60, R71).
+9. Default (6 or more digits) -> digit by digit (I-60).
 
 ### T-02 Identifier reading of 3 or more digits
 
@@ -1452,7 +1456,11 @@ clear.
    (`O.K.`) -> letters.
 8. On the initialism list (L-02) or dotted capitals -> letters (I-49); a single middle initial loses its period.
 9. An unknown capital token -> the fallback test of I-49.
-10. Default -> left as written (I-08).
+10. A lower-case Roman numeral of the letters i, v and x between parentheses that is a subparagraph marker (`(iv)`,
+    `(ii)`; a single letter `(i)` only in a chain or after a section word) -> a cardinal (I-41, R74).
+11. An ordinary word of the shout list (L-10, group `shout-word`) in capitals, in a sentence that also has lower-case
+    words, and not on the acronym list -> the word (I-58, R75).
+12. Default -> left as written (I-08).
 
 ### T-11 Hyphens
 
@@ -1487,7 +1495,9 @@ clear.
 6. A footnote star or dagger glued to a word or an amount -> silent; `5*` -> "star".
 7. Operators between operands (`=`, `<`, `>`, `≤`, `≥`, `≠`, `±`, `+/-`, `%` as modulo) -> I-44; `&` inside a letter
    compound on L-03 (`AT&T`, `R&D`, `Q&A`) -> I-50.
-8. Default -> every other symbol by the symbol table (I-53), including `C#`.
+8. A Markdown table row (a line that starts and ends with a pipe): the pipe between two cells -> a short pause (a
+   comma), a pipe at an edge of the row -> silent; a ruler row (`|---|:--:|`) -> silent (I-02, R63).
+9. Default -> every other symbol by the symbol table (I-53), including `C#`.
 
 ### T-13 A month word that may be a plain word
 
@@ -1517,8 +1527,20 @@ clear.
 6. A weekday abbreviation with a leading period in capitals (`.SAT...SW` -> `.SATURDAY`) or a weekday range whose
    last weekday keeps its period (`Mon.-Fri.` "Monday through Friday") -> the weekday names (I-46). This is tested
    before rules 2 to 5, because the period belongs to the abbreviation, not to a domain name.
-7. Default -> left as written (I-08): prose, and a dot run or a leading dot before capitals (`...said`,
-   `.TONIGHT...Clear`) is punctuation, not "dot".
+7. The colon of a web address scheme (`https://`) or of a drive (`C:\`, `D:/`) belongs to its token: a span may cover
+   it and the sentence chunker does not cut there (I-16, I-17, R66, R69).
+8. An at sign glued to a handle that starts with a letter or underscore -> "at" and the handle split at its case
+   changes and digits; underscores, dots and hyphens silent, digits one at a time (I-53, R65).
+9. A dollar sign glued to two to five capitals (`$AAPL`) -> the ticker spelled, with no "dollar"; a shell variable
+   (`$HOME`) is no ticker tag (I-53, R70).
+10. A bare web address (a scheme or `www.`) with a host that has a dot -> its domain and its path: no scheme, `www`,
+    port, query or fragment; each `/` is "slash", a trailing slash is silent (I-16, R69).
+11. A weekday abbreviation in capitals after a period or at the start of a line, an optional `NIGHT`, and an ellipsis
+    (`.THU...`, `.SAT NIGHT...`) -> the day name, "Thursday", "Saturday night" (I-46, R72).
+12. A chain of parenthesized subparagraph markers (`(b)(5)(ii)`) -> digits and lower-case Roman numerals of i, v and x
+    as cardinals, a single letter as written (I-41, R74).
+13. Default -> left as written (I-08): prose, and a dot run or a leading dot before capitals (`...said`,
+    `.TONIGHT...Clear`) is punctuation, not "dot".
 
 ### T-15 Currency, percent, measure
 

@@ -101,6 +101,24 @@ public sealed class AnalysisSubsystemTests
         Assert.Equal([text.IndexOf("He", StringComparison.Ordinal), text.IndexOf("Nobody", StringComparison.Ordinal)], result.SentenceBreaks);
     }
 
+    /// <summary>Proves a line break after a chat, log or table line with no closing punctuation is a sentence break, the same as the chunker finds, and a soft-wrapped sentence has none (R77).</summary>
+    [Fact]
+    public void AnalysisSubsystem_Analyze_LinesWithoutClosingPunctuation_AddsTheLineBreaksOfTheChunker()
+    {
+        // Arrange
+        const string chat = "<ann> lunch anyone\n<raj> sure thing\n<ann> great";
+        const string wrapped = "The committee reviewed every proposal that arrived during the\nspring and then published a short summary.";
+        var analyzer = new EnglishTextAnalyzer();
+
+        // Act
+        var chatResult = analyzer.Analyze(chat, TestContext.Current.CancellationToken);
+        var wrappedResult = analyzer.Analyze(wrapped, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([chat.IndexOf("<raj>", StringComparison.Ordinal), chat.IndexOf("<ann> great", StringComparison.Ordinal)], chatResult.SentenceBreaks);
+        Assert.Empty(wrappedResult.SentenceBreaks!);
+    }
+
     /// <summary>Proves a placeholder is never covered and the tagging context is carried across it.</summary>
     [Fact]
     public void AnalysisSubsystem_Analyze_PlaceholderBetweenWords_IsNeverCoveredAndContextIsCarried()

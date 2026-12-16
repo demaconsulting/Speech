@@ -172,6 +172,33 @@ heuristic.
 `SentenceChunker_ChunkAligned_BreaksOutOfRangeIgnored`,
 `SentenceChunker_ChunkAligned_AnalyzerBreaks_ClauseCommaStillSplits`
 
+##### Line Breaks That End a Sentence
+
+**Stimulus**: Chat, log, bullet and table lines with no closing punctuation; a short heading; a blank line in the
+middle of a sentence; soft-wrapped prose (a long line, a lower-case continuation, a line ending in a function word or a
+comma); lines that already end in a sentence mark; and the chunker without an analyzer on chat lines and on a wrapped
+sentence.
+
+**Expected**: Each entry line is its own sentence; a heading and a blank line end the sentence; a soft-wrapped sentence
+has no line break; a sentence mark is left to the sentence analysis; the chunker without breaks cuts at the line breaks
+of the entries only.
+
+**Tests**: `SentenceChunker_FindLineBreaks_ChatLogListAndTableLines_EndEachLine`,
+`SentenceChunker_FindLineBreaks_ShortHeadingAndBlankLine_EndTheSentence`,
+`SentenceChunker_FindLineBreaks_SoftWrappedProse_DoesNotSplit`,
+`SentenceChunker_FindLineBreaks_SentenceMarkOrSingleLine_HasNoBreak`,
+`SentenceChunker_Chunk_ChatLinesAndSoftWrap_SplitsOnlyTheChatLines`
+
+##### Address Colons Do Not Split
+
+**Stimulus**: `"Open https://localhost/a now"`, `"Save C:\Users\x now"`, `"Save D:/data now"`, `"Note: stay put"` and
+`"Use AB:\x now"`.
+
+**Expected**: The colon of a scheme and of a one-letter drive stays inside its chunk; an ordinary colon and the colon
+after two letters still split.
+
+**Tests**: `SentenceChunker_Chunk_SchemeAndDriveColon_DoNotSplit`
+
 ##### Scalar-Aware Content Detection
 
 **Stimulus**: `"\U00020000 Hello"` (a chunk whose only letter is a supplementary-plane ideograph,
