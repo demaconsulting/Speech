@@ -1332,7 +1332,10 @@ clear.
    shorthand end of a year from 1000 to 2999 that is larger than the left's last digits, read as written: `1726-7`
    "seventeen twenty six to seven", R35) and the left has at most 4 digits -> range "to" (I-34); `9-5` and `10-2` are
    ranges although they descend.
-10. Default -> "dash" between the groups (I-22).
+10. A leading-dash number of three digits (and up to three capitals: `-132`, `-251N`, `-271NX`) in a list of model
+    designations, after a comma, `and` or `or` and a designation such as `A319-115` or `777-200ER` -> "dash" and the
+    designation digits (I-22), never "minus" or a unit (machine review of modern English; `-5` and `-5 N` stay a minus).
+11. Default -> "dash" between the groups (I-22).
 
 ### T-05 Slash between numbers (`/`)
 
@@ -1399,7 +1402,8 @@ clear.
    noun after -> million (I-32); a time word before `m` (`after`, `within`, `every`) -> minutes (I-27).
 5. `s` after a number (R29): a time cue before it (`wait`, `after`, `timeout`, `every`, `within`, `takes`) -> seconds
    (I-31); `.` beside shillings -> shillings (I-29); an apostrophe, `the`, `in his`, `mid-`, `early`, `late`, or a year
-   ending in 0 -> decade (I-55); default -> the plural of the number (`two 6s` "two sixes", `5s` "fives") (I-55).
+   ending in 0 -> decade (I-55); default -> the plural of the number (`two 6s` "two sixes", `5s` "fives") (I-55). Two
+   decades joined by a slash (`20s/30s`) -> both decades with "slash" between them (I-55).
 6. A listed unit letter followed by a noun the unit cannot measure (`3d printer`, `2 L train`, `L shirts`) -> a
    label letter (I-23); `g` with a force noun -> G.
 7. A listed unit symbol (L-05) -> unit (I-31).
@@ -1503,7 +1507,8 @@ clear.
 2. Inside a URL -> the URL dialect (I-16), including `#` "hash", `&` "and" and hyphen "dash"; brackets wrapped around
    a URL or e-mail address are silent.
 3. Inside code, a command line or a code-like token (I-17: media type, branch name, port mapping, `HTTP/1.1`,
-   `HTTP/2`, `$1` shell argument, generics `List<T>`, `repo#12`) -> the code dialect.
+   `HTTP/2`, `$1` shell argument, generics `List<T>`, `repo#12`) -> the code dialect. A file glob (`*.rs`, `'*.toml'`)
+   is code as well: its star is spoken, never dropped as an emphasis mark.
 4. A tag or entity (I-03) -> the markup dialect, entities decoded first.
 5. Prose: letter compounds (I-50), letters glued to a decimal (`PM2.5`, `net10.0`: the letters, then "point"), a
    number and a hyphenated word (`11-hour`, `2.5-inch`: the hyphen is silent, I-57), math slash `x/y` "x over y" for
@@ -1540,7 +1545,10 @@ clear.
 
 1. Every capital group is a chemical element symbol (L-23) and a digit follows at least one of them (`H2O`, `CO2`,
    `NaHCO3`) -> formula (I-24).
-2. Default (`A4`, `B12`, `N95`, `COVID-19`) -> letter-digit identifier (I-23).
+2. A five-character code of a digit, `E` and three digits that scientific notation would read (`3E005`, `6E001`)
+   after `ECCN` or within twenty words of another export control code (`3A004`) -> the digit, the letter E and the
+   spelled digits (I-23: "three E zero zero five"); with no such context (`3E5 grams`) it stays scientific notation (T-07).
+3. Default (`A4`, `B12`, `N95`, `COVID-19`) -> letter-digit identifier (I-23).
 
 ### T-18 Camel and Pascal case words (R27)
 

@@ -82,7 +82,7 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
 - **Kokoro model package code** (not the front end): the Kokoro tests in full, including `Generate_Real*`.
 
 **Documentation rule.** Owner decisions and examples are recorded in `data/normalization-examples/CONVENTIONS.md` (a
-`### Rn:` block; the next free number is `R62`; the corpus test reads the defined ids from that file, so no test edit is
+`### Rn:` block; the next free number is `R63`; the corpus test reads the defined ids from that file, so no test edit is
 needed) and in the corpus rows. A new decision-table rule id must also be in the `IDEAS.md` catalog, which
 `SpecConsistencyTests` enforces. Requirements, design and verification documents are per software item (a unit or a
 file), never per rule: touch them only when the responsibility or interface of an item changes. Do not write a plan
@@ -278,7 +278,7 @@ change moved. Take the case through these steps:
    - **(b) A new owner convention** in `data/normalization-examples/CONVENTIONS.md`, a `Qn` or `Rn` decision that
      changes labels. `R49` is one: a leading `#` and a space at the start of a line is a silent heading marker
      (`# 5 Results` is `Five Results`). It is a block with a **Decision** and **Examples**, the rows it relabels get
-     `convention:R49` in `basis`, and the next free number is `R62`.
+     `convention:R49` in `basis`, and the next free number is `R63`.
    - **(c) A new decision-table rule**: a named predicate in `NumericFacts` or `WordFacts`, a reading in the
      `*Readings` files and a rule block in `DecisionTable.cs`, documented in `data/normalization-examples/IDEAS.md`
      with its precedence. Rule `T-01.2` reads a round hundred before a counted noun as "N hundred" (`1500 people` is

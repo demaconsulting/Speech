@@ -46,7 +46,7 @@ internal static class DecisionTable
 
         // A phone number written as several pieces, a number with a suffix glued to it, a currency code beside its amount, a number restated in brackets or digit groups no other rule knows
         // is read as a whole before the group of its piece decides
-        if (TryPhoneNumber(cue, index, out var whole) || TryGluedNumber(cue, index, out whole) || NumericReadings.TryCurrencyCode(cue, index, out whole)
+        if (TryPhoneNumber(cue, index, out var whole) || TryModelSuffix(cue, index, out whole) || TryExportControlCode(cue, index, out whole) || TryDecadePair(cue, index, out whole) || TryGlob(cue, index, out whole) || TryGluedNumber(cue, index, out whole) || NumericReadings.TryCurrencyCode(cue, index, out whole)
             || NumericReadings.TryRestated(cue, index, out whole) || NumericReadings.TryGroups(cue, index, out whole))
         {
             return whole;
@@ -155,6 +155,174 @@ internal static class DecisionTable
         }
 
         return (shape == PieceShape.Mixed || opening) && TechnicalReadings.TryBracketedPhone(cue, index, out reading);
+    }
+
+    /// <summary>
+    ///     Pre-routing rule T-04.10 for a leading-dash number in a list of model designations (<c>A319-115, -132, and -133</c>, <c>-251N</c>): the model suffix says "dash" and reads its digits as a designation, never "minus" or a unit.
+    /// </summary>
+    private static bool TryModelSuffix(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var piece = cue[index];
+        if (piece.PrefixLength != 1 || piece.Shape is not (PieceShape.Digits or PieceShape.DigitsLetters) || cue.Text[piece.Start] != '-')
+        {
+            return false;
+        }
+
+        var body = cue.SpanOf(index)[1..];
+        var digits = 0;
+        while (digits < body.Length && char.IsAsciiDigit(body[digits]))
+        {
+            digits++;
+        }
+
+        var letters = body[digits..].ToString();
+        if (digits != 3 || letters.Length > 3 || letters.Any(c => !char.IsAsciiLetterUpper(c)) || !IsAfterModelDesignation(cue, index))
+        {
+            return false;
+        }
+
+        var words = "dash " + TechnicalReadings.DesignationDigits(body[..digits]).Words + (letters.Length > 0 ? " " + string.Join(' ', letters.ToCharArray()) : string.Empty);
+        reading = Say("I-22", "T-04.10", NormalizationKind.Number, piece.Start, piece.Length, words);
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether a piece continues a list of model designations: only commas, <c>and</c>, <c>or</c> and other leading-dash suffixes lie between it and a designation such as <c>A319-115</c> or <c>737-800</c>.
+    /// </summary>
+    private static bool IsAfterModelDesignation(CueContext cue, int index)
+    {
+        for (var j = index - 1; j >= 0 && j >= index - 14; j--)
+        {
+            var word = cue.Word(j);
+            if (word is "," || word.Equals("and", StringComparison.OrdinalIgnoreCase) || word.Equals("or", StringComparison.OrdinalIgnoreCase) || (word.Length > 1 && word[0] == '-' && char.IsAsciiDigit(word[1])))
+            {
+                continue;
+            }
+
+            return IsModelDesignation(word);
+        }
+
+        return false;
+    }
+
+    /// <summary>Tells whether a word is a model designation: optional letters, three or four digits, a hyphen, three digits and optional capitals (<c>A320-214</c>, <c>777-200ER</c>).</summary>
+    private static bool IsModelDesignation(string word)
+    {
+        var i = 0;
+        while (i < word.Length && i < 3 && char.IsAsciiLetter(word[i]))
+        {
+            i++;
+        }
+
+        var head = i;
+        while (i < word.Length && char.IsAsciiDigit(word[i]))
+        {
+            i++;
+        }
+
+        if (i - head is < 3 or > 4 || i >= word.Length || word[i] != '-')
+        {
+            return false;
+        }
+
+        var tail = ++i;
+        while (i < word.Length && char.IsAsciiDigit(word[i]))
+        {
+            i++;
+        }
+
+        return i - tail == 3 && word.Length - i <= 3 && word[i..].All(char.IsAsciiLetterUpper);
+    }
+
+    /// <summary>
+    ///     Pre-routing rule T-14.3 for a file glob (<c>*.rs</c>, <c>'*.toml'</c>, <c>"!*.log"</c>): the star is spoken, never dropped as an emphasis mark, then the dot and the extension in the code dialect.
+    /// </summary>
+    private static bool TryGlob(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var piece = cue[index];
+        var text = cue.Word(index);
+        var star = text.IndexOf("*.", StringComparison.Ordinal);
+        if (star < 0 || text.IndexOf('*', star + 1) >= 0 || text[..star].Any(c => c is not ('\'' or '"' or '`' or '(' or '!' or '[' or '\u2018' or '\u201C')))
+        {
+            return false;
+        }
+
+        var end = star + 2;
+        while (end < text.Length && char.IsAsciiLetterOrDigit(text[end]))
+        {
+            end++;
+        }
+
+        if (end == star + 2 || end - star - 2 > 8 || text[end..].Any(c => c is not ('\'' or '"' or '`' or ')' or ']' or ',' or ';' or '.' or '\u2019' or '\u201D')))
+        {
+            return false;
+        }
+
+        reading = Say("I-17", "T-14.3", NormalizationKind.Symbol, piece.Start + star, end - star, DialectReadings.CodeWords(cue.Data, text[star..end], SeparatorDialect.Code));
+        return true;
+    }
+
+    /// <summary>
+    ///     Pre-routing rule T-08.6 for two decades joined by a slash (<c>20s/30s</c>, <c>1920s/30s</c>): each decade is read alone and "slash" joins them.
+    /// </summary>
+    private static bool TryDecadePair(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var piece = cue[index];
+        var text = cue.Word(index);
+        var slash = text.IndexOf('/', StringComparison.Ordinal);
+        if (piece.PrefixLength != 0 || slash < 3 || text.Length - slash - 1 < 3 || text.IndexOf('/', slash + 1) >= 0)
+        {
+            return false;
+        }
+
+        var parts = new[] { text[..slash], text[(slash + 1)..] };
+        var spoken = new string[2];
+        for (var k = 0; k < 2; k++)
+        {
+            var part = parts[k];
+            var digits = part.Length > 1 && part[^1] == 's' ? part[..^1] : string.Empty;
+            if (digits.Length is not (2 or 4) || digits[^1] != '0' || !digits.All(char.IsAsciiDigit) || (digits.Length == 2 && digits[0] == '0') || (digits.Length == 4 && (digits[0] is not ('1' or '2') || digits[..2] == "00")))
+            {
+                return false;
+            }
+
+            spoken[k] = Verbalizers.Decade(digits);
+        }
+
+        reading = Say("I-55", "T-08.6", NormalizationKind.Number, piece.Start, piece.Length, spoken[0] + " slash " + spoken[1]);
+        return true;
+    }
+
+    /// <summary>
+    ///     Pre-routing rule T-17.2 for an export control classification number written like scientific notation (<c>3E005</c>, <c>6E001</c>): after <c>ECCN</c> or another such code, the letter is a letter and the digits are spelled.
+    /// </summary>
+    private static bool TryExportControlCode(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var piece = cue[index];
+        var text = cue.SpanOf(index);
+        if (piece.Shape != PieceShape.Scientific || piece.PrefixLength != 0 || text.Length != 5 || !char.IsAsciiDigit(text[0]) || text[1] != 'E' || text[2..].ToString().Any(c => !char.IsAsciiDigit(c)))
+        {
+            return false;
+        }
+
+        var context = false;
+        for (var j = index - 1; j >= 0 && j >= index - 20 && !context; j--)
+        {
+            var word = cue.Word(j);
+            context = word.StartsWith("ECCN", StringComparison.OrdinalIgnoreCase) || (word.Length >= 5 && char.IsAsciiDigit(word[0]) && word[1] is >= 'A' and <= 'E' && word[2..5].All(char.IsAsciiDigit));
+        }
+
+        if (!context)
+        {
+            return false;
+        }
+
+        reading = Say("I-23", "T-17.2", NormalizationKind.Initialism, piece.Start, piece.Length, TechnicalReadings.SpellDigits(text[..1]) + " E " + TechnicalReadings.SpellDigits(text[2..]));
+        return true;
     }
 
     /// <summary>
@@ -1883,7 +2051,7 @@ internal static class DecisionTable
             return Say("I-24", "T-17.1", NormalizationKind.Initialism, piece.Start, piece.Length, formula);
         }
 
-        // T-17.2 Default: letter-digit identifier (I-23): capitals spelled, digit runs by the identifier reading
+        // T-17.3 Default: letter-digit identifier (I-23): capitals spelled, digit runs by the identifier reading
         var words = WordReadings.LetterDigitWords(data, token);
         return words is null
             ? Default(cue, index, "T-17.default")

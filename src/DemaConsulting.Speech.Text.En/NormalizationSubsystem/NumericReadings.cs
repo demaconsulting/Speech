@@ -2109,6 +2109,17 @@ internal static class NumericReadings
             return WithCurrency(cue, index, reading, currency);
         }
 
+        // T-15.5 Fluid ounces written "fl oz" (4 fl oz): the two words are one unit (I-31)
+        if (word == "fl" && next + 1 < cue.Count && cue.Word(next + 1) == "oz")
+        {
+            var ounce = next + 1;
+            var stop = IsPeriodAfter(cue, ounce);
+            var last = stop ? cue[ounce + 1].End : cue[ounce].End;
+            var fluid = Verbalizers.Unit(new UnitInfo("fl oz", "fluid ounce", "fluid ounces", UnitFamily.Volume, null), amount.TrimStart('-', '+', '\u00B1'), NounFollows(cue, ounce, index) && !IsWrittenPlural(cue, "oz", stop));
+            var ounces = fluid["fluid ".Length..];
+            return reading with { IdeaId = "I-31", RuleId = "T-15.5", Pieces = ounce - index + (stop ? 2 : 1), Spans = [reading.Spans[0], new ReadSpan(cue[next].Start, cue[next].Length, "fluid", NormalizationKind.Unit), new ReadSpan(cue[ounce].Start, last - cue[ounce].Start, ounces, NormalizationKind.Unit)], Role = stop ? AbbreviationRole.Suffix : null, PeriodEnd = stop ? last : -1 };
+        }
+
         // T-15.5 A listed unit symbol after the number, or after a magnitude word (2 million lbs.) (I-31)
         if (FindUnit(cue, index, next, word) is { } unit)
         {

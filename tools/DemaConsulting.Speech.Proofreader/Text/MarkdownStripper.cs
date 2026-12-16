@@ -52,8 +52,8 @@ internal static partial class MarkdownStripper
                 continue;
             }
 
-            // A blank line or a horizontal rule ends the current paragraph.
-            if (line.Trim().Length == 0 || RuleRegex().IsMatch(line))
+            // A blank line or a horizontal rule ends the current paragraph; a link reference definition is no prose.
+            if (line.Trim().Length == 0 || RuleRegex().IsMatch(line) || DefinitionRegex().IsMatch(line))
             {
                 needsBlankLine = true;
                 continue;
@@ -72,7 +72,7 @@ internal static partial class MarkdownStripper
                 }
             }
 
-            content = StripInline(content).Trim();
+            content = content.Trim();
             if (content.Length == 0)
             {
                 needsBlankLine = true;
@@ -89,7 +89,9 @@ internal static partial class MarkdownStripper
             needsBlankLine = startsBlock;
         }
 
-        return output.ToString().Trim();
+        // The inline syntax is removed a paragraph at a time, so a link or a code span that the source wraps across lines is one construct.
+        var paragraphs = output.ToString().Split("\n\n").Select(paragraph => StripInline(paragraph).Trim()).Where(paragraph => paragraph.Length > 0);
+        return string.Join("\n\n", paragraphs).Trim();
     }
 
     /// <summary>
@@ -102,6 +104,7 @@ internal static partial class MarkdownStripper
         // Images and links keep their visible text and drop the target.
         text = ImageRegex().Replace(text, "$1");
         text = LinkRegex().Replace(text, "$1");
+        text = ReferenceLinkRegex().Replace(text, "$1");
 
         // HTML tags (including automatic links) are markup, not speech.
         text = HtmlTagRegex().Replace(text, string.Empty);
@@ -135,13 +138,21 @@ internal static partial class MarkdownStripper
     [GeneratedRegex(@"^\s{0,3}>\s?")]
     private static partial Regex QuoteRegex();
 
-    /// <summary>Matches an inline image, capturing the alternative text.</summary>
-    [GeneratedRegex(@"!\[([^\]]*)\]\([^)]*\)")]
+    /// <summary>Matches an inline image, capturing the alternative text (one level of nested brackets, a parenthesis or a title in the target).</summary>
+    [GeneratedRegex(@"!\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*(?:<[^>]*>|(?:[^()\s]|\([^()]*\))*)(?:\s+(?:""[^""]*""|'[^']*'))?\s*\)")]
     private static partial Regex ImageRegex();
 
-    /// <summary>Matches an inline link, capturing the link text.</summary>
-    [GeneratedRegex(@"\[([^\]]*)\]\([^)]*\)")]
+    /// <summary>Matches an inline link, capturing the link text (one level of nested brackets, a parenthesis or a title in the target).</summary>
+    [GeneratedRegex(@"\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*(?:<[^>]*>|(?:[^()\s]|\([^()]*\))*)(?:\s+(?:""[^""]*""|'[^']*'))?\s*\)")]
     private static partial Regex LinkRegex();
+
+    /// <summary>Matches a reference link (<c>[text][id]</c>, <c>[text][]</c>), capturing the link text.</summary>
+    [GeneratedRegex(@"(?<![\w\]])\[([^\[\]]+)\]\[[^\]]*\]")]
+    private static partial Regex ReferenceLinkRegex();
+
+    /// <summary>Matches a link reference definition line (<c>[id]: https://example.com</c>).</summary>
+    [GeneratedRegex(@"^\s{0,3}\[[^\]]+\]:\s+\S+.*$")]
+    private static partial Regex DefinitionRegex();
 
     /// <summary>Matches an HTML tag or autolink.</summary>
     [GeneratedRegex(@"</?[A-Za-z][^>]*>")]

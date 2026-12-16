@@ -1051,3 +1051,28 @@ Their numbers are stable and never reused.
   - You ca n’t go and we wo n't stay. → You can’t go and we won't stay.
   - Did n’t she? → Didn’t she?
   - a cat n’t come → a cat n’t come
+
+### R62: Readings found by the machine review of modern English
+
+- **Decision** (machine review of modern and technical English, 2026-12-16; no new owner convention, the readings the
+  existing decisions already imply, for the owner to confirm):
+  - A leading-dash number of three digits, with up to three capitals, after a comma, `and` or `or` in a list that
+    starts with a model designation (`737-700, -800`) is a dash suffix: `-800` is "dash eight hundred" and `-251N` is
+    "dash two fifty one N", never "minus" or newtons. A negative number with no such list stays minus (rule `T-04.10`).
+  - A listed compound unit (`mg/kg`, `mL/min`, `kg/dose`) says "per", and `fl oz` after a number is fluid ounces.
+    `nm` is nautical miles when a distance word opens the number or its range (`from 20 to 60 nm`, `within 40 nm`).
+  - A digit, `E` and three digits after `ECCN` or beside another export control code is a code, "three E zero zero
+    five", not scientific notation (rule `T-17.2`).
+  - `fiscal` and `quarter` are year cues (Q11): `fiscal 2026` is "fiscal twenty twenty six".
+  - A weekday abbreviation with its period and a comma is a date cue (`Tues., 11/18`); two decades with a slash
+    (`20s/30s`) are "twenties slash thirties"; the star of a file glob (`*.rs`) is spoken.
+  - `Fwd` is "forward", `MacPorts` is "Mac Ports" and the pieces `no`, `ups` and `mac` are words in a camel-case name.
+  - The Markdown reducer of the Proofreader tool removes the target of a link whose text wraps across lines or holds a
+    bracket or a parenthesis, and of a reference link.
+- **Examples**:
+  - The kit fits the 737-700, -800 airplanes. → The kit fits the seven thirty seven dash seven hundred, dash eight hundred airplanes.
+  - Give 5 mg/kg once daily. → Give five milligrams per kilogram once daily.
+  - ECCN 3E005 → E C C N three E zero zero five
+  - in fiscal 2026 → in fiscal twenty twenty six
+  - Match *.rs files. → Match star dot R S files.
+  - The reading fell to -132 overnight. → The reading fell to minus one hundred thirty two overnight.
