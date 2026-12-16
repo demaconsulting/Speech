@@ -655,10 +655,38 @@ internal sealed class TextNormalizer
                     var spoken = run.IsSpace ? " " : string.Empty;
                     var kind = run.IsSpace ? NormalizationKind.Symbol : NormalizationKind.Dropped;
                     var rule = run.IsMarkup ? TextPreparer.MarkupRuleId : TextPreparer.DropRuleId;
-                    if (run.IsSpace)
+                    if (run.IsJoin)
+                    {
+                        // The auxiliary is spoken as nothing and its negation as the whole word, so no white space is left before a following mark
+                        if (run.IsJoinTail)
+                        {
+                            var hostEnd = run.Start;
+                            while (hostEnd > 0 && char.IsWhiteSpace(_text[hostEnd - 1]))
+                            {
+                                hostEnd--;
+                            }
+
+                            var hostStart = hostEnd;
+                            while (hostStart > 0 && char.IsLetter(_text[hostStart - 1]))
+                            {
+                                hostStart--;
+                            }
+
+                            spoken = string.Concat(_text.AsSpan(hostStart, hostEnd - hostStart), _text.AsSpan(run.Start, run.Length));
+                            kind = NormalizationKind.Symbol;
+                        }
+                        else
+                        {
+                            kind = NormalizationKind.Dropped;
+                        }
+
+                        rule = TextPreparer.JoinRuleId;
+                    }
+                    else if (run.IsSpace)
                     {
                         rule = TextPreparer.SpaceRuleId;
                     }
+
                     _builder.Add(new NormalizedSpan(run.Start, run.Length, spoken, kind) { IdeaId = run.IsMarkup ? "I-02" : "I-01", RuleId = rule });
                 }
             }
