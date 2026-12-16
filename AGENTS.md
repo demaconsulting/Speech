@@ -45,6 +45,13 @@
 └── tools/
 ```
 
+`tools/` holds repository-only developer tools. They are **not software items**: they have no requirements, design,
+verification, SysML2 model entries, review-sets or test projects, only a `README.md` in their own folder (what the tool
+is for and how to run it). Only the production code under `src/` (the libraries, the command-line tool and the demo
+application) is a managed software item, with its tests under `test/`. Tools stay in `Speech.slnx` so a library API
+change that breaks one fails the build, and the checks that guard shipped data (`check-data`, `train --check`,
+`evaluate --check`, `build-lexicon --check`, `train-lts --check`) stay in `lint.ps1` and CI.
+
 # Language and Spelling (ALL Agents)
 
 Always use **US English** spelling in all output (code, comments, documentation,
