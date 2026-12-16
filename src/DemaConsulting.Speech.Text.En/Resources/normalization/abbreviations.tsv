@@ -67,6 +67,7 @@ fr.	father	prefix	yes	-	title in lower case
 det.	detective	prefix	yes	-	rank in lower case
 hon.	honorable	prefix	yes	prev-word	title in lower case; after a comma or at the start it is the endearment (Thanks, hon.)
 sec	second	free	yes	-	time unit word, periodless
+Fwd	forward	free	yes	-	email subject prefix (Fwd: the notes), periodless
 min.	minimum	prefix	yes	prev-not-number	general (min. wage); a number before it is minutes
 Sec.	Secretary	prefix	no	prev-not-number	title; '5 sec.' is a unit
 Sec.	Section	prefix	yes	next-digit	section reference (Sec. 5)

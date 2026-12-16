@@ -646,3 +646,13 @@ reg-0651	live	live.adj	The ceremony must be live; a taped replay does nothing.	2
 reg-0652	read	read.past	It read in this fashion:	3	7	listening	EnglishTextAnalyzerReadingTests.cs:1051	no	Public-Domain
 reg-0653	read	read.past	“What a woman—oh, what a woman!” cried the King of Bohemia, when we had all three read this epistle.	82	86	listening	EnglishTextAnalyzerReadingTests.cs:1052	no	Public-Domain
 reg-0654	put	put.verb	Oh! he says the king is coming in triumph; that he is dressed in state; that he has just finished putting to death, with his own hand, a thousand chained Israelitish prisoners!	98	105	listening	EnglishTextAnalyzerReadingTests.cs:1053	no	Public-Domain
+reg-0655	wind	wind.air	NW winds 15 to 25 kt after midnight.	3	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1076	no	CC0-1.0
+reg-0656	wind	wind.air	Southeast winds near 10 mph, gusting higher.	10	15	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1077	no	CC0-1.0
+reg-0657	wind	wind.coil	The trail winds along the creek.	10	15	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1078	no	CC0-1.0
+reg-0658	use	use.noun	Wider use of heat pumps is expected.	6	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1079	no	CC0-1.0
+reg-0659	refund	refund.noun	Customs refunds were paid in June.	8	15	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1080	no	CC0-1.0
+reg-0660	document	document.verb	Document the retry logic in the readme.	0	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1081	no	CC0-1.0
+reg-0661	estimate	estimate.verb	The panel estimates that eleven cases are linked.	10	19	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1082	no	CC0-1.0
+reg-0662	estimate	estimate.noun	Submit comments about this burden estimate to the office.	34	42	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1083	no	CC0-1.0
+reg-0663	implement	implement.verb	This parser implements the full grammar.	12	22	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1084	no	CC0-1.0
+reg-0664	reject	reject.verb	Reject stale tokens before the call.	0	6	analyzer-test	EnglishTextAnalyzerReadingTests.cs:1085	no	CC0-1.0

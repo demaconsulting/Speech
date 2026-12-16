@@ -1,8 +1,1 @@
 set	id	gold	previous	current	change
-generalization	gen-0092	read.present	read.past	read.present	fixed
-generalization	gen-0094	read.present	read.present	read.past	broken
-holdout-independent	hind-1559	put.verb	putt.verb	put.verb	fixed
-holdout-independent	hind-1582	read.present	read.past	read.present	fixed
-holdout-natural	harvest-u00206	read.past	read.present	read.past	fixed
-holdout-natural	harvest-u01329	read.past	read.past	read.present	broken
-regression	reg-0050	read.present	read.past	read.present	fixed

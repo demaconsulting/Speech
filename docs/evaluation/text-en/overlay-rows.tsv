@@ -888,3 +888,13 @@ regression	reg-0651	listening	-	no	-	live.adj	live.adj	live.adj	no
 regression	reg-0652	listening	-	no	-	read.past	read.past	read.past	no
 regression	reg-0653	listening	-	no	-	read.past	read.past	read.past	no
 regression	reg-0654	listening	-	no	-	put.verb	put.verb	put.verb	no
+regression	reg-0655	analyzer-test	-	no	-	wind.air	wind.air	wind.air	no
+regression	reg-0656	analyzer-test	-	no	-	wind.air	wind.air	wind.air	no
+regression	reg-0657	analyzer-test	-	no	-	wind.coil	wind.coil	wind.coil	no
+regression	reg-0658	analyzer-test	-	no	-	use.noun	use.noun	use.noun	no
+regression	reg-0659	analyzer-test	-	no	-	refund.noun	refund.noun	refund.noun	no
+regression	reg-0660	analyzer-test	-	no	-	document.verb	document.verb	document.verb	no
+regression	reg-0661	analyzer-test	-	no	-	estimate.verb	estimate.verb	estimate.verb	no
+regression	reg-0662	analyzer-test	-	no	-	estimate.noun	estimate.noun	estimate.noun	no
+regression	reg-0663	analyzer-test	-	no	-	implement.verb	implement.verb	implement.verb	no
+regression	reg-0664	analyzer-test	-	no	-	reject.verb	reject.verb	reject.verb	no

@@ -46,6 +46,8 @@ year	summer	before
 year	autumn	before
 year	winter	before
 year	FY	before
+year	fiscal	before
+year	quarter	before
 year	between	before
 year	established	before
 year	est.	before
@@ -511,6 +513,9 @@ distance	wide	either
 distance	away	either
 distance	apart	either
 distance	distance	either
+distance	offshore	either
+distance	within	before
+distance	radius	either
 calculation	evaluate	before
 calculation	evaluates	before
 calculation	calculate	before

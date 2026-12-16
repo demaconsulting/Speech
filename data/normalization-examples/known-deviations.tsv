@@ -715,7 +715,6 @@ ex-006652	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <
 ex-006653	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct
 ex-006665	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-006666	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
-ex-006667	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-006671	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006672	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006673	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
@@ -1080,7 +1079,6 @@ ex-009279	Pascal/camel split: the row labels the pieces with lower case (null re
 ex-009280	no rule yet: the label reads 'S colon forty' where the engine says 'S:forty' (I-17+I-66+I-65+I-59)
 ex-009281	no rule yet: the label reads 'S colon forty' where the engine says 'S:forty' (I-17+I-66+I-65+I-59)
 ex-009282	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-009287	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009297	no rule yet: the label reads 'C colon backslash' where the engine says 'C:backslash' (I-17+I-66+I-65)
 ex-009299	no rule yet: the label reads 'C colon slash' where the engine says 'C:slash' (I-17+I-66+I-65)
 ex-009300	no rule yet: the label reads '"C colon backslash' where the engine says '"C:backslash' (I-17+I-66+I-65)

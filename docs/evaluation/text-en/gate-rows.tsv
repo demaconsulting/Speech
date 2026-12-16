@@ -90,9 +90,9 @@ generalization	gen-0088	read.past	read.past	read.past
 generalization	gen-0089	read.past	read.past	read.past
 generalization	gen-0090	read.past	read.past	read.past
 generalization	gen-0091	read.present	read.present	read.present
-generalization	gen-0092	read.present	read.past	read.present
+generalization	gen-0092	read.present	read.present	read.present
 generalization	gen-0093	read.present	read.past	read.past
-generalization	gen-0094	read.present	read.present	read.past
+generalization	gen-0094	read.present	read.past	read.past
 generalization	gen-0095	read.present	read.past	read.past
 generalization	gen-0096	read.present	read.present	read.present
 generalization	gen-0097	read.present	read.present	read.present
@@ -860,7 +860,7 @@ holdout-independent	hind-1555	protest.verb	protest.verb	protest.verb
 holdout-independent	hind-1556	put.verb	put.verb	put.verb
 holdout-independent	hind-1557	put.verb	putt.verb	putt.verb
 holdout-independent	hind-1558	put.verb	put.verb	put.verb
-holdout-independent	hind-1559	put.verb	putt.verb	put.verb
+holdout-independent	hind-1559	put.verb	put.verb	put.verb
 holdout-independent	hind-156	articulate.verb	articulate.verb	articulate.verb
 holdout-independent	hind-1560	put.verb	putt.verb	putt.verb
 holdout-independent	hind-1561	putt.verb	put.verb	put.verb
@@ -886,7 +886,7 @@ holdout-independent	hind-1579	read.past	read.past	read.past
 holdout-independent	hind-158	articulate.verb	articulate.verb	articulate.verb
 holdout-independent	hind-1580	read.past	read.past	read.past
 holdout-independent	hind-1581	read.present	read.present	read.present
-holdout-independent	hind-1582	read.present	read.past	read.present
+holdout-independent	hind-1582	read.present	read.present	read.present
 holdout-independent	hind-1583	read.present	read.present	read.present
 holdout-independent	hind-1584	read.present	read.past	read.past
 holdout-independent	hind-1585	read.present	read.present	read.present
@@ -3208,7 +3208,7 @@ holdout-natural	harvest-u00057	august.month	august.month	august.month
 holdout-natural	harvest-u00077	associate.adj-noun	associate.adj-noun	associate.adj-noun
 holdout-natural	harvest-u00204	read.past	read.past	read.past
 holdout-natural	harvest-u00205	read.present	read.present	read.present
-holdout-natural	harvest-u00206	read.past	read.present	read.past
+holdout-natural	harvest-u00206	read.past	read.past	read.past
 holdout-natural	harvest-u00207	row.line	row.line	row.line
 holdout-natural	harvest-u00208	read.past	read.past	read.past
 holdout-natural	harvest-u00209	read.past	read.present	read.present
@@ -3369,7 +3369,7 @@ holdout-natural	harvest-u01259	aged.adj	aged.adj	aged.adj
 holdout-natural	harvest-u01270	house.noun	house.noun	house.noun
 holdout-natural	harvest-u01285	read.past	read.past	read.past
 holdout-natural	harvest-u01304	wind.air	wind.air	wind.air
-holdout-natural	harvest-u01329	read.past	read.past	read.present
+holdout-natural	harvest-u01329	read.past	read.present	read.present
 holdout-natural	harvest-u01343	wind.air	wind.air	wind.air
 holdout-natural	harvest-u01344	wind.air	wind.air	wind.air
 holdout-natural	harvest-u01352	wind.air	wind.air	wind.air
@@ -3429,7 +3429,7 @@ regression	reg-0046	record.verb	record.verb	record.verb
 regression	reg-0047	live.verb	live.verb	live.verb
 regression	reg-0048	concert.noun	concert.noun	concert.noun
 regression	reg-0049	live.adj	live.adj	live.adj
-regression	reg-0050	read.present	read.past	read.present
+regression	reg-0050	read.present	read.present	read.present
 regression	reg-0051	read.past	read.past	read.past
 regression	reg-0052	wind.air	wind.air	wind.air
 regression	reg-0053	wind.coil	wind.coil	wind.coil
@@ -4024,6 +4024,16 @@ regression	reg-0648	id.psyche	id.psyche	id.psyche
 regression	reg-0649	present.adj-noun	present.adj-noun	present.adj-noun
 regression	reg-0650	resume.verb	resume.verb	resume.verb
 regression	reg-0651	live.adj	live.adj	live.adj
-regression	reg-0652	read.past	-	read.past
-regression	reg-0653	read.past	-	read.past
-regression	reg-0654	put.verb	-	put.verb
+regression	reg-0652	read.past	read.past	read.past
+regression	reg-0653	read.past	read.past	read.past
+regression	reg-0654	put.verb	put.verb	put.verb
+regression	reg-0655	wind.air	wind.air	wind.air
+regression	reg-0656	wind.air	wind.air	wind.air
+regression	reg-0657	wind.coil	wind.coil	wind.coil
+regression	reg-0658	use.noun	use.noun	use.noun
+regression	reg-0659	refund.noun	refund.noun	refund.noun
+regression	reg-0660	document.verb	document.verb	document.verb
+regression	reg-0661	estimate.verb	estimate.verb	estimate.verb
+regression	reg-0662	estimate.noun	estimate.noun	estimate.noun
+regression	reg-0663	implement.verb	implement.verb	implement.verb
+regression	reg-0664	reject.verb	reject.verb	reject.verb

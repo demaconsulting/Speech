@@ -233,6 +233,18 @@ mpg	mile per gallon	miles per gallon	other	-
 tokens/s	token per second	tokens per second	other	-
 req/s	request per second	requests per second	other	-
 L/min	liter per minute	liters per minute	other	-
+mL/min	milliliter per minute	milliliters per minute	other	-
+ml/min	milliliter per minute	milliliters per minute	other	-
+mg/kg	milligram per kilogram	milligrams per kilogram	other	-
+µg/kg	microgram per kilogram	micrograms per kilogram	other	-
+mcg/kg	microgram per kilogram	micrograms per kilogram	other	-
+g/kg	gram per kilogram	grams per kilogram	other	-
+mg/kg/day	milligram per kilogram per day	milligrams per kilogram per day	other	-
+mg/kg/dose	milligram per kilogram per dose	milligrams per kilogram per dose	other	-
+kg/dose	kilogram per dose	kilograms per dose	other	-
+mg/day	milligram per day	milligrams per day	other	-
+mg/mL	milligram per milliliter	milligrams per milliliter	other	-
+mg/ml	milligram per milliliter	milligrams per milliliter	other	-
 mg/dL	milligram per deciliter	milligrams per deciliter	other	-
 mg/L	milligram per liter	milligrams per liter	other	-
 g/cm³	gram per cubic centimeter	grams per cubic centimeter	other	-

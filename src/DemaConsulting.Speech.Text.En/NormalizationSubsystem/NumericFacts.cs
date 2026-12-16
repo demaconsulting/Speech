@@ -554,7 +554,18 @@ internal static class NumericFacts
     /// <param name="after">The index after which the following cue is looked for.</param>
     /// <returns><see langword="true"/> when the cue is there.</returns>
     private static bool UnitCueStands(CueContext cue, UnitInfo unit, CueGroup group, int numberIndex, int after) =>
-        (unit.Family == UnitFamily.Temperature ? CueBefore(cue, numberIndex, group) : cue.PreviousIs(group, numberIndex)) || cue.NextIs(group, after);
+        (unit.Family == UnitFamily.Temperature ? CueBefore(cue, numberIndex, group) : cue.PreviousIs(group, numberIndex) || RangeStartHasCue(cue, group, numberIndex)) || cue.NextIs(group, after);
+
+    /// <summary>
+    ///     Tells whether the number is the end of a range (<c>from 20 to 60 nm</c>) whose first number has the cue group before it.
+    /// </summary>
+    private static bool RangeStartHasCue(CueContext cue, CueGroup group, int numberIndex) =>
+        numberIndex >= 2 && cue.Word(numberIndex - 1) is var connector && IsRangeConnector(connector) && cue[numberIndex - 2].Shape is PieceShape.Digits or PieceShape.Number && cue.PreviousIs(group, numberIndex - 2);
+
+    /// <summary>Tells whether a word joins the two ends of a range (<c>to</c>, <c>through</c>, <c>and</c>, <c>or</c>), in any case.</summary>
+    private static bool IsRangeConnector(string word) =>
+        word.Equals("to", StringComparison.OrdinalIgnoreCase) || word.Equals("through", StringComparison.OrdinalIgnoreCase)
+        || word.Equals("and", StringComparison.OrdinalIgnoreCase) || word.Equals("or", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     ///     Tells whether an inch symbol (<c>in</c>) is the inch here: it has a period, an inch mark around it, or a determiner before the number and a noun after.
@@ -1125,7 +1136,7 @@ internal static class NumericFacts
         var at = index;
         for (var hop = 0; hop < 4 && at >= 0; hop++)
         {
-            var before = SkipBefore(cue, at, 1);
+            var before = SkipBefore(cue, at, 2);
             if (CueBefore(cue, at, CueGroup.Date)
                 || (before >= 0 && !IsModalMay(cue, before) && cue.Data.TryGetCalendar(cue.Word(before), out _))
                 || (at + 2 < cue.Count && cue.IsExact(CueGroup.AtMark, at + 1) && cue[at + 2].Shape == PieceShape.Colon))

@@ -20444,3 +20444,168 @@ syn4-699	read	read.present	Nowadays we read the news on our phones.	12	16	synthe
 syn4-700	read	read.present	I read a chapter every night before bed.	2	6	synthetic-v4	CC0-1.0	train
 syn4-701	read	read.past	It read like a letter from a stranger.	3	7	synthetic-v4	CC0-1.0	train
 syn4-702	read	read.past	The card read in bold letters: keep out.	9	13	synthetic-v4	CC0-1.0	train
+syn4-703	wind	wind.air	W winds 10 to 15 kt.	2	7	synthetic-v4	CC0-1.0	train
+syn4-704	wind	wind.air	NE winds 5 to 10 mph by evening.	3	8	synthetic-v4	CC0-1.0	train
+syn4-705	wind	wind.air	SW winds around 20 kt with higher gusts.	3	8	synthetic-v4	CC0-1.0	train
+syn4-706	wind	wind.air	Tonight, N winds 10 kt, becoming NW after midnight.	11	16	synthetic-v4	CC0-1.0	train
+syn4-707	wind	wind.air	SE winds 15 to 25 kt, diminishing to 10 kt.	3	8	synthetic-v4	CC0-1.0	train
+syn4-708	wind	wind.air	S winds 5 kt or less.	2	7	synthetic-v4	CC0-1.0	train
+syn4-709	wind	wind.air	E winds 20 to 30 mph with gusts to 45 mph.	2	7	synthetic-v4	CC0-1.0	train
+syn4-710	wind	wind.air	NNW winds near 15 mph.	4	9	synthetic-v4	CC0-1.0	train
+syn4-711	wind	wind.air	Light winds and fair skies are expected.	6	11	synthetic-v4	CC0-1.0	train
+syn4-712	wind	wind.air	Gusty winds will continue through Sunday.	6	11	synthetic-v4	CC0-1.0	train
+syn4-713	wind	wind.air	Variable winds 5 kt or less overnight.	9	14	synthetic-v4	CC0-1.0	train
+syn4-714	wind	wind.air	Winds 15 to 20 kt with seas 3 to 5 ft.	0	5	synthetic-v4	CC0-1.0	train
+syn4-715	wind	wind.air	Winds 25 mph, gusting to 40 mph.	0	5	synthetic-v4	CC0-1.0	train
+syn4-716	wind	wind.air	Expect west winds of 10 to 15 mph.	12	17	synthetic-v4	CC0-1.0	train
+syn4-717	wind	wind.air	Northeast winds will bring cooler air.	10	15	synthetic-v4	CC0-1.0	train
+syn4-718	wind	wind.air	Strong winds knocked down several trees.	7	12	synthetic-v4	CC0-1.0	train
+syn4-719	wind	wind.air	The winds howled all night.	4	9	synthetic-v4	CC0-1.0	train
+syn4-720	wind	wind.air	Gale-force winds battered the coast.	11	16	synthetic-v4	CC0-1.0	train
+syn4-721	wind	wind.air	The prevailing winds blow from the west.	15	20	synthetic-v4	CC0-1.0	train
+syn4-722	wind	wind.air	Sustained winds of 50 mph were reported.	10	15	synthetic-v4	CC0-1.0	train
+syn4-723	wind	wind.air	Winds diminish overnight, but NW winds pick up by dawn.	33	38	synthetic-v4	CC0-1.0	train
+syn4-724	wind	wind.air	Seas 2 ft or less, S winds 10 kt.	21	26	synthetic-v4	CC0-1.0	train
+syn4-725	wind	wind.air	Thursday: partly sunny, with a high near 60 and W winds 5 to 10 mph.	50	55	synthetic-v4	CC0-1.0	train
+syn4-726	wind	wind.air	Cold air arrives as N winds gust to 30 mph.	22	27	synthetic-v4	CC0-1.0	train
+syn4-727	wind	wind.air	Mostly clear with SE winds up to 15 mph.	21	26	synthetic-v4	CC0-1.0	train
+syn4-728	wind	wind.air	Calm winds allowed the fog to settle.	5	10	synthetic-v4	CC0-1.0	train
+syn4-729	wind	wind.air	By noon, winds 10 to 20 mph will shift to the north.	9	14	synthetic-v4	CC0-1.0	train
+syn4-730	wind	wind.air	Hot, dry winds fanned the fire.	9	14	synthetic-v4	CC0-1.0	train
+syn4-731	wind	wind.air	Waves of 4 ft, with E winds 10 to 15 kt.	22	27	synthetic-v4	CC0-1.0	train
+syn4-732	wind	wind.air	Damaging winds are possible near the front.	9	14	synthetic-v4	CC0-1.0	train
+syn4-733	wind	wind.air	Brisk winds kept the temperatures low.	6	11	synthetic-v4	CC0-1.0	train
+syn4-734	wind	wind.air	Friday night: NW winds around 10 mph, with a low of 35.	17	22	synthetic-v4	CC0-1.0	train
+syn4-735	wind	wind.coil	The old road winds through the hills.	13	18	synthetic-v4	CC0-1.0	train
+syn4-736	wind	wind.coil	She winds the clock every Sunday.	4	9	synthetic-v4	CC0-1.0	train
+syn4-737	wind	wind.coil	He winds the thread around the spool.	3	8	synthetic-v4	CC0-1.0	train
+syn4-738	wind	wind.coil	The river winds slowly toward the sea.	10	15	synthetic-v4	CC0-1.0	train
+syn4-739	wind	wind.coil	Every night he carefully winds his watch.	25	30	synthetic-v4	CC0-1.0	train
+syn4-740	wind	wind.coil	The path winds up the mountain.	9	14	synthetic-v4	CC0-1.0	train
+syn4-741	wind	wind.coil	She winds a scarf around her neck.	4	9	synthetic-v4	CC0-1.0	train
+syn4-742	wind	wind.coil	It winds its way past the farms.	3	8	synthetic-v4	CC0-1.0	train
+syn4-743	use	use.noun	The use of seat belts saves lives.	4	7	synthetic-v4	CC0-1.0	train
+syn4-744	use	use.noun	Regular use of the stairs improves fitness.	8	11	synthetic-v4	CC0-1.0	train
+syn4-745	use	use.noun	Her use of color was bold.	4	7	synthetic-v4	CC0-1.0	train
+syn4-746	use	use.noun	Without the use of tools, the job took hours.	12	15	synthetic-v4	CC0-1.0	train
+syn4-747	use	use.noun	Frequent use of the word irritated him.	9	12	synthetic-v4	CC0-1.0	train
+syn4-748	use	use.noun	The use of drones in farming is growing.	4	7	synthetic-v4	CC0-1.0	train
+syn4-749	use	use.noun	We discussed the use of public funds.	17	20	synthetic-v4	CC0-1.0	train
+syn4-750	use	use.noun	Heavy use of salt can raise blood pressure.	6	9	synthetic-v4	CC0-1.0	train
+syn4-751	use	use.verb	Please use the side door.	7	10	synthetic-v4	CC0-1.0	train
+syn4-752	use	use.verb	We use salt to cure the fish.	3	6	synthetic-v4	CC0-1.0	train
+syn4-753	use	use.verb	Do not use bleach on this fabric.	7	10	synthetic-v4	CC0-1.0	train
+syn4-754	use	use.verb	They use two methods to measure it.	5	8	synthetic-v4	CC0-1.0	train
+syn4-755	refund	refund.noun	The tariff refunds arrived in March.	11	18	synthetic-v4	CC0-1.0	train
+syn4-756	refund	refund.noun	Tax refunds were delayed this year.	4	11	synthetic-v4	CC0-1.0	train
+syn4-757	refund	refund.noun	She filed for a full refund of the fee.	21	27	synthetic-v4	CC0-1.0	train
+syn4-758	refund	refund.noun	Expect customs duty refunds next quarter.	20	27	synthetic-v4	CC0-1.0	train
+syn4-759	refund	refund.noun	The company booked the refund as income.	23	29	synthetic-v4	CC0-1.0	train
+syn4-760	refund	refund.noun	Import tax refund related costs rose.	11	17	synthetic-v4	CC0-1.0	train
+syn4-761	refund	refund.noun	A partial refund was issued by mail.	10	16	synthetic-v4	CC0-1.0	train
+syn4-762	refund	refund.noun	Several refunds were paid in cash.	8	15	synthetic-v4	CC0-1.0	train
+syn4-763	refund	refund.verb	We will refund your money in full.	8	14	synthetic-v4	CC0-1.0	train
+syn4-764	refund	refund.verb	The airline will refund the unused fare.	17	23	synthetic-v4	CC0-1.0	train
+syn4-765	refund	refund.verb	The store refunds damaged goods.	10	17	synthetic-v4	CC0-1.0	train
+syn4-766	refund	refund.verb	Please refund the deposit today.	7	13	synthetic-v4	CC0-1.0	train
+syn4-767	document	document.verb	Document the new behavior in the guide.	0	8	synthetic-v4	CC0-1.0	train
+syn4-768	document	document.verb	Document each step of the build process.	0	8	synthetic-v4	CC0-1.0	train
+syn4-769	document	document.verb	Document the missing options of the command.	0	8	synthetic-v4	CC0-1.0	train
+syn4-770	document	document.verb	Document how the cache is cleared.	0	8	synthetic-v4	CC0-1.0	train
+syn4-771	document	document.verb	Document that empty input is rejected.	0	8	synthetic-v4	CC0-1.0	train
+syn4-772	document	document.verb	Document usage of the new flag.	0	8	synthetic-v4	CC0-1.0	train
+syn4-773	document	document.verb	Document an edge case in the parser.	0	8	synthetic-v4	CC0-1.0	train
+syn4-774	document	document.verb	Document the limits of the API.	0	8	synthetic-v4	CC0-1.0	train
+syn4-775	document	document.noun	The document was signed on Friday.	4	12	synthetic-v4	CC0-1.0	train
+syn4-776	document	document.noun	A single document was missing from the folder.	9	17	synthetic-v4	CC0-1.0	train
+syn4-777	document	document.noun	Open the document in a new window.	9	17	synthetic-v4	CC0-1.0	train
+syn4-778	reject	reject.verb	Reject empty names when parsing the file.	0	6	synthetic-v4	CC0-1.0	train
+syn4-779	reject	reject.verb	Reject requests that lack a token.	0	6	synthetic-v4	CC0-1.0	train
+syn4-780	reject	reject.verb	Reject paths that escape the root.	0	6	synthetic-v4	CC0-1.0	train
+syn4-781	reject	reject.verb	Reject duplicate keys in the config.	0	6	synthetic-v4	CC0-1.0	train
+syn4-782	reject	reject.noun	The factory scrapped each reject by hand.	26	32	synthetic-v4	CC0-1.0	train
+syn4-783	reject	reject.noun	Every reject goes in the red bin.	6	12	synthetic-v4	CC0-1.0	train
+syn4-784	implement	implement.verb	Implement the missing interface methods.	0	9	synthetic-v4	CC0-1.0	train
+syn4-785	implement	implement.verb	Implement support for the new format.	0	9	synthetic-v4	CC0-1.0	train
+syn4-786	implement	implement.verb	This class implements the reader contract.	11	21	synthetic-v4	CC0-1.0	train
+syn4-787	implement	implement.verb	The tool implements the same flag as grep.	9	19	synthetic-v4	CC0-1.0	train
+syn4-788	implement	implement.verb	The server implements version two of the protocol.	11	21	synthetic-v4	CC0-1.0	train
+syn4-789	implement	implement.verb	It implements every method of the base class.	3	13	synthetic-v4	CC0-1.0	train
+syn4-790	implement	implement.noun	Experts dated the bone implement carefully.	23	32	synthetic-v4	CC0-1.0	train
+syn4-791	implement	implement.noun	The farmer sharpened each implement before spring.	26	35	synthetic-v4	CC0-1.0	train
+syn4-792	implement	implement.noun	Old farm implements hung on the barn wall.	9	19	synthetic-v4	CC0-1.0	train
+syn4-793	estimate	estimate.verb	The agency estimates that this rule affects 30 firms.	11	20	synthetic-v4	CC0-1.0	train
+syn4-794	estimate	estimate.verb	The bureau estimates that the cost is 5 million dollars.	11	20	synthetic-v4	CC0-1.0	train
+syn4-795	estimate	estimate.verb	The board estimates that work will end by May.	10	19	synthetic-v4	CC0-1.0	train
+syn4-796	estimate	estimate.verb	Our team estimates that the fix takes two days.	9	18	synthetic-v4	CC0-1.0	train
+syn4-797	estimate	estimate.verb	The city estimates that 400 homes are affected.	9	18	synthetic-v4	CC0-1.0	train
+syn4-798	estimate	estimate.verb	He estimates that the trip takes an hour.	3	12	synthetic-v4	CC0-1.0	train
+syn4-799	estimate	estimate.noun	Send comments on this cost estimate by mail.	27	35	synthetic-v4	CC0-1.0	train
+syn4-800	estimate	estimate.noun	The first estimate was too low.	10	18	synthetic-v4	CC0-1.0	train
+syn4-801	estimate	estimate.noun	Please review the time estimate for the task.	23	31	synthetic-v4	CC0-1.0	train
+syn4-802	estimate	estimate.noun	A rough estimate puts the loss at 5 percent.	8	16	synthetic-v4	CC0-1.0	train
+syn4-803	increase	increase.verb	Winds increase after sunset.	6	14	synthetic-v4	CC0-1.0	train
+syn4-804	increase	increase.verb	Temperatures increase toward the weekend.	13	21	synthetic-v4	CC0-1.0	train
+syn4-805	increase	increase.verb	Showers increase in coverage overnight.	8	16	synthetic-v4	CC0-1.0	train
+syn4-806	increase	increase.verb	Prices increase every spring.	7	15	synthetic-v4	CC0-1.0	train
+syn4-807	increase	increase.verb	Clouds increase from the west by noon.	7	15	synthetic-v4	CC0-1.0	train
+syn4-808	increase	increase.verb	Waves increase to 6 ft by dawn.	6	14	synthetic-v4	CC0-1.0	train
+syn4-809	increase	increase.noun	Expect an increase in cloud cover.	10	18	synthetic-v4	CC0-1.0	train
+syn4-810	increase	increase.noun	Small increases in power help yield.	6	15	synthetic-v4	CC0-1.0	train
+syn4-811	increase	increase.noun	We saw increases in battery life.	7	16	synthetic-v4	CC0-1.0	train
+syn4-812	increase	increase.noun	A sharp increase in price hurt sales.	8	16	synthetic-v4	CC0-1.0	train
+syn4-813	import	import.noun	Add the missing import to the file.	16	22	synthetic-v4	CC0-1.0	train
+syn4-814	import	import.noun	The editor can organize each import on save.	29	35	synthetic-v4	CC0-1.0	train
+syn4-815	import	import.noun	Fix unused imports on save.	11	18	synthetic-v4	CC0-1.0	train
+syn4-816	import	import.noun	Remove every unused import from the module.	20	26	synthetic-v4	CC0-1.0	train
+syn4-817	import	import.verb	Companies import steel from abroad.	10	16	synthetic-v4	CC0-1.0	train
+syn4-818	import	import.verb	We import coffee from Peru.	3	9	synthetic-v4	CC0-1.0	train
+syn4-819	segment	segment.noun	This segment of the road is closed.	5	12	synthetic-v4	CC0-1.0	train
+syn4-820	segment	segment.noun	Report each business segment separately.	21	28	synthetic-v4	CC0-1.0	train
+syn4-821	segment	segment.noun	Every segment grew in the quarter.	6	13	synthetic-v4	CC0-1.0	train
+syn4-822	segment	segment.verb	We segment the audience by age.	3	10	synthetic-v4	CC0-1.0	train
+syn4-823	segment	segment.verb	Tools segment the image into regions.	6	13	synthetic-v4	CC0-1.0	train
+syn4-824	supplement	supplement.noun	See the supplement to the manual.	8	18	synthetic-v4	CC0-1.0	train
+syn4-825	supplement	supplement.noun	The second supplement adds new rules.	11	21	synthetic-v4	CC0-1.0	train
+syn4-826	supplement	supplement.noun	Read the safety supplement to the rule.	16	26	synthetic-v4	CC0-1.0	train
+syn4-827	supplement	supplement.verb	Many people supplement their diet with vitamins.	12	22	synthetic-v4	CC0-1.0	train
+syn4-828	supplement	supplement.verb	We supplement the data with notes.	3	13	synthetic-v4	CC0-1.0	train
+syn4-829	insert	insert.noun	Read the package insert before use.	17	23	synthetic-v4	CC0-1.0	train
+syn4-830	insert	insert.noun	The insert fell out of the magazine.	4	10	synthetic-v4	CC0-1.0	train
+syn4-831	insert	insert.noun	Check the product insert for dosing.	18	24	synthetic-v4	CC0-1.0	train
+syn4-832	insert	insert.verb	Slowly insert the plug into the socket.	7	13	synthetic-v4	CC0-1.0	train
+syn4-833	insert	insert.verb	Insert the card into the slot.	0	6	synthetic-v4	CC0-1.0	train
+syn4-834	increment	increment.noun	Measure in half-inch increments from the edge.	21	31	synthetic-v4	CC0-1.0	train
+syn4-835	increment	increment.noun	Round to the nearest tenth increment.	27	36	synthetic-v4	CC0-1.0	train
+syn4-836	increment	increment.noun	Prices rose in small increments over time.	21	31	synthetic-v4	CC0-1.0	train
+syn4-837	increment	increment.verb	The counter will increment by one.	17	26	synthetic-v4	CC0-1.0	train
+syn4-838	increment	increment.verb	Each loop will increment the index.	15	24	synthetic-v4	CC0-1.0	train
+syn4-839	refund	refund.noun	Due to the customs refunds, the board paid less.	19	26	synthetic-v4	CC0-1.0	train
+syn4-840	refund	refund.noun	After these tax refunds, the firm reported a gain.	16	23	synthetic-v4	CC0-1.0	train
+syn4-841	refund	refund.noun	Because of the duty refunds, the shop cut prices.	20	27	synthetic-v4	CC0-1.0	train
+syn4-842	refund	refund.noun	Given the import refunds, the company raised its outlook.	17	24	synthetic-v4	CC0-1.0	train
+syn4-843	refund	refund.noun	Thanks to the fee refunds, the club ended the year ahead.	18	25	synthetic-v4	CC0-1.0	train
+syn4-844	alternate	alternate.adj-noun	Use an alternate route to avoid traffic.	7	16	synthetic-v4	CC0-1.0	train
+syn4-845	alternate	alternate.adj-noun	An alternate syntax is also allowed.	3	12	synthetic-v4	CC0-1.0	train
+syn4-846	alternate	alternate.adj-noun	Pick an alternate spelling for the name.	8	17	synthetic-v4	CC0-1.0	train
+syn4-847	alternate	alternate.verb	Two lamps alternate between amber and blue.	10	19	synthetic-v4	CC0-1.0	train
+syn4-848	alternate	alternate.verb	Colors alternate across the stripes.	7	16	synthetic-v4	CC0-1.0	train
+syn4-849	read	read.present	Read the rules before you post.	0	4	synthetic-v4	CC0-1.0	train
+syn4-850	read	read.present	Read the notes below.	0	4	synthetic-v4	CC0-1.0	train
+syn4-851	read	read.present	Read each question carefully.	0	4	synthetic-v4	CC0-1.0	train
+syn4-860	estimate	estimate.verb	The EPA estimates that the rule costs 5 million dollars.	8	17	synthetic-v4	CC0-1.0	train
+syn4-861	estimate	estimate.verb	The IRS estimates that most returns arrive on time.	8	17	synthetic-v4	CC0-1.0	train
+syn4-862	estimate	estimate.verb	The CDC estimates that millions of people are infected.	8	17	synthetic-v4	CC0-1.0	train
+syn4-863	estimate	estimate.verb	NASA estimates that the launch will slip a week.	5	14	synthetic-v4	CC0-1.0	train
+syn4-864	increase	increase.noun	Further increases in speed were limited by heat.	8	17	synthetic-v4	CC0-1.0	train
+syn4-865	increase	increase.noun	Rapid increases in demand strained supply.	6	15	synthetic-v4	CC0-1.0	train
+syn4-866	increase	increase.noun	Modest increases in rent are likely this year.	7	16	synthetic-v4	CC0-1.0	train
+syn4-867	implement	implement.verb	Implement Missing Methods from the Quick Fix menu.	0	9	synthetic-v4	CC0-1.0	train
+syn4-868	implement	implement.verb	Implement Interface Members with a code action.	0	9	synthetic-v4	CC0-1.0	train
+syn4-869	implement	implement.verb	The older grep implements --count differently.	15	25	synthetic-v4	CC0-1.0	train
+syn4-870	implement	implement.verb	The tool implements --count the same way.	9	19	synthetic-v4	CC0-1.0	train
+syn4-871	import	import.noun	Sort imports on paste for Python files.	5	12	synthetic-v4	CC0-1.0	train
+syn4-872	import	import.noun	Organize imports on save for each project.	9	16	synthetic-v4	CC0-1.0	train
+syn4-873	import	import.noun	Run the add import quick fix in the editor.	12	18	synthetic-v4	CC0-1.0	train
+syn4-874	read	read.present	read the pinned message first.	0	4	synthetic-v4	CC0-1.0	train
+syn4-875	read	read.present	read the guide before you ask.	0	4	synthetic-v4	CC0-1.0	train

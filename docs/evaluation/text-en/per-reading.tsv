@@ -31,7 +31,6 @@ dev	discharge.verb	5	4	8000	4
 dev	dove.bird	5	4	8000	4
 dev	fragment.verb	5	4	8000	3
 dev	frequent.verb	5	4	8000	3
-dev	insert.noun	10	8	8000	5
 dev	interchange.verb	5	4	8000	4
 dev	invert.adj-noun	5	4	8000	4
 dev	moderate.adj-noun	5	4	8000	4
@@ -71,6 +70,7 @@ dev	dive.past	10	9	9000	9
 dev	entrance.verb	10	9	9000	8
 dev	incense.verb	10	9	9000	9
 dev	incorporate.verb	10	9	9000	10
+dev	insert.noun	10	9	9000	5
 dev	alternate.adj-noun	11	10	9091	11
 dev	confederate.adj-noun	11	10	9091	10
 dev	minute.tiny	11	10	9091	3
@@ -1133,7 +1133,7 @@ regression	discourse.verb	1	1	10000	1
 regression	dive.past	2	2	10000	2
 regression	do.verb	4	4	10000	4
 regression	document.noun	1	1	10000	1
-regression	document.verb	1	1	10000	1
+regression	document.verb	2	2	10000	2
 regression	doe.plural	3	3	10000	0
 regression	dove.bird	2	2	10000	2
 regression	duplicate.adj-noun	1	1	10000	1
@@ -1146,8 +1146,8 @@ regression	escort.noun	1	1	10000	1
 regression	escort.verb	1	1	10000	1
 regression	essay.noun	1	1	10000	1
 regression	essay.verb	1	1	10000	1
-regression	estimate.noun	1	1	10000	1
-regression	estimate.verb	1	1	10000	1
+regression	estimate.noun	2	2	10000	1
+regression	estimate.verb	2	2	10000	2
 regression	excuse.noun	1	1	10000	1
 regression	excuse.verb	1	1	10000	1
 regression	expatriate.noun	1	1	10000	1
@@ -1174,7 +1174,7 @@ regression	impact.verb	1	1	10000	1
 regression	implant.noun	1	1	10000	1
 regression	implant.verb	1	1	10000	1
 regression	implement.noun	1	1	10000	1
-regression	implement.verb	1	1	10000	1
+regression	implement.verb	2	2	10000	2
 regression	import.noun	1	1	10000	1
 regression	import.verb	1	1	10000	1
 regression	incense.noun	1	1	10000	1
@@ -1316,14 +1316,14 @@ regression	record.noun	6	6	10000	6
 regression	record.verb	5	5	10000	5
 regression	recount.again	1	1	10000	1
 regression	recount.narrate	1	1	10000	0
-regression	refund.noun	1	1	10000	1
+regression	refund.noun	2	2	10000	2
 regression	refund.verb	1	1	10000	1
 regression	refuse.noun	2	2	10000	2
 regression	refuse.verb	2	2	10000	2
 regression	regiment.noun	1	1	10000	1
 regression	regiment.verb	1	1	10000	1
 regression	reject.noun	1	1	10000	1
-regression	reject.verb	1	1	10000	1
+regression	reject.verb	2	2	10000	1
 regression	relay.noun	1	1	10000	1
 regression	relay.verb	1	1	10000	1
 regression	replicate.adj-noun	1	1	10000	1
@@ -1375,8 +1375,8 @@ regression	uplift.verb	1	1	10000	1
 regression	upset.noun	1	1	10000	1
 regression	upset.verb	1	1	10000	1
 regression	use.habitual	1	1	10000	1
-regression	use.noun	3	3	10000	3
+regression	use.noun	4	4	10000	4
 regression	use.verb	5	5	10000	5
-regression	wind.air	5	5	10000	5
-regression	wind.coil	7	7	10000	7
+regression	wind.air	7	7	10000	7
+regression	wind.coil	8	8	10000	7
 regression	wound.injury	7	7	10000	0
