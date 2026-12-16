@@ -281,14 +281,12 @@ not be verified.
 
 ## Evaluation Tool and Test Data
 
-![SpeechSttEvaluation Structure](SpeechSttEvaluationView.svg)
-
 Recognition changes are judged by numbers on fixed, license-clean recordings rather than by ear.
 Two repository items serve that purpose; neither is part of the package or of this system.
 
-**The evaluation tool** (`tools/DemaConsulting.Speech.SttEvaluation`) is a non-shipped
-`net10.0` console tool (`IsPackable=false`), modeled as its own tool system, SpeechSttEvaluation,
-like the ModelDownloader and the Phonemes.En tools. Its one command, `evaluate`, streams each
+**The evaluation tool** (`tools/DemaConsulting.Speech.SttEvaluation`) is a repository-only
+`net10.0` console tool (`IsPackable=false`) and not a software item (its README has the commands).
+Its one command, `evaluate`, streams each
 recording through an installed model's `IRecognitionBackend` the way a recognition session does
 (20 ms blocks, decoding after each block, the model's text hook on every result, one flush at the
 end) and reports corpus word error rate, segment count, invented words (insertions after the last
@@ -327,4 +325,4 @@ holds the attributions, and `MANIFEST.tsv` pins every file by SHA-256 and size t
 license, source, and reference transcript; the loader refuses any file that does not match. The
 folder sits outside every `src/` project and is consumed only by test projects and the tool, all of
 which are `IsPackable=false`, so it is never packed. The data is a tool and test input, not a
-software item (see *Modeling Scope and Exclusions* in the introduction).
+software item.

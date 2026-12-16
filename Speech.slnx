@@ -22,9 +22,6 @@
     <Project Path="test/DemaConsulting.Speech.Phonemes.En.Tests/DemaConsulting.Speech.Phonemes.En.Tests.csproj" />
     <Project Path="test/DemaConsulting.Speech.Demo.Tests/DemaConsulting.Speech.Demo.Tests.csproj" />
     <Project Path="test/DemaConsulting.Speech.Cli.Tests/DemaConsulting.Speech.Cli.Tests.csproj" />
-    <Project Path="test/DemaConsulting.Speech.Text.En.Trainer.Tests/DemaConsulting.Speech.Text.En.Trainer.Tests.csproj" />
-    <Project Path="test/DemaConsulting.Speech.Proofreader.Tests/DemaConsulting.Speech.Proofreader.Tests.csproj" />
-    <Project Path="test/DemaConsulting.Speech.ModelBundler.Tests/DemaConsulting.Speech.ModelBundler.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/ModelDownloader/ModelDownloader.csproj" />

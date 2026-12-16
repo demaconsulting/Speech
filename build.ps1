@@ -76,11 +76,9 @@ Import-Module (Join-Path $PSScriptRoot 'scripts/ProjectScripts.psm1') -Force
 $RuntimeReads = [ordered]@{
     # The CLI integration tests locate the recording in data/stt-en by walking up to Speech.slnx
     '^data/stt-en/'             = 'DemaConsulting.Speech.Cli.Tests'
-    # The Text.En trainer tests read the training data, the committed external-evaluation records, and every
-    # file under test/ (the regression overlay's references) from the repository root
-    '^data/text-en/'            = 'DemaConsulting.Speech.Text.En.Trainer.Tests'
-    '^docs/evaluation/text-en/' = 'DemaConsulting.Speech.Text.En.Trainer.Tests'
-    '^test/'                    = 'DemaConsulting.Speech.Text.En.Trainer.Tests'
+    # The Text.En tests read the committed training and development rows (data/text-en) at run time through the
+    # repository root (HeteronymScoringReferenceTests)
+    '^data/text-en/'            = 'DemaConsulting.Speech.Text.En.Tests'
     # The Text.En tests read the normalization corpus, its known deviations, holdout and the IDEAS and CONVENTIONS files
     # from the repository root (NormalizationExamplesTests, SpecConsistencyTests); without this entry a corpus-only
     # change selected no test project at all

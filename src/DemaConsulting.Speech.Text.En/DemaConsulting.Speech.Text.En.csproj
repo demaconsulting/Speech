@@ -103,10 +103,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="DemaConsulting.Speech.Text.En.Tests" />
-    <!-- The non-shipped trainer tool (and its tests) train and evaluate the heteronym model with this
+    <!-- The repository-only trainer tool trains and evaluates the heteronym model with this
          library's own feature extractor, scoring and model format instead of a copy of them. -->
     <InternalsVisibleTo Include="DemaConsulting.Speech.Text.En.Trainer" />
-    <InternalsVisibleTo Include="DemaConsulting.Speech.Text.En.Trainer.Tests" />
     <!-- The command-line tool's analyze command explains an analysis (spans with their idea and rule, heteronym
          readings with their evidence) through the internal explain API instead of widening the public one. -->
     <InternalsVisibleTo Include="DemaConsulting.Speech.Cli" />
@@ -135,7 +134,7 @@
     <EmbeddedResource Include="..\..\data\text-en\forms.tsv" LogicalName="DemaConsulting.Speech.Text.En.Resources.forms.tsv" />
   </ItemGroup>
 
-  <!-- The trained heteronym model, written by the non-shipped trainer tool (train) from the training and
+  <!-- The trained heteronym model, written by the repository-only trainer tool (train) from the training and
        development data in data/text-en and verified against tools/DemaConsulting.Speech.Text.En.Trainer/
        training.json (the trainer's check command). The resource name is the one HeteronymModelProvider.Embedded reads.
        The file is required: a build without it fails instead of silently shipping no model. -->

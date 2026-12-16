@@ -240,34 +240,6 @@ Speech, not a subsystem of it, and the library must never depend on it:
   numbers, letters and separators, the `NormalizationData` that loads the 22 embedded word-list tables, and the
   `SentenceBreakPolicy` with the clitic classifier. Its specification is the catalog
   `data/normalization-examples/IDEAS.md`
-- **TrainingDataSubsystem (Subsystem of SpeechTextEn)** — The non-shipped `check-data` command of the
-  `DemaConsulting.Speech.Text.En.Trainer` tool, which verifies the training and evaluation data in `data/text-en/`: the
-  internal `TsvTable` strict file reader, the `TextEnDataSet` typed loader with its source vocabulary, the
-  `DataManifest` verifier, the `SpanValidator` whole-word span check, the `CheckReport` finding collector, the
-  `SchemaChecker`, `LicenseChecker`, `LeakageChecker`, `EvaluationOverlayChecker` and `CorpusDataChecker` checks, and
-  the `CheckDataCommand` entry (with the `Program.cs` glue)
-- **TrainingSubsystem (Subsystem of SpeechTextEn)** — The non-shipped `train-prior`, `train` and `evaluate` commands of
-  the same `DemaConsulting.Speech.Text.En.Trainer` tool, which fit the frozen concept prior, train the heteronym model
-  from the training and development data (an exact fit for each headword), verify a committed model by retraining, and
-  measure a model end to end on the development and holdout sets with the library's own internals (through
-  `InternalsVisibleTo`): the `TrainingCorpus` loader, the `DeterministicRandom` and `DeterministicMath` helpers, the
-  `LogisticSolver`, the `FitSettings` recipe and its overrides, the `HeteronymTrainer`, the `FeatureKeyAudit`, the
-  `ConceptPriorTrainer` with its `ConceptPrior` file, the `ModelSelection` of the model images, the `TrainingRecord` of
-  the recipe, the prior and the results, the `TrainCommand` and `TrainPriorCommand` entries, the `HeteronymEvaluator`
-  with the quality gate and the overlay evaluation with and without the curated cue priors, the `QualityStudy` margin
-  and the `FlipReport` per headword, the `EvaluationOverlay` loader of the regression overlay and the generalization
-  set, the `EvaluationRecord` files and the `EvaluateCommand` entry (with the `Program.cs` glue)
-- **ExternalEvaluationSubsystem (Subsystem of SpeechTextEn)** — The non-shipped `evaluate-external` command of the same
-  `DemaConsulting.Speech.Text.En.Trainer` tool, which measures the embedded heteronym model on external,
-  evaluation-only datasets (Google WikipediaHomographData and heteronym-bench) fetched at evaluation time from pinned
-  revisions into a cache that is never committed: the `ExternalSourceCache` of the pins and the verified cache, the
-  `ExternalRowConversion` of offsets, labels and rows, the `WikipediaHomographAdapter` and `HeteronymBenchAdapter`
-  readers, the `ExternalEvaluationRecord` files and the `EvaluateExternalCommand` entry (with the `Program.cs` glue)
-- **CorpusSubsystem (Subsystem of SpeechTextEn)** — The non-shipped `corpus` command of the same
-  `DemaConsulting.Speech.Text.En.Trainer` tool, which fetches a pinned corpus of US public-domain books from an official
-  mirror and audits it against every evaluation set: the `GutenbergBody` extraction, the `CorpusCache` of the
-  source list, the rate-limited fetch and the verified bodies, the `CorpusReader` with the analyzer's tokenizer,
-  the `CorpusLeakageAudit` against every evaluation set and the `CorpusCommand` entry (with the `Program.cs` glue)
 
 The following software items of the SpeechPhonemesEn system are also covered. It is a sibling system to Speech, not a
 subsystem of it, and the library must never depend on it:
@@ -435,10 +407,9 @@ that `Speech` neither references nor knows about, and two more, `SpeechTextEn` a
 - `SpeechOnnxNemotronStt` (`DemaConsulting.Speech.Onnx.NemotronStt`) supplies a streaming
   Nemotron speech-recognition model and engine in two subsystems, `ModelManagementSubsystem`
   and `RecognitionSubsystem` (the engine, feature extractor, RNN-T decoder, endpoint detector, and
-  silence limiter). It depends on `Speech` and `SpeechOnnx`. The non-shipped evaluation tool that
-  measures it (`tools/DemaConsulting.Speech.SttEvaluation`) is modeled as its own tool system,
-  `SpeechSttEvaluation`, while its evaluation data and records are tool inputs and outputs rather
-  than software items; see *Modeling Scope and Exclusions*.
+  silence limiter). It depends on `Speech` and `SpeechOnnx`. The repository-only evaluation tool that
+  measures it (`tools/DemaConsulting.Speech.SttEvaluation`) is not a software item, and its evaluation data and
+  records are tool inputs and outputs; see *Modeling Scope and Exclusions*.
 - `SpeechOnnxChatterboxTurbo` (`DemaConsulting.Speech.Onnx.ChatterboxTurbo`) supplies a
   voice-cloning text-to-speech model and engine in two subsystems, `ModelManagementSubsystem`
   (catalog extension, model and options, tokenizer, reference voice) and `SynthesisSubsystem`
@@ -454,24 +425,10 @@ that `Speech` neither references nor knows about, and two more, `SpeechTextEn` a
   per-headword model and the classifier, which uses the trained
   model embedded in the package); the first uses the other two, never the reverse. It implements Speech's
   `ITextAnalyzer` seam rather than a model or backend seam, depends on `Speech` and on the `DemaConsulting.PartOfSpeech`
-  OTS package, and uses no inference runtime. Four further subsystems belong to the system but not to the package, all
-  in the non-shipped trainer tool. `TrainingDataSubsystem` (the strict file reader, the typed data loader, the manifest
-  verifier, the span validator, the finding collector, the schema, license, leakage, evaluation-overlay and corpus
-  checks and the command entry) is the `check-data` command that verifies the training data in `data/text-en/`, uses
-  only the .NET base class library and is not used by the three runtime subsystems. `TrainingSubsystem` (the corpus
-  loader, the deterministic random generator and math, the logistic solver, the recipe, the per-headword trainer, the
-  feature key audit, the concept prior trainer, the model selection, the training record and the train and train-prior
-  commands, the evaluator, the margin study, the flip report, the evaluation-overlay loader, the evaluation record and
-  the evaluate command) is the `train-prior`, `train` and `evaluate` commands that train and
-  measure the heteronym model; it references the library and reuses its internals through `InternalsVisibleTo`, and the
-  library does not know it exists. `ExternalEvaluationSubsystem` (the pinned source cache, the row conversion, the two
-  dataset adapters, the external evaluation record and the command) is the `evaluate-external` command that measures the
-  model on pinned, evaluation-only external datasets; it uses the evaluator and corpus loader of the `TrainingSubsystem`
-  and the data folder discovery of the `TrainingDataSubsystem`, and none of them uses it. `CorpusSubsystem` (the
-  body extraction, the corpus cache, the reader, the leakage audit and the command) is the `corpus`
-  command that fetches and audits the public-domain corpus; it uses the strict reader, data loader, sentence keys and
-  corpus file names of the `TrainingDataSubsystem` and the library's tokenizer and case folding, and none of them uses
-  it.
+  OTS package, and uses no inference runtime. The repository-only trainer tool
+  (`tools/DemaConsulting.Speech.Text.En.Trainer`) checks the training data in `data/text-en/`, trains and measures the
+  heteronym model, and measures it on pinned external datasets; it references the library and reuses its internals
+  through `InternalsVisibleTo`, it is not a software item, and the library does not know it exists.
 - `SpeechPhonemesEn` (`DemaConsulting.Speech.Phonemes.En`) supplies English phonemization in four
   subsystems, one per step of the pipeline: `LexiconSubsystem` (the embedded CMU Pronouncing Dictionary, the phone and
   pronunciation types, the morphology rules and the pronunciation of every reading id), `LetterToSoundSubsystem` (the
@@ -479,7 +436,7 @@ that `Speech` neither references nor knows about, and two more, `SpeechTextEn` a
   `EnglishPhonemizer`, the word tokenizer and the word pronouncer) and `RenderingSubsystem` (the Piper IPA and Kokoro
   symbol renderers with the weak-form table and the layout and splitting they share). It depends on `Speech` (for the
   annotation type) and `SpeechTextEn` (for the annotation vocabulary and the reading inventory), uses no inference
-  runtime, and is used only by the Kokoro and Piper packages. The data it embeds, the non-shipped tools project that
+  runtime, and is used only by the Kokoro and Piper packages. The data it embeds, the repository-only tools project that
   builds and measures it (`tools/DemaConsulting.Speech.Phonemes.En.Tools`) and its evaluation records are tool inputs
   and outputs rather than software items; see *Modeling Scope and Exclusions*.
 
@@ -901,8 +858,8 @@ src/DemaConsulting.Speech.Phonemes.En/
     └── NamespaceDoc.cs                                    — Namespace documentation (not a software item)
 ```
 
-The Phonemes.En tools project is a non-shipped tool whose data and evidence are inputs and outputs of the library, not
-software items:
+The repository-only Phonemes.En tools project is not a software item (see its README); its data and evidence are inputs
+and outputs of the library:
 
 ```text
 tools/DemaConsulting.Speech.Phonemes.En.Tools/            — Console tool: build-lexicon, train-lts, propose-readings, benchmark-lts, measure-morphology, measure-oracle and regenerate-goldens, with a README of their use
@@ -933,52 +890,19 @@ src/DemaConsulting.Speech.Onnx.NemotronStt/
     └── SilenceRunLimiter.cs                               — Leading-silence mitigation
 ```
 
-The speech-to-text evaluation tool is a non-shipped tool system (`SpeechSttEvaluation`) that measures the
-SpeechOnnxNemotronStt library; its data and evaluation record are inputs and outputs of the tool, not software items:
+The repository-only speech-to-text evaluation tool (`tools/DemaConsulting.Speech.SttEvaluation`, see its README)
+measures the SpeechOnnxNemotronStt library; it is not a software item, and its data and evaluation record are inputs
+and outputs of the tool:
 
 ```text
-tools/DemaConsulting.Speech.SttEvaluation/
-├── DemaConsulting.Speech.SttEvaluation.csproj             — Non-packable net10.0 console project
-├── README.md                                              — Commands, scenarios, metrics, gates and output rules
-├── Program.cs                                             — Entry point: the evaluate command, its options and the known models
-├── ToolPaths.cs                                           — Repository root, data folder and the artifacts-only output folder (shared: linked into the tests)
-├── EvaluationRunner.cs                                    — Scenario construction (with EvaluationScenarios) and per-model evaluation
-├── EvaluationReport.cs                                    — Gate results, console summary and the report files under artifacts/
-├── EngineOptionOverrides.cs                               — --engine-option parameters and internal ONNX Nemotron engine options
-├── WordErrorRateCalculator.cs                             — Word alignment and word error rate (shared: linked into the tests)
-├── SttDataSet.cs                                          — Manifest-verified loader of data/stt-en (shared: linked into the tests)
-├── SttTranscriber.cs                                      — Session-like streaming of a recording through a backend (shared: linked into the tests)
-└── SttEvaluationGates.cs                                  — The accuracy gates of --check and the real-model tests (shared: linked into the tests)
 data/stt-en/                                               — README (rules, selection rule), ATTRIBUTION.md, MANIFEST.tsv pins, 24 LibriSpeech FLAC files and the poem WAV
 docs/evaluation/nemotron-stt/                              — Recorded evaluation results, including the blank-penalty sweep
 ```
 
-The model bundling tool is a non-shipped, maintainer-only tool system (`ModelBundler`) that repackages the unmodified
-vendor files of the SpeechOnnxKokoro, SpeechOnnxNemotronStt, SpeechOnnxChatterboxTurbo and SpeechOnnxPiper packages into
-the bundles of the project's `models` release (the one documented exception is a derived file, the Kokoro model graph of
-bundle b2, which the tool re-derives from the pinned upstream file); its bundle zips are tool outputs under the
-git-ignored `artifacts/` folder:
-
-```text
-tools/ModelBundler/
-├── ModelBundler.csproj                                    — Non-packable net10.0 console project (DemaConsulting.Speech.ModelBundler)
-├── README.md                                              — Commands, source order, derived files, bundle layout, the publishing order and the b2 upload
-├── bundles.json                                           — Bundle definitions: name parts, model ids, upstream, fixed date, licenses, attribution, NOTICE, derivations
-├── licenses/                                              — Committed license texts (Apache-2.0, CC-BY-4.0, MIT for Resemble AI and onnx-community, OpenMDW-1.1)
-├── Program.cs                                             — Entry point: the build, verify and upload commands
-├── CommandLineOptions.cs                                  — Command-line parsing
-├── BundleDefinitions.cs                                   — bundles.json loader and validation
-├── BundleCatalog.cs                                       — The packages' compiled bundle contents and upstream files of derived files (through InternalsVisibleTo) and published zip pins
-├── VendorFileSource.cs                                    — Store, cache and download sources, each verified against its compiled pin, and derived-file resolution
-├── VendorFileTransforms.cs                                — The transformation registry and kokoro-duration-cap, the reproducible rewrite of the Kokoro graph
-├── OnnxProtobuf.cs                                        — Minimal protobuf wire reader and writer the rewrite is built on
-├── StoredZipWriter.cs                                     — Deterministic stored-zip writer (with Crc32.cs)
-├── BundleMetadataWriter.cs                                — README.txt, LICENSE, NOTICE and model.json
-├── ReleaseNotesWriter.cs                                  — SHA256SUMS and release-notes.md
-├── BundleBuilder.cs                                       — Bundle build, set build and byte-for-byte verification
-└── ReleaseUploader.cs                                     — gh upload that never replaces an asset (with ProcessRunner.cs)
-test/DemaConsulting.Speech.ModelBundler.Tests/             — Tool tests (no network): determinism, golden digests, installation through SpeechModelBundle, sources, derived files, the graph rewrite and upload
-```
+The repository-only model bundling tool (`tools/ModelBundler`, see its README) repackages the unmodified vendor files of
+the SpeechOnnxKokoro, SpeechOnnxNemotronStt, SpeechOnnxChatterboxTurbo and SpeechOnnxPiper packages into the bundles of
+the project's `models` release; it is not a software item, and its bundle zips are tool outputs under the git-ignored
+`artifacts/` folder.
 
 The SpeechTextEn library's folder structure likewise mirrors its software structure:
 
@@ -1043,65 +967,18 @@ src/DemaConsulting.Speech.Text.En/
     └── NamespaceDoc.cs                                    — Namespace documentation (not a software item)
 ```
 
-The Text.En trainer is a non-shipped tool whose source and tests are reviewed like the libraries'. Its four
-subsystems have the following layout, and the data it reads is a tool input in a separate folder, not a software item:
+The repository-only Text.En trainer (`tools/DemaConsulting.Speech.Text.En.Trainer`, see its README) is not a software
+item. The data it reads and the records it writes are inputs and outputs of the library's embedded model, in separate
+folders:
 
 ```text
 tools/DemaConsulting.Speech.Text.En.Trainer/
-├── Program.cs                                             — Entry point glue that dispatches to the six commands (not a unit)
 ├── README.md                                              — Usage of the tool (not a software item)
 ├── RUN-LOG.md                                             — Hand-written record of the model configuration, the gate runs and the external evaluation run (not a software item)
 ├── training.json                                          — Committed training record of the shipped model: recipe, prior block, input hashes and the model image hash (written by train, reviewed data)
 ├── concept-prior.tsv                                      — The frozen concept prior: one weight for each pair of a reading role and a shared concept (written only by train-prior, pinned by hash in training.json; generated data, not reviewed as text)
 ├── external-sources.json                                  — Pins of the external evaluation datasets: revision, archive address, license, file count, size and listing hash (reviewed data)
-├── external-files.tsv                                     — Per-file pins of the external evaluation datasets: path, SHA-256 and size (reviewed data)
-├── TrainingDataSubsystem/
-│   ├── CheckDataCommand.cs                                — Command line entry: options, folder discovery, check order, exit codes
-│   ├── CheckReport.cs                                     — Collector of findings and information lines; decides the exit code
-│   ├── TsvTable.cs                                        — Strict tab-separated file reader (with the TsvRow value)
-│   ├── TextEnDataSet.cs                                   — Typed loader of every table, with the source vocabulary and its records
-│   ├── DataManifest.cs                                    — Verifier of MANIFEST.tsv against the data folder
-│   ├── SpanValidator.cs                                   — Strict whole-word span check
-│   ├── SchemaChecker.cs                                   — Inventory, reference, row, provenance-id and gap-table checks (with ReadingCounts)
-│   ├── LicenseChecker.cs                                  — License allow-list, source policy, restricted terms, paths, attribution
-│   ├── LeakageChecker.cs                                  — Split separation and optional external evaluation-set check (with SentenceKeys)
-│   ├── EvaluationOverlayChecker.cs                        — Regression overlay and generalization set checks: references, seen marks, novelty, quotas (with GeneralizationShape)
-│   └── CorpusDataChecker.cs                              — Offline corpus checks: source list and removals schemas, pins and corpus leakage
-├── TrainingSubsystem/
-│   ├── TrainingCorpus.cs                                  — Loader of the four training inputs; row preparation with the runtime's own units (with LabeledRow, PreparedRow and RowPreparer)
-│   ├── DeterministicRandom.cs                             — SplitMix64 generator with unbiased draws and a Fisher-Yates shuffle
-│   ├── DeterministicMath.cs                               — Exponential and natural logarithm from basic arithmetic only
-│   ├── LogisticSolver.cs                                  — Deterministic minimizer of the convex regularized logistic objective of one headword (with LogisticRow, LogisticSolution and SolverStop)
-│   ├── FitSettings.cs                                     — The pinned recipe, its validation and the regularization classes (with Regularization)
-│   ├── FitOverrides.cs                                    — Experiment overrides of the recipe by option name
-│   ├── HeteronymTrainer.cs                                — Exact per-headword fit of the model weights (with GroupFit)
-│   ├── FeatureKeyAudit.cs                                 — Audit that two different features of a headword never share a key (with FeatureRecorder)
-│   ├── ConceptPrior.cs                                    — The frozen concept prior: weights, canonical file form and hash (with PriorWeight)
-│   ├── ConceptPriorTrainer.cs                             — Fit and held-out-lemma cross-validation of the concept prior (with PriorCrossValidation)
-│   ├── ModelSelection.cs                                  — Model images from the fitted groups and the prior, and the development scores (with TrainedModel and FitReport)
-│   ├── TrainingRecord.cs                                  — Recipe, evaluation and gate settings, prior block, inputs, result and the training.json form (with TrainingSettings, EvaluationSettings, PriorRecord, TrainingInputs and TrainingResult)
-│   ├── TrainCommand.cs                                    — Command line entry of train and train --check
-│   ├── TrainPriorCommand.cs                               — Command line entry of train-prior
-│   ├── HeteronymEvaluator.cs                              — End-to-end evaluation, baselines, strata, clustered bootstrap, gate, parity and the overlay evaluation with and without the cue priors (with its result records)
-│   ├── QualityStudy.cs                                    — Bootstrap margin study of the gate sets (with MarginSetResult, MarginGateSet and MarginReport)
-│   ├── FlipReport.cs                                      — Per-headword report of the decisions that differ between two models (with FlipRow, HeadwordFlips and SetFlips)
-│   ├── EvaluationOverlay.cs                               — Loader of the regression overlay and the generalization set with strata, slices and clusters (with OverlayRow)
-│   ├── EvaluationRecord.cs                                — Ten deterministic tab-separated evaluation record files (with EvaluationReport)
-│   ├── EvaluateCommand.cs                                 — Command line entry of evaluate
-│   └── RuntimeBench.cs                                    — Runtime cost per target of the layers, for evaluate --bench (informational)
-├── ExternalEvaluationSubsystem/
-│   ├── ExternalSourceCache.cs                             — Pins, pinned fetch into the cache and verified reading of cached files (with PinnedFile, ExternalSourcePin, ExternalSourcePins and the default download)
-│   ├── ExternalRowConversion.cs                           — Byte offsets, label mapping and row conversion with skip accounting (with ExternalRecord, ExternalReadResult, ConversionCounts, ExternalRowSet, SkipReasons, ByteOffsets, ReadingIdMap and ExternalRowConverter)
-│   ├── WikipediaHomographAdapter.cs                       — Reader of the pinned WikipediaHomographData files
-│   ├── HeteronymBenchAdapter.cs                           — Reader of the pinned English read set of heteronym-bench
-│   ├── ExternalEvaluationRecord.cs                        — Six deterministic tab-separated external record files (with ExternalEvaluationReport and ExternalSetResult)
-│   └── EvaluateExternalCommand.cs                         — Command line entry of evaluate-external
-└── CorpusSubsystem/
-    ├── GutenbergBody.cs                                   — Body extraction and normalization of a downloaded e-book (with GutenbergBodyText)
-    ├── CorpusCache.cs                              — Source list, mirror-only rate-limited fetch, body pins and verified bodies (with CorpusSource, CorpusSourceList, CorpusFetchResult and GutenbergMirrorFetcher)
-    ├── CorpusReader.cs                             — Tokenization with the analyzer's tokenizer and the runtime normalization (with CorpusParagraph, CorpusBook and TokenizedCorpus)
-    ├── CorpusLeakageAudit.cs                              — Exact, near and contains audit against every evaluation set and the removal list (with EvaluationSentence, CorpusRemoval and AuditCount)
-    └── CorpusCommand.cs                                  — Command line entry of corpus (with CorpusEnvironment)
+└── external-files.tsv                                     — Per-file pins of the external evaluation datasets: path, SHA-256 and size (reviewed data)
 
 data/text-en/
 ├── README.md, ATTRIBUTION.md, MANIFEST.tsv                — Documents, attribution and the pinned manifest (reviewed data)
@@ -1143,12 +1020,8 @@ Each software item has corresponding artifacts in parallel directory trees:
 - Requirements: `docs/reqstream/{system}/.../{item}.yaml` (kebab-case)
 - Design docs: `docs/design/{system}/.../{item}.md` (kebab-case)
 - Verification design: `docs/verification/{system}/.../{item}.md` (kebab-case)
-- Source code: `src/{System}/.../{Item}.cs` (PascalCase for C#); the Text.En trainer's source is the exception
-  in `tools/DemaConsulting.Speech.Text.En.Trainer/.../{Item}.cs`
-- Tests: `test/{System}.Tests/.../{Item}Tests.cs` (PascalCase for C#); the trainer's tests are in
-  `test/DemaConsulting.Speech.Text.En.Trainer.Tests/{Subsystem}/{Item}Tests.cs`, with the subsystem-level tests
-  directly in that folder (`TrainingDataSubsystemTests.cs`, `TrainingSubsystemTests.cs`,
-  `ExternalEvaluationSubsystemTests.cs` and `CorpusSubsystemTests.cs`, with the shared fixtures in `Fakes/`)
+- Source code: `src/{System}/.../{Item}.cs` (PascalCase for C#)
+- Tests: `test/{System}.Tests/.../{Item}Tests.cs` (PascalCase for C#)
 - SysML2 model: `docs/sysml2/model/{system}/.../{item}.sysml` (kebab-case)
 - Review-sets: defined in `.reviewmark.yaml`
 
@@ -1162,6 +1035,14 @@ Speech subsystems they extend, so each subsystem is always identified together w
 
 The SysML2 model intentionally follows these rules; they are not omissions:
 
+- **Tools are not software items.** Everything under `tools/` is a repository-only developer tool: the Proofreader,
+  the Text.En trainer, the Phonemes.En tools, the STT evaluation tool, the ModelBundler, the ModelDownloader and the
+  KokoroOnnxBenchmark. A tool is never shipped, so it has no requirements, design or verification documents, no SysML2
+  parts, no review-sets and no test project; it has a `README.md` in its own folder that says what it is for and how to
+  run it. Tools stay in the solution so that a library API change that breaks one is a compile error. Only the
+  production projects under `src/` (the libraries, the command-line tool and the demo application) are software items,
+  with their tests under `test/`. The checks that guard data that ships in the libraries (the heteronym model, the
+  data manifests and the embedded images) stay: the lint script and the build pipeline run them through the tools.
 - **System-to-system dependencies are prose-only.** The dependencies between sibling systems
   (for example the ONNX model packages, SpeechCli and SpeechDemo all building on
   Speech, or the ONNX model packages building on SpeechOnnx) are documented in each system's
@@ -1174,28 +1055,25 @@ The SysML2 model intentionally follows these rules; they are not omissions:
   `tools.sysml`, never of a system.
 - **Non-unit source files are not modeled.** `NamespaceDoc.cs` files (documentation-only
   namespace holders) and Avalonia `*.axaml.cs` view code-behind files contain no independent
-  behavior and are covered by the view-model or panel unit they accompany. The trainer's `Program.cs`
-  is entry-point glue that only dispatches to `CheckDataCommand`, `TrainCommand`, `EvaluateCommand`,
-  `EvaluateExternalCommand` and `CorpusCommand`; it is listed in
-  the `sourceRef` of those units.
+  behavior and are covered by the view-model or panel unit they accompany.
 - **Data is a tool input, not a software item.** The training and evaluation data in `data/text-en/` is described
-  in the design of the subsystem that checks it (*SpeechTextEn TrainingDataSubsystem Design*), reviewed through its
+  in the *SpeechTextEn Design* and the README of the trainer tool, reviewed through its
   own review sets and pinned by its manifest; it has no requirement, design or SysML2 part of its own. This includes
   the evaluation overlays `regression.tsv` and `generalization.tsv`, the blind review
   `audit/generalization-review.tsv` and the prompt of the generalization set (checked by `check-data` and measured by
   `evaluate`, whose overlay rows are part of the evaluation record). Likewise the
-  trained model `Resources/heteronyms.bin` is data produced by the training subsystem: it is pinned by
+  trained model `Resources/heteronyms.bin` is data produced by the trainer: it is pinned by
   `training.json` and verified by `train --check`, and the committed evaluation record in `docs/evaluation/text-en/`
   is verified by `evaluate --check`; neither has a software item of its own. The external evaluation follows the same
   rule: the pins `external-sources.json` and `external-files.tsv`, the mapping `data/text-en/bench-mapping.tsv` and the
   external record in `docs/evaluation/text-en/external/` (verified by `evaluate-external --check`) are tool inputs and
-  outputs described by the design of *SpeechTextEn ExternalEvaluationSubsystem Design*; the external datasets themselves
+  outputs described by the README of the trainer; the external datasets themselves
   are never committed and are not a software item, an OTS item or a shared package of this repository. The public-domain
   corpus follows the same rule: the source list `cluster-sources.tsv` and the removal list `cluster-removals.tsv`
   (verified offline by `check-data`, and the removals fully by the manual `corpus --audit`) are tool inputs and outputs
-  described by *SpeechTextEn CorpusSubsystem Design*, and the books themselves are only cached, never committed.
+  described by the README of the trainer, and the books themselves are only cached, never committed.
 - **SpeechPhonemesEn data is a tool input, not a software item either.** The embedded dictionary and letter-to-sound
-  images (`Resources/cmudict-en.bin.gz`, `Resources/lts-en.bin.gz`) are produced and verified by the non-shipped
+  images (`Resources/cmudict-en.bin.gz`, `Resources/lts-en.bin.gz`) are produced and verified by the repository-only
   `DemaConsulting.Speech.Phonemes.En.Tools` project (`build-lexicon --check`, `train-lts --check`, `propose-readings
   --check`) from the pinned CMU Pronouncing Dictionary and the reading tables in `data/phonemes-en/`, whose pins are in
   `data/phonemes-en/MANIFEST.tsv`; the measurements are recorded in `docs/evaluation/phonemes-en/`. They are described
@@ -1217,16 +1095,9 @@ The SysML2 model intentionally follows these rules; they are not omissions:
   recitation, attributed in `ATTRIBUTION.md` and pinned by SHA-256 in `MANIFEST.tsv`) and the evaluation record in
   `docs/evaluation/nemotron-stt/` have no requirement, design or SysML2 part of their own; they are described in the
   *Evaluation Tool and Test Data* section of *SpeechOnnxNemotronStt System Design*, and the data is never packed. The
-  evaluation tool itself (`tools/DemaConsulting.Speech.SttEvaluation`) is modeled as a non-shipped tool system,
-  `SpeechSttEvaluation`, like `ModelDownloader` and `SpeechPhonemesEnTools`: it has unit parts for its source files but
-  no requirements or verification documents of its own, and its shared sources are covered by the `Evaluation/` tests of
-  the SpeechOnnxNemotronStt test project.
-- **The model bundling tool is a non-shipped tool system, and its bundles are tool outputs.** `tools/ModelBundler` is
-  modeled as `ModelBundler`, like `ModelDownloader`: it has unit parts for its source files but no requirements, design
-  or verification documents of its own, and it is excluded from the review sets. It takes every vendor file, original
-  URL and SHA-256 pin from the packages' internal bundle contents, so the packages stay the single source of truth.
-  The bundle zips it writes, and their `SHA256SUMS` and release notes, are build outputs under `artifacts/` that are
-  published on the `models` release and never committed.
+  evaluation tool itself (`tools/DemaConsulting.Speech.SttEvaluation`) is a repository-only tool, not a software item.
+  Its shared sources (the word error rate calculator, the data-set loader, the streaming transcriber and the gates) are
+  compiled into the SpeechOnnxNemotronStt test project for the real-model tests, which are the library's evidence.
 - **Small enums and value types** (for example `TaggedTextSpanKind` and the
   ChatterboxTurbo policy, tag and generation-result types) are listed in the `sourceRef`
   of the unit that owns or consumes them rather than modeled as separate units.

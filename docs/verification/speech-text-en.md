@@ -27,10 +27,10 @@ is verified separately as an OTS item (see *PartOfSpeech Verification*). The gol
 random property tests of the alignment contract live at that level. System and unit tests reside in
 `test/DemaConsulting.Speech.Text.En.Tests`.
 
-The non-shipped trainer has its own test project, `test/DemaConsulting.Speech.Text.En.Trainer.Tests`, and no
-system-level test class: its system requirements are evidenced by the subsystem-level tests of the
-TrainingDataSubsystem, TrainingSubsystem, ExternalEvaluationSubsystem and CorpusSubsystem, which drive its commands
-through their one observable interface each. This cross-level link is deliberate and documented here once; a few
+The repository-only trainer tool (`tools/DemaConsulting.Speech.Text.En.Trainer`) is not a software item and has no test
+project or verification document. The checks that guard the shipped model and data run through it in the lint script and
+the build pipeline, and `HeteronymScoringReferenceTests` in this project proves the classifier's scoring of the
+shipped model on the committed rows. A few
 Heteronym system requirements likewise link the analyzer unit tests that can inject a damaged model, which the system
 level cannot do through the public API.
 
@@ -203,7 +203,7 @@ decimal, period thousands) leaves `Paid 1,200 dollars.` spoken `Paid one thousan
 the month-first culture. The cultures are cloned from the invariant culture with explicit patterns, so the test needs no
 globalization data. Every test of this system whose text holds an ambiguous numeric date (`3/4/2024`) fixes the culture
 (`InvariantCulture`), and the normalization golden file and the normalization harness fix the month-first order, so no
-verification result depends on the culture of the machine running it; the Trainer evaluator and its tests do the same
+verification result depends on the culture of the machine running it; the trainer's evaluator does the same
 for the byte-reproducible evaluation.
 
 ### Web Addresses and Identifiers
@@ -250,7 +250,7 @@ Verifies that the default analyzer (the public constructor, with the trained mod
 decides the reading in eight clear sentences written independently of any data set and covering `record`, `lead`,
 `read`, `wind`, `tear`, `bass` and `bow`: exactly one `en.reading` and one `en.reading-confidence` (a number from 0
 to 1) lie on exactly the word beside its `en.upos`, and the id is a candidate of the word (whether it is the
-labeled one is scored by the trainer's statistical gate through the regression overlay, see *Training*); that text
+labeled one is scored by the trainer's statistical gate through the regression overlay); that text
 without a heteronym word gets part-of-speech annotations only; and that a reading entry `record` / `record.noun` makes
 both `record` words
 `record.noun` with confidence `1.000` where the default analyzer reads `record.verb` and then `record.noun`. Delivery
@@ -292,39 +292,15 @@ NU5104) is checked by the build script's pack verification, not by a test that r
 
 ### Training Data, Training and External Evaluation
 
-**Tests**: the `TrainingDataSubsystem_CheckData_*`, `TrainingSubsystem_Train_*`, `TrainingSubsystem_TrainCheck_*`,
-`TrainingSubsystem_Evaluate_*`, `ExternalEvaluationSubsystem_*` and `CorpusSubsystem_*` tests in
-`test/DemaConsulting.Speech.Text.En.Trainer.Tests` that the requirements `SpeechTextEn-TrainingData-*`,
-`SpeechTextEn-Training-*` and `SpeechTextEn-Evaluation-*` link (see the verification documents of the four subsystems)
+**Tests**: `HeteronymScoringReferenceTests` in `test/DemaConsulting.Speech.Text.En.Tests`.
 
-Verifies the trainer's requirements through the one observable interface of each command. The real committed
-`data/text-en` folder passes `check-data`, and each class of defect written into a temporary copy (a restricted license,
-a malformed or changed file, a wrong label or span, a sentence, document or template shared between splits, a missing
-attribution file, an overlap with a synthetic external set) makes the command fail with a finding that names the check;
-the labels themselves are not claimed correct. Training is verified on a small data folder written in code: two
-trainings of the same inputs give the same image, prior file and record, the fixture model has a pinned hash (its
-identity on every operating system is evidenced by the CI build matrix, not by one local run), the holdout files have no
-influence, editing the rows of some words changes the weights of those words only (also on the committed data), the
-frozen prior file keeps its bytes when rows change, unusable rows are counted, the trainer and the analyzer decide alike
-on every aligned row, and the evaluation figures, gate exit codes, margin study, flip report and record follow the
-fixture exactly. The overlay evaluation runs on a fixture regression overlay and
-generalization set: the figures with and without the cue priors and their family-clustered intervals are reported, the
-results are appended to the evaluation record without changing its earlier lines, and a cue-unsolvable row that a cue
-can act on stops the evaluation. Three tests run against the committed files: the committed model, prior and record are
-what retraining produces, the committed model passes the statistical gate on its four scored sets through the analyzer
-that embeds it, and the committed external record has the expected files with a strict numeric grammar. External
-evaluation
-runs on hand-written fake datasets in fake archives with matching pins: **no automated test uses the network, the real
-datasets or a sentence of them**. A tampered or malformed source is refused with exit code 2 and no figure, unusable
-rows are counted by reason, each set has one deterministic result with its intervals, and neither the output nor the
-record holds
-any dataset text. The external figures themselves are not asserted by any automated test: they come from a local run,
-are committed as the external evaluation record and are claimed exactly as that record and its limits state them. The
-public-domain corpus command runs on three generated books served by a fake mirror: fetching with pins and the audit
-succeed, a tampered cached body is refused, a book quoting a development sentence loses exactly that sentence, and the
-audit gives byte-identical removals for any thread count; the written pins and removals pass the offline corpus check of
-`check-data`, which a used book without a pin fails. The fetch and the audit of the real corpus are manual steps
-recorded in the trainer's run log, and the committed pins and removals pass `check-data`.
+The shipped heteronym model, the training data and the evaluation records are verified by the checks of the
+repository-only trainer tool, which the lint script and the CI build run (`check-data`, `train --check` and
+`evaluate --check --gate`); the tool is not a software item and has no tests of its own (see its README). The one
+property of the shipped model that this project asserts is that the classifier's indexed scoring equals the plain
+definition of the model on every aligned, ambiguous training and development row of `data/text-en`, and that the
+decision and explanation of the classifier agree with those scores. No automated test uses the network, the real
+external datasets or a sentence of them.
 
 ## Acceptance Criteria
 
@@ -349,10 +325,5 @@ honest:
   allocation, thread or object-lifetime behavior; and the clearing of the tagging package's private working buffers,
   which is evidenced by the upstream package's regression tests, with the remaining gap stated for the repository
   owner's approval
-- **Trainer scenarios** pass when the real committed data passes `check-data` and each seeded defect is reported by the
-  check that owns it; the fixture model is repeatable with the pinned hash; holdout files have no influence; the edit of
-  one word changes that word only; the trainer and the analyzer decide alike; the evaluation figures, gate and record
-  follow the fixture; the committed model, prior, training record and evaluation record are what retraining and
-  evaluation produce and the committed model passes the gate; and a fake external source is verified, converted,
-  evaluated and recorded while a tampered or malformed input exits 2 with no figure and no dataset text appears in the
-  output or the record
+- **The trainer tool** is not a software item: the lint script and the CI build run its data, model and evaluation
+  checks, and no acceptance scenario of this document depends on it

@@ -6,8 +6,8 @@
 // Per SysML2Tools syntax, 'expose' is only valid inside a named 'view' usage (not a 'view def' definition),
 // and it - not the view definition - is what scopes the rendered diagram content.
 // View names are a flat namespace (render writes {ViewName}.svg), so the subsystem views of the sibling
-// systems carry a short system prefix (Kokoro, Piper, ChatterboxTurbo, Nemotron, TextEn, PhonemesEn,
-// PhonemesEnTools, Proofreader) to keep same-named subsystems distinct; the core Speech system and the
+// systems carry a short system prefix (Kokoro, Piper, ChatterboxTurbo, Nemotron, TextEn, PhonemesEn)
+// to keep same-named subsystems distinct; the core Speech system and the
 // SpeechDemo, SpeechCli and SpeechOnnx systems, whose subsystem names are unique, are unprefixed.
 package SpeechDesignViews {
     private import StandardViewDefinitions::*;
@@ -52,33 +52,11 @@ package SpeechDesignViews {
         expose SpeechTextEn_AnalysisSubsystem::AnalysisSubsystem;
         expose SpeechTextEn_NormalizationSubsystem::NormalizationSubsystem;
         expose SpeechTextEn_HeteronymSubsystem::HeteronymSubsystem;
-        expose SpeechTextEn_TrainingDataSubsystem::TrainingDataSubsystem;
-        expose SpeechTextEn_TrainingSubsystem::TrainingSubsystem;
-        expose SpeechTextEn_ExternalEvaluationSubsystem::ExternalEvaluationSubsystem;
-        expose SpeechTextEn_CorpusSubsystem::CorpusSubsystem;
         expose SpeechPhonemesEn::SpeechPhonemesEnSystem;
         expose SpeechPhonemesEn_LexiconSubsystem::LexiconSubsystem;
         expose SpeechPhonemesEn_LetterToSoundSubsystem::LetterToSoundSubsystem;
         expose SpeechPhonemesEn_PhonemizerSubsystem::PhonemizerSubsystem;
         expose SpeechPhonemesEn_RenderingSubsystem::RenderingSubsystem;
-        expose SpeechPhonemesEnTools::SpeechPhonemesEnToolsSystem;
-        expose SpeechPhonemesEnTools_LexiconSubsystem::LexiconSubsystem;
-        expose SpeechPhonemesEnTools_LetterToSoundSubsystem::LetterToSoundSubsystem;
-        expose SpeechPhonemesEnTools_MorphologySubsystem::MorphologySubsystem;
-        expose SpeechPhonemesEnTools_PhonemizerSubsystem::PhonemizerSubsystem;
-        expose SpeechPhonemesEnTools_ReadingSubsystem::ReadingSubsystem;
-        expose SpeechPhonemesEnTools_RenderingSubsystem::RenderingSubsystem;
-        expose SpeechProofreader::SpeechProofreaderSystem;
-        expose SpeechProofreader_DiagnosticsSubsystem::DiagnosticsSubsystem;
-        expose SpeechProofreader_PlaybackSubsystem::PlaybackSubsystem;
-        expose SpeechProofreader_SessionSubsystem::SessionSubsystem;
-        expose SpeechProofreader_SettingsSubsystem::SettingsSubsystem;
-        expose SpeechProofreader_SynthesisSubsystem::SynthesisSubsystem;
-        expose SpeechProofreader_TextSubsystem::TextSubsystem;
-        expose ModelDownloader::ModelDownloaderSystem;
-        expose ModelBundler::ModelBundlerSystem;
-        expose KokoroOnnxBenchmark::KokoroOnnxBenchmarkSystem;
-        expose SpeechSttEvaluation::SpeechSttEvaluationSystem;
         expose OtsDependencies::PortAudioSharp2;
         expose OtsDependencies::SystemNumericsTensors;
         expose OtsDependencies::MicrosoftMlOnnxRuntime;
@@ -245,22 +223,6 @@ package SpeechDesignViews {
         expose SpeechTextEn_HeteronymSubsystem::HeteronymSubsystem;
     }
 
-    view TextEnTrainingDataSubsystemView {
-        expose SpeechTextEn_TrainingDataSubsystem::TrainingDataSubsystem;
-    }
-
-    view TextEnTrainingSubsystemView {
-        expose SpeechTextEn_TrainingSubsystem::TrainingSubsystem;
-    }
-
-    view TextEnExternalEvaluationSubsystemView {
-        expose SpeechTextEn_ExternalEvaluationSubsystem::ExternalEvaluationSubsystem;
-    }
-
-    view TextEnCorpusSubsystemView {
-        expose SpeechTextEn_CorpusSubsystem::CorpusSubsystem;
-    }
-
     view SpeechPhonemesEnView {
         expose SpeechPhonemesEn::SpeechPhonemesEnSystem;
     }
@@ -279,78 +241,6 @@ package SpeechDesignViews {
 
     view PhonemesEnRenderingSubsystemView {
         expose SpeechPhonemesEn_RenderingSubsystem::RenderingSubsystem;
-    }
-
-    view SpeechPhonemesEnToolsView {
-        expose SpeechPhonemesEnTools::SpeechPhonemesEnToolsSystem;
-    }
-
-    view PhonemesEnToolsLexiconSubsystemView {
-        expose SpeechPhonemesEnTools_LexiconSubsystem::LexiconSubsystem;
-    }
-
-    view PhonemesEnToolsLetterToSoundSubsystemView {
-        expose SpeechPhonemesEnTools_LetterToSoundSubsystem::LetterToSoundSubsystem;
-    }
-
-    view PhonemesEnToolsMorphologySubsystemView {
-        expose SpeechPhonemesEnTools_MorphologySubsystem::MorphologySubsystem;
-    }
-
-    view PhonemesEnToolsPhonemizerSubsystemView {
-        expose SpeechPhonemesEnTools_PhonemizerSubsystem::PhonemizerSubsystem;
-    }
-
-    view PhonemesEnToolsReadingSubsystemView {
-        expose SpeechPhonemesEnTools_ReadingSubsystem::ReadingSubsystem;
-    }
-
-    view PhonemesEnToolsRenderingSubsystemView {
-        expose SpeechPhonemesEnTools_RenderingSubsystem::RenderingSubsystem;
-    }
-
-    view SpeechProofreaderView {
-        expose SpeechProofreader::SpeechProofreaderSystem;
-    }
-
-    view ProofreaderDiagnosticsSubsystemView {
-        expose SpeechProofreader_DiagnosticsSubsystem::DiagnosticsSubsystem;
-    }
-
-    view ProofreaderPlaybackSubsystemView {
-        expose SpeechProofreader_PlaybackSubsystem::PlaybackSubsystem;
-    }
-
-    view ProofreaderSessionSubsystemView {
-        expose SpeechProofreader_SessionSubsystem::SessionSubsystem;
-    }
-
-    view ProofreaderSettingsSubsystemView {
-        expose SpeechProofreader_SettingsSubsystem::SettingsSubsystem;
-    }
-
-    view ProofreaderSynthesisSubsystemView {
-        expose SpeechProofreader_SynthesisSubsystem::SynthesisSubsystem;
-    }
-
-    view ProofreaderTextSubsystemView {
-        expose SpeechProofreader_TextSubsystem::TextSubsystem;
-    }
-
-    view ModelDownloaderView {
-        expose ModelDownloader::ModelDownloaderSystem;
-    }
-
-    view ModelBundlerView {
-        expose ModelBundler::ModelBundlerSystem;
-    }
-
-    view KokoroOnnxBenchmarkView {
-        expose KokoroOnnxBenchmark::KokoroOnnxBenchmarkSystem;
-    }
-
-    view SpeechSttEvaluationView {
-        expose SpeechSttEvaluation::SpeechSttEvaluationSystem;
     }
 
     view ToolchainView : InterconnectionView {
