@@ -30,5 +30,6 @@
     <Project Path="tools/DemaConsulting.Speech.Text.En.Trainer/DemaConsulting.Speech.Text.En.Trainer.csproj" />
     <Project Path="tools/DemaConsulting.Speech.Phonemes.En.Tools/DemaConsulting.Speech.Phonemes.En.Tools.csproj" />
     <Project Path="tools/DemaConsulting.Speech.SttEvaluation/DemaConsulting.Speech.SttEvaluation.csproj" />
+    <Project Path="tools/DemaConsulting.Speech.TextReview/DemaConsulting.Speech.TextReview.csproj" />
   </Folder>
 </Solution>
