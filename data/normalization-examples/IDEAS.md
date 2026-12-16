@@ -1390,8 +1390,8 @@ clear.
 ### T-08 A letter or short word after a number, or in an address
 
 0. Counted units in a row (`5h 30m 15s`, `1h30m`) -> duration (I-27, Q35). This is tested before the rules below.
-1. An identifier head before (L-10: `Runway`, `Room`, `Type`, `Model`, `Block`, `Pad`, `Bay`, `Complex`, `cell`, `wing`),
-   or a street word after (`221B Baker Street`, R60) -> the letter stays a letter (I-23).
+1. An identifier head before (L-10: `Runway`, `Room`, `Type`, `Model`, `Block`, `Pad`, `Bay`, `Complex`, `cell`,
+   `wing`), or a street word after (`221B Baker Street`, R60) -> the letter stays a letter (I-23).
 2. The token is on the K name list (L-18: race, resolution, memory size) -> a name with the letter spelled (I-32).
 3. `in`: before a dimension word, after `a` plus a number before a noun, or at a clause end -> inches (I-31);
    otherwise the word.

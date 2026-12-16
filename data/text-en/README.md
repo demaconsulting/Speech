@@ -164,6 +164,11 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   of the blind audit, and the external leakage check was not run for them. The two flagged sentences are not training rows, and `check-data` proves the separation
   of every (reading, template) pair. Retraining with them changes the stored weights of the two words `present` and `resume` only (`evaluate --flips-against`
   lists no other word). The four affected rows of `gaps-v4.tsv` were recounted.
+- **Eighth batch**: 23 rows, all `train` (2026-12-15), numbered `syn4-680` to `syn4-702` with `source` `synthetic-v4`, in the batches `syn4-<reading>-bw1`: 10 `read.past`
+  (*The letter read in a hurried hand*, *we had all three read*), 7 `read.present` (the contrast, with a pronoun or plural subject), 6 `put.verb` (*putting to death*,
+  *putting on a coat*). Written by the maintainer's coding agent after the machine review of five public-domain Gutenberg stories flagged *It read in this fashion*, *we had
+  all three read this epistle* and *putting to death* (regression overlay `reg-0652` to `reg-0654`). **They were written knowing the failing sentences, so they are not
+  independent evidence.** The groups `read` and `put` only were refitted; `gaps-v4.tsv` was recounted.
 
   Rows of the training file may be added at any position and in any order: the fit sorts the rows by id and fits every headword from its own rows, so the order of
   `train.tsv` is not part of the model and the file is an ordinary editable file. **Isolation:** the stored weights of a

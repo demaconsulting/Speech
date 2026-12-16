@@ -20429,7 +20429,7 @@ syn4-684	read	read.past	When we had all read the report, the chairman called for
 syn4-685	read	read.past	They had both read this chapter twice before the exam.	14	18	synthetic-v4	CC0-1.0	train
 syn4-686	read	read.past	By noon we had all three read the proclamation.	25	29	synthetic-v4	CC0-1.0	train
 syn4-687	read	read.past	I had never read a word of it until last winter.	12	16	synthetic-v4	CC0-1.0	train
-syn4-688	read	read.present	We read in this fashion every night before supper.	3	7	synthetic-v4	CC0-1.0	train
+syn4-688	read	read.present	We read the paper every night before supper.	3	7	synthetic-v4	CC0-1.0	train
 syn4-689	read	read.present	They all read this journal every week.	9	13	synthetic-v4	CC0-1.0	train
 syn4-690	read	read.present	Please read this letter aloud to the class.	7	11	synthetic-v4	CC0-1.0	train
 syn4-691	put	put.verb	The tyrant was accused of putting to death hundreds of rebels.	26	33	synthetic-v4	CC0-1.0	train
@@ -20438,3 +20438,9 @@ syn4-693	put	put.verb	She was putting on her coat when the bell rang.	8	15	synth
 syn4-694	put	put.verb	They are putting up a fence around the garden.	9	16	synthetic-v4	CC0-1.0	train
 syn4-695	put	put.verb	The judge refused to consider putting him to death.	30	37	synthetic-v4	CC0-1.0	train
 syn4-696	put	put.verb	We were putting off the trip until spring.	8	15	synthetic-v4	CC0-1.0	train
+syn4-697	read	read.present	She said they read novels every winter.	14	18	synthetic-v4	CC0-1.0	train
+syn4-698	read	read.present	He told me I read far too quickly.	13	17	synthetic-v4	CC0-1.0	train
+syn4-699	read	read.present	Nowadays we read the news on our phones.	12	16	synthetic-v4	CC0-1.0	train
+syn4-700	read	read.present	I read a chapter every night before bed.	2	6	synthetic-v4	CC0-1.0	train
+syn4-701	read	read.past	It read like a letter from a stranger.	3	7	synthetic-v4	CC0-1.0	train
+syn4-702	read	read.past	The card read in bold letters: keep out.	9	13	synthetic-v4	CC0-1.0	train

@@ -991,14 +991,14 @@ Their numbers are stable and never reused.
 ### R60: Underscore emphasis, a plain amount of money, a letter in prose, a lettered house number and a lower-case weekday word
 
 - **Decision** (owner, machine review of five Gutenberg stories, 2026-12-15, applying Q33, Q25, Q7 and R5):
-  - **Underscore emphasis is markup and is not spoken** (Q33). Gutenberg plain text and Markdown mark italics as `_word_`
-    or `_several words_`. A leading `_` at the start of a word (after white space, an opening quote or bracket or a
-    dash, and before a letter or digit) and the matching trailing `_` at the end of a word (before white space, a
+  - **Underscore emphasis is markup and is not spoken** (Q33). Gutenberg plain text and Markdown mark italics as
+    `_word_` or `_several words_`. A leading `_` at the start of a word (after white space, an opening quote or bracket
+    or a dash, and before a letter or digit) and the matching trailing `_` at the end of a word (before white space, a
     mark or the end, and after a letter, a digit or a sentence mark) are dropped, also next to punctuation and quotes
     (`‘_My_,`, `_too_-too`, `to-_night_`, `Wrong._`). A trailing marker with no leading one counts after a sentence mark
     or a closing quote (the sentence splitter cut the italics), and a leading one counts before a dash or an opening
-    quote (`_—All in the Wrong._`). An underscore inside a word (`snake_case`, `MAX_VALUE`, `my_file.txt`), a double
-    one (`__init__`), a lone leading one (`_private`) and the underscores of a path are not emphasis: they keep their
+    quote (`_—All in the Wrong._`). An underscore inside a word (`snake_case`, `MAX_VALUE`, `my_file.txt`), a double one
+    (`__init__`), a lone leading one (`_private`) and the underscores of a path are not emphasis: they keep their
     identifier reading "underscore" (R14, Q2). The pair may wrap at most 300 characters.
   - **A plain amount of money is plural for every sign** (Q25): `£300`, `€300`, `¥300` and `$300` are "three hundred
     pounds", "euros", "yen" and "dollars". The singular of a compound adjective (`a £300 loan`, `a $500 application
@@ -1021,8 +1021,8 @@ Their numbers are stable and never reused.
   engine never sees it; the lettered house number is rule T-08.1, the outline label rule T-12.1 and the weekday
   abbreviation rule T-10.6.
 - **Examples**:
-  - You have _carte blanche_. → You have carte blanche.
-  - I wish to see you to-_night_, upon business. → I wish to see you to-night, upon business.
+  - You have *carte blanche*. → You have carte blanche.
+  - I wish to see you to-*night*, upon business. → I wish to see you to-night, upon business.
   - Set snake_case and __init__. → Set snake underscore case and underscore underscore init underscore underscore.
   - only £300 borrowed money → only three hundred pounds borrowed money
   - a £300 loan → a three hundred pound loan

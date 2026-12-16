@@ -1061,9 +1061,10 @@ public sealed class EnglishTextAnalyzerReadingTests
         // Act
         var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
 
-        // Assert
-        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        // Assert: one reading on the word, the expected one, and the model is more sure of it than of the other
+        var reading = Readings(result.Annotations).Single(annotation => annotation.Start == start);
         Assert.Equal(expected, reading.Id);
+        Assert.InRange(reading.Confidence, 0.5, 1.0);
     }
 
     /// <summary>
