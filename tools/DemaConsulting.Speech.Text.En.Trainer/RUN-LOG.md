@@ -2247,13 +2247,12 @@ the entry above are unchanged (the same 529 rows and sentences).
 ## Auxiliary cue prior: `does` after a subject (2026-12-04)
 
 **Trigger.** A listener flagged, in the Kokoro flags of the SCP-049 session (row 2 of the third flag export, category
-`wrong-heteronym`):
-*X-rays indicate that despite this, SCP-049 does have a humanoid skeletal structure beneath its outer layer.* The
-analyzer read `does` as `doe.plural` (0.71): the model reads `doe.plural` after a name that follows a comma adverbial
-(*Despite this, Bob/Jones/Paris does have*, 0.61 to 0.73), and the same sentences without the comma adverbial as
-`do.verb` at only 0.63 to 0.65; a pronoun subject (*she does not*), *the device does* and *does not* are right. The
-training data has 394 rows of `do.verb` and 39 of `doe.plural`, almost all *does not* or *doesn't*, and no row with a
-name as the subject of *does have*.
+`wrong-heteronym`): *Scans indicate that despite the damage, the patient does have a pulse beneath the cold skin.* (a
+paraphrase of the flagged sentence) The analyzer read `does` as `doe.plural` (0.71): the model reads `doe.plural` after
+a name that follows a comma adverbial (*Despite this, Bob/Jones/Paris does have*, 0.61 to 0.73), and the same sentences
+without the comma adverbial as `do.verb` at only 0.63 to 0.65; a pronoun subject (*she does not*), *the device does* and
+*does not* are right. The training data has 394 rows of `do.verb` and 39 of `doe.plural`, almost all *does not* or
+*doesn't*, and no row with a name as the subject of *does have*.
 
 **Choice.** The class of error is grammar: an auxiliary-tagged word right after a subject is the verb. The fix is a
 fifth cue prior, not training rows (new rows need the full data audit, a retrain and a flip review, and the general
@@ -2300,8 +2299,8 @@ together.
 
 **Trigger.** A listener flagged, in the Kokoro flags of the SCP-2639 session (row 7 of the fifth flag export, category
 `wrong-heteronym`):
-*SCP-2639 SCP-2639 were being dispatched to survivor communities and installations for groups that opposed the
-Foundation in order to kill everyone present.* The analyzer read `present` as the verb (0.79) and the voice said the
+*Riders were sent to the farms and mills of those who opposed the crown in order to warn everyone present.* (a
+paraphrase of the flagged sentence) The analyzer read `present` as the verb (0.79) and the voice said the
 verb, not "everyone who is here". The tagger tags the word `VERB` after the pronoun in 9 of 11 probes, and the model
 reads the verb at 0.51 to 0.95 after *everyone*, *everybody*, *anyone*, *someone*, *nobody* and *everything*; the same
 word after *those*, *all* or a plural noun is read right or is a different case.
@@ -2370,11 +2369,12 @@ change), and both recorded values are below the rule's. This is recorded here fo
 ## Unit-modifier cue prior: `Mobile Task Force`, and the recorded residual `affects` (2026-12-05)
 
 **Trigger.** Two listener flags of the same session (fifth and sixth flag exports of the Kokoro voice `am_adam`). Row 8
-of the fifth export, category `wrong-heteronym`, note "should be mobile as in moveable": *The guy being interrogated is
-a member of Mobile Task Force Omega-2 ("Secret Keepers"), Samuel Ross.* The tagger tags the capitalized run
-`Mobile/PROPN Task/PROPN Force/PROPN Omega-2/PROPN` (at the start of a sentence it says `ADJ` and the model is right)
-and the model reads `mobile.city` at 0.89. Row 1 of the sixth export, category `mispronounced-word`: *The area SCP-610
-affects is close to Lake Baikal in Southern Siberia.* (`affects` read like *affectation*).
+of the fifth export, category `wrong-heteronym`, note "should be mobile as in moveable": *The man being questioned
+serves in Mobile Task Force Delta-9 ("Night Owls"), Peter Hale.* (a paraphrase of the flagged sentence) The tagger tags
+the capitalized run `Mobile/PROPN Task/PROPN Force/PROPN Delta-9/PROPN` (at the start of a sentence it says `ADJ` and
+the model is right) and the model reads `mobile.city` at 0.89. Row 1 of the sixth export, category `mispronounced-word`:
+*The area the storm affects is right beside Lake Ladoga in northern Russia.* (a paraphrase; `affects` read like
+*affectation*).
 
 **Choice for Mobile: a narrow cue, and why not a general rule.** The candidate general rule, "a capitalized *Mobile*
 with no place context is the adjective", was tested against the data and rejected (the planning measurement): 10 of the
@@ -2409,16 +2409,16 @@ Infantry Division left Mobile.*, *A mobile phone rang.* and *Mobile devices are 
 *Mobile Infantry arrived in the port of Mobile.* reads the unit as `mobile.movable` and the port as `mobile.city`. Known
 cost, by construction: a city that names a formation (*the Mobile Division of a police force*) is read as the adjective.
 The sentences read `mobile.movable` after the change: the flagged one (0.65, city 0.89 before), *He was assigned to
-Mobile Task Force Omega-2.* (0.64, city 0.90) and the unit phrases that the tagger already tags `ADJ` (*Mobile Command*,
+Mobile Task Force Delta-9.* (0.64, city 0.90) and the unit phrases that the tagger already tags `ADJ` (*Mobile Command*,
 *Mobile Infantry*, *Mobile Unit*, 0.98 to 1.00).
 
-**Known residual: `affects` is not fixed, recorded as a failing overlay row.** *The area SCP-610 affects is close to
-Lake Baikal in Southern Siberia.* reads `affect.psych` at 1.00. The tags are
-`The/DET area/NOUN SCP-610/PROPN affects/NOUN is/VERB close/ADJ`: the part-of-speech tagger (an external package) tags
+**Known residual: `affects` is not fixed, recorded as a failing overlay row.** *The area the storm affects is right
+beside Lake Ladoga in northern Russia.* reads `affect.psych` at 1.00. The tags are
+`The/DET area/NOUN the/DET storm/NOUN affects/NOUN is/VERB ...`: the part-of-speech tagger (an external package) tags
 the verb of an object-gap relative clause as a plural noun, and the model trusts the tag at about 1.0. The same
 construction with another subject (*The area the virus affects is ...*) is `NOUN` at 1.00 too; with a pronoun subject
 the tagger says `VERB` and the model still reads the noun at 0.70 to 0.80 (*The town it affects is small.*); a main
-clause (*SCP-610 affects the area.*) is right (`affect.verb` 0.90). No cue prior can fix it: a margin of at least
+clause (*The storm affects the area.*) is right (`affect.verb` 0.90). No cue prior can fix it: a margin of at least
 ln(0.995/0.005) = 5.3 is out of reach of the ln 9 and ln 20 priors, this repository already records that a hard
 constraint on noun and verb tags lost development accuracy, and a data fix would need per-lemma training rows (the
 construction does not generalize across lemmas), a full audit, a retrain and a flip review for one construction. The
@@ -2430,10 +2430,10 @@ the model reads wrong, like the forced rows of the readings golden: the miss is 
 regression gate has slack for it, and a later tagger or model fix flips the row to `fixed` in the flip report.
 
 **Overlay rows.** `reg-0544` (the flagged sentence, `mobile.movable`, `listening`, this entry), `reg-0545` (*He was
-assigned to Mobile Task Force Omega-2.*, `mobile.movable`, `analyzer-test`), the controls `reg-0546` (*They left Mobile
+assigned to Mobile Task Force Delta-9.*, `mobile.movable`, `analyzer-test`), the controls `reg-0546` (*They left Mobile
 at dawn.*, `mobile.city`, `analyzer-test`) and `reg-0547` (*The infantry left for Mobile.*, `mobile.city`,
-`analyzer-test`), and the known residual `reg-0548` (*The area SCP-610 affects is close to Lake Baikal in Southern
-Siberia.*, `affect.verb`, `listening`, this entry). Model only, `reg-0544` and `reg-0545` are read as `mobile.city`, so
+`analyzer-test`), and the known residual `reg-0548` (*The area the storm affects is right beside Lake Ladoga in northern
+Russia.*, `affect.verb`, `listening`, this entry). Model only, `reg-0544` and `reg-0545` are read as `mobile.city`, so
 the cue is what makes them right.
 
 **Gates.** `check-data` OK; `train --check` OK (`train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are

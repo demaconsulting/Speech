@@ -490,7 +490,7 @@ public sealed class WordGroupsTests
     /// <param name="text">The text.</param>
     /// <param name="expected">The spoken text.</param>
     [Theory]
-    [InlineData("1 switch labeled ON/OFF.", "One switch labeled ON slash OFF.")]
+    [InlineData("1 lever labeled ON/OFF.", "One lever labeled ON slash OFF.")]
     [InlineData("Set the valve to OPEN/CLOSED, then HIGH/LOW.", "Set the valve to OPEN slash CLOSED, then HIGH slash LOW.")]
     [InlineData("Press START/STOP, then UP/DOWN.", "Press START slash STOP, then UP slash DOWN.")]
     [InlineData("Mark it ON.", "Mark it ON.")]

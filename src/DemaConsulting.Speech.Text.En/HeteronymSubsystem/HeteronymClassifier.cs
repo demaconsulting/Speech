@@ -76,7 +76,7 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     <b>Auxiliary cue.</b> When the tagger tags the word <c>AUX</c> and the word right before it is a subject-like word
 ///     (<c>PROPN</c>, <c>NOUN</c> or a <c>PRON</c> that is not a possessive: <i>she does not</i>, <i>the system does work</i>,
 ///     <i>Jones does have</i>), every candidate whose part-of-speech hint includes <c>AUX</c> gets a prior of
-///     <see cref="AuxiliaryCueLogOdds"/> (the flagged <i>Despite this, SCP-049 does have a humanoid skeletal structure</i>
+///     <see cref="AuxiliaryCueLogOdds"/> (a flagged sentence with a name as the subject of <i>does have</i> after a comma adverbial
 ///     read <i>does</i> as the plural of <i>doe</i> at 0.71). The model has too few rows with a subject, such as a name,
 ///     that is far from the start of a sentence and follows a comma adverbial, so it reads the noun; a subject before an
 ///     auxiliary is grammar, not vocabulary. The cue is blocked after a determiner, a numeral, an adjective, a
@@ -108,15 +108,15 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     <i>squadron</i>, <i>platoon</i>, <i>unit</i>) modifies it. When the word could also be read as a proper name because
 ///     it is capitalized (a candidate whose part-of-speech hint includes <c>PROPN</c>: the city <i>Mobile</i>, the month
 ///     <i>August</i>), every candidate whose hint includes <c>ADJ</c> gets a prior of <see cref="UnitModifierCueLogOdds"/>
-///     (odds of 20 to 1; the flagged <i>a member of Mobile Task Force
-///     Omega-2</i> got the city at 0.89 because the tagger tags the capitalized run as proper nouns). This cue is
+///     (odds of 20 to 1; the flagged <i>a veteran of Mobile Task Force
+///     Delta-9</i> got the city at 0.89 because the tagger tags the capitalized run as proper nouns). This cue is
 ///     <b>narrow on purpose</b>: a general rule that a capitalized <i>Mobile</i> without a place frame is the adjective was
 ///     tested and rejected, because the training, development, holdout and overlay data have city rows with no locative
 ///     preposition and no <i>Alabama</i> or <i>Bay</i> (<i>downtown Mobile</i>, <i>left Mobile at dawn</i>), and city
 ///     phrases such as <i>Mobile Bay</i>, <i>Mobile County</i> and <i>Mobile Police Department</i> look structurally like
 ///     <i>Mobile Task Force</i>. Only a formation noun right after the word is a reliable signal, and the cue looks at the
 ///     words after the target only (it is not symmetric like the context cue), so <i>the infantry left for Mobile</i> is
-///     not touched. A preposition before the word does not matter (<i>a member of Mobile Task Force</i>, <i>assigned to
+///     not touched. A preposition before the word does not matter (<i>a veteran of Mobile Task Force</i>, <i>assigned to
 ///     Mobile Infantry</i>). The proper-name condition keeps the cue off a capitalized word that has no proper-name reading
 ///     to correct (<i>the Content Division</i> is a division about content, not a satisfied one); a city that names a
 ///     formation (<i>the Mobile Division</i> of a police force) is read as the adjective, which is the known cost of a

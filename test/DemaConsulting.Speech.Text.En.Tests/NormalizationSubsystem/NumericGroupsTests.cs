@@ -103,7 +103,7 @@ public sealed class NumericGroupsTests
     [InlineData("Moved to B-12 1993.", "Moved to B twelve one thousand nine hundred ninety three.")]
     [InlineData("They left on 15 may 2027 for good.", "They left on the fifteenth of May twenty twenty seven for good.")]
     [InlineData("It may 5th be a problem.", "It May fifth be a problem.")]
-    [InlineData("No fewer than 3 may enter at any time.", "No fewer than three may enter at any time.")]
+    [InlineData("No more than 3 may board at any time.", "No more than three may board at any time.")]
     [InlineData("The 3rd may be wrong.", "The third may be wrong.")]
     [InlineData("They left on 3rd may 2027.", "They left on the third of May twenty twenty seven.")]
     [InlineData("Come on May 3, or march 3, or MAY 3.", "Come on May third, or March third, or May third.")]
@@ -238,7 +238,7 @@ public sealed class NumericGroupsTests
     /// <param name="text">The text.</param>
     /// <param name="expected">The spoken text with single spaces.</param>
     [Theory]
-    [InlineData("It is kept in a room constructed of cement (fifty (50) centimeter thickness), with a cage.", "It is kept in a room constructed of cement (fifty centimeter thickness), with a cage.")]
+    [InlineData("It is kept in a vault built of steel (ten (10) centimeter thickness), with a cage.", "It is kept in a vault built of steel (ten centimeter thickness), with a cage.")]
     [InlineData("Use (fifty (50) cm), [fifty (50) cm] and \"fifty (50) cm\".", "Use (fifty centimeters), [fifty centimeters] and \"fifty centimeters\".")]
     [InlineData("Use the fifty (50) cm and a fifty (50) cm slab.", "Use the fifty centimeters and a fifty centimeters slab.")]
     [InlineData("It has (the (50) item) inside.", "It has (the (fifty) item) inside.")]

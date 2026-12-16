@@ -109,13 +109,13 @@ public sealed class EnglishTextAnalyzerReadingTests
 
     /// <summary>
     ///     Proves the embedded model reads <i>does</i> after a subject as the verb and not as the plural of <i>doe</i>
-    ///     (the listener-flagged <i>despite this, SCP-049 does have</i> was read as the deer), and keeps the noun reading
+    ///     (a listener-flagged sentence with a subject and <i>does have</i> was read as the deer), and keeps the noun reading
     ///     where the word is a noun. Each sentence of the first group is the verb, each of the second the plural noun.
     /// </summary>
     /// <param name="text">The sentence.</param>
     /// <param name="expected">The reading of <i>does</i> that the sentence must get.</param>
     [Theory]
-    [InlineData("X-rays indicate that despite this, SCP-049 does have a humanoid skeletal structure beneath its outer layer.", "do.verb")]
+    [InlineData("Scans indicate that despite the damage, the patient does have a pulse beneath the cold skin.", "do.verb")]
     [InlineData("Despite this, Jones does have a heart.", "do.verb")]
     [InlineData("Bob does have a car.", "do.verb")]
     [InlineData("In truth, Paris does have a charm.", "do.verb")]
@@ -147,7 +147,7 @@ public sealed class EnglishTextAnalyzerReadingTests
 
     /// <summary>
     ///     Proves the embedded model reads the base form of <i>present</i> right after a singular indefinite pronoun as the
-    ///     adjective (the listener-flagged <i>in order to kill everyone present</i> was read as the verb), and keeps the verb
+    ///     adjective (a listener-flagged sentence ending in <i>everyone present</i> was read as the verb), and keeps the verb
     ///     where the base form is grammatical: with an object or complement after the word, after an inverted question or a
     ///     causative, after a comma, in the third person, and after a plural noun or a pronoun that is not an indefinite one.
     ///     The rule is a class rule over the adjective hint, so <i>close</i> and <i>content</i> after such a pronoun are adjectives too, while <i>does anyone live</i> keeps the verb.
@@ -156,7 +156,7 @@ public sealed class EnglishTextAnalyzerReadingTests
     /// <param name="word">The heteronym in it.</param>
     /// <param name="expected">The reading of the word that the sentence must get.</param>
     [Theory]
-    [InlineData("SCP-2639 SCP-2639 were being dispatched to survivor communities and installations for groups that opposed the Foundation in order to kill everyone present.", "present", "present.adj-noun")]
+    [InlineData("Riders were sent to the farms and mills of those who opposed the crown in order to warn everyone present.", "present", "present.adj-noun")]
     [InlineData("Everyone present agreed.", "present", "present.adj-noun")]
     [InlineData("Anyone present could see.", "present", "present.adj-noun")]
     [InlineData("Someone present spoke.", "present", "present.adj-noun")]
@@ -193,7 +193,7 @@ public sealed class EnglishTextAnalyzerReadingTests
 
     /// <summary>
     ///     Proves the embedded model reads <i>Mobile</i> before a capitalized formation noun as the adjective (the
-    ///     listener-flagged <i>a member of Mobile Task Force Omega-2</i> was read as the city) and keeps the city everywhere
+    ///     listener-flagged <i>a veteran of Mobile Task Force Delta-9</i> was read as the city) and keeps the city everywhere
     ///     else, including the phrases that look like it (<i>Mobile Bay</i>), after a preposition of place, with a formation
     ///     noun before the name, and for a word that has no proper-name reading (<i>Content Division</i>).
     /// </summary>
@@ -201,8 +201,8 @@ public sealed class EnglishTextAnalyzerReadingTests
     /// <param name="word">The heteronym in it.</param>
     /// <param name="expected">The reading the sentence must get.</param>
     [Theory]
-    [InlineData("The guy being interrogated is a member of Mobile Task Force Omega-2 (\"Secret Keepers\"), Samuel Ross.", "Mobile", "mobile.movable")]
-    [InlineData("He was assigned to Mobile Task Force Omega-2.", "Mobile", "mobile.movable")]
+    [InlineData("The man being questioned serves in Mobile Task Force Delta-9 (\"Night Owls\"), Peter Hale.", "Mobile", "mobile.movable")]
+    [InlineData("He was assigned to Mobile Task Force Delta-9.", "Mobile", "mobile.movable")]
     [InlineData("Mobile Infantry arrived in the port of Mobile.", "Mobile", "mobile.movable")]
     [InlineData("A member of the Mobile Infantry spoke.", "Mobile", "mobile.movable")]
     [InlineData("Mobile Command ordered a retreat.", "Mobile", "mobile.movable")]

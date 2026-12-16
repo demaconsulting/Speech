@@ -112,8 +112,8 @@ sections:
                   sentence or when the word is not tagged AUX), so that a weakly contested auxiliary
                   reading wins after a subject and a confident model keeps its reading.
                 justification: |
-                  A subject before an auxiliary is grammar, not vocabulary: a listener flagged "despite
-                  this, SCP-049 does have a humanoid skeletal structure", where does was read as the
+                  A subject before an auxiliary is grammar, not vocabulary: a listener flagged a sentence
+                  with a name as the subject of "does have" after a comma adverbial, where does was read as the
                   plural of doe, because the training data has almost no row with a name as the subject
                   after a comma adverbial. The cue is expressed through the part-of-speech hint, not
                   the word, and is blocked where the word is a noun (the does, two does, of does, their
@@ -162,7 +162,7 @@ sections:
                   the word, a word with no proper-name reading), so that a weakly contested adjective reading
                   wins in a unit title and a confident model keeps its reading.
                 justification: |
-                  A listener flagged "a member of Mobile Task Force Omega-2", where Mobile was read as the
+                  A listener flagged "a veteran of Mobile Task Force Delta-9", where Mobile was read as the
                   city because the tagger tags a capitalized run as proper nouns. A general rule that a
                   capitalized Mobile without a place frame is the adjective was tested and rejected: the data
                   has city rows without a locative preposition, and Mobile Bay, Mobile County and Mobile Police

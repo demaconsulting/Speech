@@ -925,28 +925,28 @@ the listener's next pass is the acceptance test.
    **Not done**: the hyphen pair (*POW-MIA*, *KIA-MIA*) still reads as before (`kˈiəɹmˌiə`). A hyphen between two
    capital groups is also *CD-ROM*, *AC-DC* and *WI-FI*, and it interacts with the prefix rule (*pre-SCP*), so it
    needs its own decision.
-7. **An auxiliary after a subject is the auxiliary reading (flag 2).** In *Despite this, SCP-049 does have ...* the
-   word *does* was read as the plural of *doe* (0.71), as `dˈOz`. The tagger said *auxiliary* (correct); the model
-   did not follow, because the training data has 394 rows of *do* as a verb against 39 of *doe* as a plural, almost
-   all *does not* or *doesn't*, and none with a name as the subject of *does have*: after a comma adverbial any name
-   gave 0.61 to 0.73 for the noun, while the same sentences without the adverbial, and pronoun subjects, were right.
-   General rule: a word that the tagger tags `AUX` directly after a subject (a proper noun, a noun or a
-   non-possessive pronoun) gets the context prior (ln 9, the fifth cue prior of the classifier) on every reading
+7. **An auxiliary after a subject is the auxiliary reading (flag 2).** In a sentence with a name as the subject of *does
+   have* after a comma adverbial the word *does* was read as the plural of *doe* (0.71), as `dˈOz`. The tagger said
+   *auxiliary* (correct); the model did not follow, because the training data has 394 rows of *do* as a verb against 39
+   of *doe* as a plural, almost all *does not* or *doesn't*, and none with a name as the subject of *does have*: after a
+   comma adverbial any name gave 0.61 to 0.73 for the noun, while the same sentences without the adverbial, and pronoun
+   subjects, were right. General rule: a word that the tagger tags `AUX` directly after a subject (a proper noun, a noun
+   or a non-possessive pronoun) gets the context prior (ln 9, the fifth cue prior of the classifier) on every reading
    whose part-of-speech hint includes `AUX`. It is blocked after a determiner, number, adjective, preposition,
-   conjunction or possessive and at the start of a sentence, where the word is a noun (*the does*, *two does*,
-   *of does*, *their does*). It is expressed through the hint, not the word, but today only *do* as a verb has the
-   hint, so the cue acts on one word by construction. The model, the training data and the training record are
-   unchanged (`train --check` stays green); the sentence is never a training row. It is regression overlay row
-   `reg-0537` (origin `listening`), with an analyzer-test positive (`reg-0538`) and counter (`reg-0539`); in the
-   model-only column the first two are the plural, so the cue is what makes them right. Gates: regression 523 of 532
-   (98.31 percent), 0 fixed and 0 broken on all four gate sets, dev unchanged at 3,083 of 3,235, one right natural
-   holdout reading moved to the highest confidence band. **Known residuals, not fixed and not claimed**: *Two does
-   grazed near the fence.* (read as the verb at 0.60; the tagger says `AUX` after a number) and *Wild does and
-   fawns graze at dawn.* (the verb at 0.61, after an adjective); the cue is blocked there on purpose, and fixing
-   them is a model or training decision. **Decision for the owner**: the seed study of the recipe now gives 9,604
-   basis points for the 532 regression rows (all five seeds read the three new rows right), while the recorded
-   threshold stays 9,601, because adding rows is a data change and not a recipe change (three basis points more
-   lenient than the rule). Moving it means changing the trainer's default, `training.json` and the record together.
+   conjunction or possessive and at the start of a sentence, where the word is a noun (*the does*, *two does*, *of
+   does*, *their does*). It is expressed through the hint, not the word, but today only *do* as a verb has the hint, so
+   the cue acts on one word by construction. The model, the training data and the training record are unchanged
+   (`train --check` stays green); the sentence is never a training row. It is regression overlay row `reg-0537` (origin
+   `listening`), with an analyzer-test positive (`reg-0538`) and counter (`reg-0539`); in the model-only column the
+   first two are the plural, so the cue is what makes them right. Gates: regression 523 of 532 (98.31 percent), 0 fixed
+   and 0 broken on all four gate sets, dev unchanged at 3,083 of 3,235, one right natural holdout reading moved to the
+   highest confidence band. **Known residuals, not fixed and not claimed**: *Two does grazed near the fence.* (read as
+   the verb at 0.60; the tagger says `AUX` after a number) and *Wild does and fawns graze at dawn.* (the verb at 0.61,
+   after an adjective); the cue is blocked there on purpose, and fixing them is a model or training decision. **Decision
+   for the owner**: the seed study of the recipe now gives 9,604 basis points for the 532 regression rows (all five
+   seeds read the three new rows right), while the recorded threshold stays 9,601, because adding rows is a data change
+   and not a recipe change (three basis points more lenient than the rule). Moving it means changing the trainer's
+   default, `training.json` and the record together.
 8. **Telephone numbers are a class; the hyphen between other digit groups is the word *dash* (flags 4 and 5, and
    an owner decision).** The investigation of `SCP-049-2` and `049-2` found two readers that gave the same digit-group
    boundary different results: the numeric reader left the hyphen of `049-2` between two spans, and Phonemes.En turned
@@ -1019,25 +1019,25 @@ and nothing of their output is committed. The listener's next pass is the accept
 | 5-6 | `SCP-2000` | four digits of an identifier read digit by digit (Text.En) | item 10 |
 | 7-1, 7-5, 5-7, 5-8, 6-1 | `O5-2` and four more | Text.En | item 11 |
 
-1. **A stranded `to`, `has` or `than` keeps its full form (flags-5 row 1).** `didn't even try to.` is `tɹˈI tə.` in
-   Kokoro and `tɹˈaɪ tə.` in Piper: the shared weak-form table decides from the next word only and has no notion of a
-   word at the end of its phrase, so the reduced `tə` stood alone before the final period and was heard as "tuh".
-   General rule: a function word of the table whose weak form has a reduced vowel where the dictionary form has a full
-   one is spoken in its dictionary form, with its stress, when it is stranded (a clause mark, a dash or a closing mark
-   follows, or the text ends). Over the whole table the words whose weak form differs from the dictionary form in vowel
-   quality are `to`, `has`, `than`, `an`, `a`, `the`, `your` and `because`; only `to`, `has` and `than` can end a phrase
-   (`she has.`, `taller than.`), so the rule acts on exactly those three. All other words of the table keep a full vowel
-   in the weak form and differ from the dictionary form only by the missing stress mark, so a stranded one is not
-   misheard as another vowel; stressing every stranded pronoun or auxiliary would move the prosody (an object pronoun at
-   the end of a clause is normally unaccented) and change many goldens for no flagged evidence, so they are deliberately
-   left alone. A straight quote and an opening mark do not strand the word (`to (go)` keeps `tə`). Checked against a
-   local espeak-ng (not committed): it writes a stranded `to` with its full vowel (`tuː`, without a stress mark) and a
-   stranded `has` as `hˈæz`, but keeps the reduced `ðɐn` for a stranded `than`; the rule gives the dictionary stress to
-   all three in both voices, a deliberate simplification (one rule, no listener evidence for a difference, and a
-   stranded `than` is rare). Locked in by unit tests of both renderers (the flagged class, `has` and `than`, `to` before
-   `!`, `…`, `?`, `]`, `}` and a closing quote; counters: `to go`, `to eat`, `going to the store`, `to (go)`, and
-   stranded `of`, `at`, `for`, `from`, `can`, `was`, `it`, `him`, `the`) and by row `i01` of the Kokoro and Piper
-   pipeline goldens. No existing golden row changed.
+1. **A stranded `to`, `has` or `than` keeps its full form (flags-5 row 1).** A sentence that ends in a stranded `to` was
+   spoken with the reduced `tə` before the final period in Kokoro and in Piper: the shared weak-form table decides from
+   the next word only and has no notion of a word at the end of its phrase, so the reduced `tə` stood alone before the
+   final period and was heard as "tuh". General rule: a function word of the table whose weak form has a reduced vowel
+   where the dictionary form has a full one is spoken in its dictionary form, with its stress, when it is stranded (a
+   clause mark, a dash or a closing mark follows, or the text ends). Over the whole table the words whose weak form
+   differs from the dictionary form in vowel quality are `to`, `has`, `than`, `an`, `a`, `the`, `your` and `because`;
+   only `to`, `has` and `than` can end a phrase (`she has.`, `taller than.`), so the rule acts on exactly those three.
+   All other words of the table keep a full vowel in the weak form and differ from the dictionary form only by the
+   missing stress mark, so a stranded one is not misheard as another vowel; stressing every stranded pronoun or
+   auxiliary would move the prosody (an object pronoun at the end of a clause is normally unaccented) and change many
+   goldens for no flagged evidence, so they are deliberately left alone. A straight quote and an opening mark do not
+   strand the word (`to (go)` keeps `tə`). Checked against a local espeak-ng (not committed): it writes a stranded `to`
+   with its full vowel (`tuː`, without a stress mark) and a stranded `has` as `hˈæz`, but keeps the reduced `ðɐn` for a
+   stranded `than`; the rule gives the dictionary stress to all three in both voices, a deliberate simplification (one
+   rule, no listener evidence for a difference, and a stranded `than` is rare). Locked in by unit tests of both
+   renderers (the flagged class, `has` and `than`, `to` before `!`, `…`, `?`, `]`, `}` and a closing quote; counters:
+   `to go`, `to eat`, `going to the store`, `to (go)`, and stranded `of`, `at`, `for`, `from`, `can`, `was`, `it`,
+   `him`, `the`) and by row `i01` of the Kokoro and Piper pipeline goldens. No existing golden row changed.
 
 2. **An unstressed `IH` before another vowel is the lax `ɪ` in Kokoro (flags-5 row 4).** The dictionary has `beyond` as
    `B IH0 AA1 N D`; the Kokoro rule reduced every unstressed `IH` that is not before `NG`, a final `K`, `V`, `JH` or
@@ -1079,7 +1079,7 @@ and nothing of their output is committed. The listener's next pass is the accept
 4. **The plural and the possessive of an initialism are spoken like the stem (flags-7 rows 6 and 7).** `AIC` is not
    listed and has a vowel, so the pronouncer spells it by the letter names (row 7, correct). `AICs`, `AIC's` and `AICs'`
    are not all capitals, so they fell through to the letter-to-sound model (`EY1 IH0 K S`, `EY1 K S`): a nonsense word
-   in the sentence *most AICs cannot perceive*. The same fault hit `GIFs` (`G IH1 F S` while `GIF` is spelled), `UAVs`
+   in a sentence with *most AICs* before a verb. The same fault hit `GIFs` (`G IH1 F S` while `GIF` is spelled), `UAVs`
    (`Y UW1 AE0 V Z`) and `USGS's`. Text.En cannot decide it (it handles only vowel-less or listed stems), so it is
    decided in the phonemizer: a word of two to five capitals with a vowel (the existing initialism shape, not only
    Roman numeral letters) followed by a lower-case `s`, `'s`, `’s` or `s'` is the pronunciation of the stem, taken by

@@ -1083,7 +1083,7 @@ matches decides, and the last rule of every group is the default.
   - ex-003697: `WIND (MPH)` -> `WIND (miles per hour)`
   - ex-003648: `.REST OF THIS AFTERNOON...Partly sunny with a 20 percent chance of rain.` ->
     `.REST OF THIS AFTERNOON...Partly sunny with a twenty percent chance of rain.`
-  - ex-002193: `NEAR PRE-SCP-035 RATES.` -> `NEAR PRE S C P zero three five RATES.`
+  - ex-002193: `ALMOST PRE-SCP-035 LEVELS.` -> `ALMOST PRE S C P zero three five LEVELS.`
 - **Known exceptions** (3 rows labeled against the rule or an open decision):
   - ex-003703: bare 1873 has no year cue (R16, R32); label reads a year
   - ex-003705: legend hyphen: T-12.1 bullet beats T-12.2; label speaks minus

@@ -82,16 +82,16 @@ the token right before it is tagged `PROPN`, `NOUN` or `PRON` and is not a posse
 *its*, *our*, *their*, which the tagger may also tag `PRON`), every candidate whose part-of-speech hint includes `AUX`
 (see *ReadingInventory Design*, `IsAuxiliary`) gets `round(scale * temperature * 2.2)` (`AuxiliaryCueLogOdds`, odds of
 about 9 to 1). The cue is blocked after a determiner, a numeral, an adjective, a preposition, a conjunction or a
-possessive, and at the start of a sentence, which are the places where the word is a noun or an inverted auxiliary
-(*the does*, *two does*, *of does*, *their does*), so the model keeps its reading there. It is expressed through the
+possessive, and at the start of a sentence, which are the places where the word is a noun or an inverted auxiliary (*the
+does*, *two does*, *of does*, *their does*), so the model keeps its reading there. It is expressed through the
 part-of-speech hint, not the word, so a future reading with an `AUX` hint is covered; today only `do.verb` has one, so
-the cue acts on the single word *does* and adds nothing for another heteronym. Decision: the listener-flagged *despite
-this, SCP-049 does have a humanoid skeletal structure* read *does* as the plural of *doe* at 0.71, and so do the same
-sentences with any other name (*Despite this, Jones does have a heart.*), while the model reads the sentences without
-the comma adverbial and those with a pronoun subject right: the training data has 394 rows of `do.verb` against 39 of
-`doe.plural`, almost all *does not* or *doesn't*, and no row with a name as the subject of *does have*. Training rows
-would need the full data audit and a retrain with a flip review, and a general part-of-speech cue was measured and lost
-development accuracy (see the noun-form cue), so the cue is a prior limited to a subject followed by an
+the cue acts on the single word *does* and adds nothing for another heteronym. Decision: a listener-flagged sentence
+with a name as the subject of *does have* after a comma adverbial read *does* as the plural of *doe* at 0.71, and so do
+the same sentences with any other name (*Despite this, Jones does have a heart.*), while the model reads the sentences
+without the comma adverbial and those with a pronoun subject right: the training data has 394 rows of `do.verb` against
+39 of `doe.plural`, almost all *does not* or *doesn't*, and no row with a name as the subject of *does have*. Training
+rows would need the full data audit and a retrain with a flip review, and a general part-of-speech cue was measured and
+lost development accuracy (see the noun-form cue), so the cue is a prior limited to a subject followed by an
 auxiliary-tagged word. Known residual: *Two does grazed near the fence.* is read as the verb by the model alone (the
 tagger tags the word `AUX` after a number); the cue is blocked after a numeral so it does not make that worse, and
 fixing it needs a model change.
@@ -134,12 +134,13 @@ overlay data have no locative preposition before and no *Alabama*, *Bay*, *Count
 *Mobile Police Department* are city phrases that look structurally like *Mobile Task Force*; those, and every phrase
 whose second word is not in the list, are untouched. The proper-name condition was added after the first version moved
 *The Content Division published the report.* from the noun to `content.satisfied`: a word without a proper-name reading
-has nothing the capital letter misleads. The size is ln 20 because ln 9 left the flagged *a member of Mobile Task Force
-Omega-2* with the city at 0.53 (the tagger tags the capitalized run `PROPN` and the model is then 0.89 to 0.90 sure of
+has nothing the capital letter misleads. The size is ln 20 because ln 9 left the flagged *a veteran of Mobile Task Force
+Delta-9* with the city at 0.53 (the tagger tags the capitalized run `PROPN` and the model is then 0.89 to 0.90 sure of
 the city); this is the one constant in the classifier that the flagged sentence set, and the cue applies only to the
 closed formation phrases. Known cost: a city that names a formation (*the Mobile Division of a police force*) is read as
-the adjective. Decision: the listener-flagged *a member of Mobile Task Force Omega-2 ("Secret Keepers"), Samuel Ross.*
-read the city; at the start of a sentence the tagger says `ADJ` and the model is right already.
+the adjective. Decision: the listener-flagged sentence with *a veteran of Mobile Task Force Delta-9* (a unit name in
+quotes and a person's name after it) read the city; at the start of a sentence the tagger says `ADJ` and the model is
+right already.
 
 **Noun-form cue.** A reading can be a noun of its lemma and never a noun of a given form: `wind.coil` is a noun as *a
 wind* (a bend), but *wound* is only its past tense (see *ReadingInventory Design*, `CanBeNoun`). When the tagger tags

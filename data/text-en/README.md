@@ -256,7 +256,7 @@ model has to keep getting right. Every row refers to where it comes from (`origi
 
 | Origin | Rows | Seen in training | Reference |
 | --- | ---: | ---: | --- |
-| `listening` | 24 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`), the `reread` of a long sentence (`read.past`, `reg-0551`), *The lead pipe leaked.* (`lead.metal`, `reg-0558`), *Each row of the table has a column.* (`row.line`, `reg-0567`) and the three frames of the guide `lead` (`reg-0584` to `reg-0586`) and the three self-authored frames of the lowercase `id` (`reg-0596` to `reg-0598`) and the two flags of `present` and `resume` (`reg-0649`, `reg-0650`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
+| `listening` | 24 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *a sentence with a name as the subject of does have* (`do.verb`, `reg-0537`), *in order to warn everyone present* (`present.adj-noun`, `reg-0540`), *a unit name after Mobile Task Force* (`mobile.movable`, `reg-0544`), *The area the storm affects is right beside ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`), the `reread` of a long sentence (`read.past`, `reg-0551`), *The lead pipe leaked.* (`lead.metal`, `reg-0558`), *Each row of the table has a column.* (`row.line`, `reg-0567`) and the three frames of the guide `lead` (`reg-0584` to `reg-0586`) and the three self-authored frames of the lowercase `id` (`reg-0596` to `reg-0598`) and the two flags of `present` and `resume` (`reg-0649`, `reg-0650`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
 | `analyzer-test` | 105 | 0 | the analyzer tests that assert a reading with the embedded model, 47 of them the fresh held-out set of `id` (44 right and 3 pinned known misses, `reg-0599` to `reg-0645`; three misses of the first model were read right by the model v2 and promoted) (`<Name>Tests.cs:<line>`) |
 | `golden-pipeline` | 38 | 0 | the heteronym targets of the Piper pipeline golden sentences (the Kokoro golden has the same sentences), labeled from the reviewed expected phonemes (`piper-pipeline-golden.tsv:<id>`) |
 | `golden-sentences` | 61 | 0 | the heteronym targets of the sentence golden whose expected phonemes match the reviewed readings golden of exactly one candidate, plus six inflected forms labeled from their phonemes and sentence (`sentences-golden.tsv:<id>`) |
@@ -294,28 +294,28 @@ reused for another sentence**: a replaced sentence gets a new id, so the gate's 
 (`docs/evaluation/text-en/gate-rows.tsv`) never compares two different sentences under one id.
 
 **Rows added after the screen (2026-12-04).** `reg-0537` to `reg-0539` were added with the auxiliary cue prior and are not
-in the blind screen: the listening flag *X-rays indicate that despite this, SCP-049 does have a humanoid skeletal
-structure beneath its outer layer.* (`do.verb`, read as the plural of *doe* at 0.71 before the cue), an unflagged
+in the blind screen: the listening flag *Scans indicate that despite the damage, the patient does have a pulse beneath
+the cold skin.* (`do.verb`, a paraphrase of the flagged sentence, which the model read as the plural of *doe* at 0.71 before the cue), an unflagged
 analyzer-test positive of the same construction (*Despite this, Jones does have a heart.*, `reg-0538`) and an analyzer-test
 counter-example that must keep the noun reading (*A herd of does was seen at dawn.*, `doe.plural`, `reg-0539`). None of
 them is in training or may ever be.
 
 **Rows added with the postnominal adjective cue (2026-12-05).** `reg-0540` to `reg-0543` are not in the blind screen
-either: the listening flag *SCP-2639 SCP-2639 were being dispatched ... in order to kill everyone present.*
+either: the listening flag *Riders were sent to the farms and mills of those who opposed the crown in order to warn everyone present.*
 (`present.adj-noun`, read as the verb at 0.79 before the cue, `reg-0540`), an unflagged analyzer-test positive of the same
 construction (*Everyone present agreed.*, `reg-0541`) and two analyzer-test controls that must keep the verb
 (*Let everyone present their ideas.*, an object follows, `reg-0542`; *Everyone presents well.*, the inflected form,
 `reg-0543`). None of them is in training or may ever be.
 
 **Rows added with the unit-modifier cue (2026-12-05).** `reg-0544` to `reg-0547` are not in the blind screen either: the
-listening flag *The guy being interrogated is a member of Mobile Task Force Omega-2 ("Secret Keepers"), Samuel Ross.*
+listening flag *The man being questioned serves in Mobile Task Force Delta-9 ("Night Owls"), Peter Hale.*
 (`mobile.movable`, read as the city at 0.89 before the cue, `reg-0544`), an unflagged analyzer-test positive of the same
-construction (*He was assigned to Mobile Task Force Omega-2.*, `reg-0545`) and two analyzer-test controls that must keep
+construction (*He was assigned to Mobile Task Force Delta-9.*, `reg-0545`) and two analyzer-test controls that must keep
 the city (*They left Mobile at dawn.*, `reg-0546`; *The infantry left for Mobile.*, `reg-0547`). None of them is in
 training or may ever be.
 
 **A known residual recorded in the same change (2026-12-05).** `reg-0548` is not a unit-modifier row: no cue prior applies
-to it. It is the listening flag *The area SCP-610 affects is close to Lake Baikal in Southern Siberia.* (`affect.verb`),
+to it. It is the listening flag *The area the storm affects is right beside Lake Ladoga in northern Russia.* (`affect.verb`),
 a **known miss** of the shipped model, which reads `affect.psych` at 1.00 because the tagger tags the verb as a plural
 noun; no cue prior can fix it (see the trainer's `RUN-LOG.md`). The row stays in the overlay so the miss is visible in the
 committed record and a later tagger or model fix shows as a `fixed` flip. It is not in training and may never be.
