@@ -1068,6 +1068,36 @@ public sealed class EnglishTextAnalyzerReadingTests
     }
 
     /// <summary>
+    ///     Proves the embedded model reads the part of speech of the words the machine review of modern English flagged: the noun <i>winds</i> after a direction and
+    ///     before a number, the noun <i>use</i> in <i>use of</i>, the noun <i>refunds</i> after a modifier, an imperative <i>Document</i>, <i>Reject</i>,
+    ///     the verb <i>estimates</i> after a noun subject and the noun <i>estimate</i> after a modifier.
+    /// </summary>
+    [Theory]
+    [InlineData("NW winds 15 to 25 kt after midnight.", "winds", "wind.air")]
+    [InlineData("Southeast winds near 10 mph, gusting higher.", "winds", "wind.air")]
+    [InlineData("The trail winds along the creek.", "winds", "wind.coil")]
+    [InlineData("Wider use of heat pumps is expected.", "use", "use.noun")]
+    [InlineData("Customs refunds were paid in June.", "refunds", "refund.noun")]
+    [InlineData("Document the retry logic in the readme.", "Document", "document.verb")]
+    [InlineData("The panel estimates that eleven cases are linked.", "estimates", "estimate.verb")]
+    [InlineData("Submit comments about this burden estimate to the office.", "estimate", "estimate.noun")]
+    [InlineData("This parser implements the full grammar.", "implements", "implement.verb")]
+    [InlineData("Reject stale tokens before the call.", "Reject", "reject.verb")]
+    public void EnglishTextAnalyzer_Analyze_MachineReviewedModernEnglish_TakeTheRightPartOfSpeech(string text, string word, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: one reading on the word, the expected one
+        var reading = Readings(result.Annotations).Single(annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+    }
+
+    /// <summary>
     ///     Pairs the reading annotations of a result with their confidence annotations.
     /// </summary>
     /// <param name="annotations">The annotations.</param>
