@@ -50,6 +50,10 @@ dictionary lemma of the reading (`wound` meaning "coiled" has lemma `wind`). `so
 (second round), `synthetic-v3` (third round), `synthetic-v4` (fourth round), `independent-holdout` or `harvest-<corpus>[-llm]`. `license` is the license class of the sentence text: `CC0-1.0`,
 `CC-BY-3.0-US` or `Public-Domain`. `split` is `train`, `dev`, `holdout-natural` or `test` (`holdout-independent.tsv` only). The
 sentences of natural rows are tokenized by single spaces in MASC and silver text (`ca n't`), as in the PartOfSpeech corpora.
+The text preparation of the analyzer joins a detached `n't` to its auxiliary (`does n't` is `doesn't`, rule P-04, R61), which leaves no
+target word to score, so in the 21 `holdout-natural` rows whose target `does` was followed by `n't` that word reads `not` (same length, same
+offsets; the labels and the target stay) since 2026-12-16; the 89 train and 14 dev rows of the same shape are unchanged, because the training data
+hash covers them (the dev rows are part of the fit), so the record scores those 14 dev rows as having no reading.
 
 **Read these files with quoting disabled** (split on tabs): sentences contain double quotation marks and some start with one. A reader with CSV quoting
 enabled drops the leading quotation mark and shifts the offsets of such a row by 1 to 3 characters (this is what made a blind review report 7 "invalid spans"; the files were
