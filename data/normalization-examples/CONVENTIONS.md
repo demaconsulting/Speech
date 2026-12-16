@@ -13,7 +13,7 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
-and a last group (`R44` to `R60`, owner decisions of the third review, the proofreader flags and the thousand reading of
+and a last group (`R44` to `R61`, owner decisions of the third review, the proofreader flags and the thousand reading of
 a designation) closes the remaining questions. They refine the first round and **win where the two conflict**; the
 section "Where round 2 overrides round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
@@ -357,7 +357,7 @@ section "Where round 2 overrides round 1" lists the places. A `basis` such as `c
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R60` (owner decisions of the third review, the proofreader flags and the thousand reading of a
+decisions) and `R44` to `R61` (owner decisions of the third review, the proofreader flags and the thousand reading of a
 designation) follow in their own
 sections and refine these rounds.
 
@@ -1032,3 +1032,22 @@ Their numbers are stable and never reused.
   - 221B Baker Street → two twenty one B Baker Street
   - she sat. → she sat.
   - We met on Sat. 5 Mar. → We met on Saturday the fifth of March.
+
+### R61: A detached "n't" is joined to its auxiliary
+
+- **Decision** (owner, machine review of five Gutenberg stories, 2026-12-16):
+  - Gutenberg plain text prints some contractions in two words, `did n’t`, `do n’t`, `would n’t`, with a straight or a
+    typographic apostrophe, and sometimes wraps the line between them. A standalone `n't` or `n’t` after one of `did`,
+    `do`, `does`, `is`, `are`, `was`, `were`, `has`, `have`, `had`, `could`, `would`, `should`, `must`, `might` or
+    `need` (in any case) is joined to it and spoken as the one word, `didn’t`, with the apostrophe of the print and the
+    case of the auxiliary. `ca n’t` is `can’t` and `wo n’t` is `won’t`.
+  - A detached `n't` after any other word is left as written, and so is one that a letter follows. The text preparation
+    makes the join (rule `P-04`, idea I-01); the white space between the two words holds at most one line break.
+- **History**: The Gold-Bug prints `did n’t` and `would n’t` (wrapped across two lines) and `do n’t`; the negation was
+  spelled by its letter names, "en ee tee".
+- **Examples**:
+  - I did n’t like it. → I didn’t like it.
+  - “I do n’t tink noffin about it.” → “I don’t tink noffin about it.”
+  - You ca n’t go and we wo n't stay. → You can’t go and we won't stay.
+  - Did n’t she? → Didn’t she?
+  - a cat n’t come → a cat n’t come

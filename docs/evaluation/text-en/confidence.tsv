@@ -1,8 +1,8 @@
 set	confidence	rows	correct	accuracy_bp	upos_baseline_correct
 dev	<0.600	43	24	5581	0
 dev	0.600-0.899	255	191	7490	0
-dev	>=0.900	3040	3005	9885	0
-dev	none	3	0	0	0
+dev	>=0.900	3026	2991	9884	0
+dev	none	17	0	0	0
 holdout-independent	<0.600	32	12	3750	0
 holdout-independent	0.600-0.899	113	92	8142	0
 holdout-independent	>=0.900	1827	1815	9934	0

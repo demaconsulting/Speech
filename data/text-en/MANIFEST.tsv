@@ -1,7 +1,7 @@
 # Checksums of the files of data/text-en/, verified by the check-data command of the Text.En trainer; MANIFEST.tsv itself and the local caches external/ and work/ are not listed
 # columns = file, sha256, bytes, rows (lines minus the header for .tsv files, lines for all other files)
 ATTRIBUTION.md	841bf1862cbf3017dd1090243835c262d3a5a438a12eb2411c47abf0b83e1e0c	2698	39
-README.md	476ce15a638ff9942bd1ac9c60a19ee5599ebfa13ec56357eee13da2afa28d52	69654	626
+README.md	72ad5689acf11f8478c5fd4b19531c95f663ed7524a265a12b3158407bea9998	70192	630
 audit/adjudication.tsv	143c53f1e124b2d5e3d7fe16f2a761f13117cea12238412f80b7ce2aa198e6ec	9952	85
 audit/audit-summary.md	2c5067b5d599a458a0b84da5c4332c5e51a3c8abec30ca522f0b501e93e1db2e	9312	121
 audit/consistency-fixes.tsv	ce8e67110b396db315f93a56975b9b97d1c96fcb1d444530524eeb46e68b4c00	3072	27
@@ -23,7 +23,7 @@ gaps-v4.tsv	0b03c84ad71f696bd01cf45deb85860dc1eb3fd1836a2c8f0a40679bdb522fc6	118
 generalization.tsv	b2b33140fefbe408198477ff92cc6c5666e4af360890019c97ecb9dd9902937e	35734	242
 harvest-provenance.tsv	1e3395088ae95a1b23c9cc3b01cb5f49dca4f0b412f6a44387a8ccf42d4b1f51	781518	9269
 holdout-independent.tsv	88fdb11ce9ea059b503535a064552edc5a506599cf54c6a1331df68055565fb2	247500	1972
-holdout-natural.tsv	6984dc8c936c500fbb57f1eb66be9149dedf8d044d252f80049efaa4e24f94ce	236861	1167
+holdout-natural.tsv	dfb2c17f884df519513557d0b9f352e810c09b4d6f8577aff3deafd0fc22d169	236861	1167
 leakage-report.tsv	ec8d7a73b7bbe54528c8ee7a1031587889c06c8e6cbe478df48bb5911a4d1dd6	4811	96
 prompts/README.md	dc2cb22f9a2ab7261391b2c5963027ccf8af309731088048334721d138edd911	5496	43
 prompts/adjudication.md	5631804f45dd7de776fd6b35df8da8ca0433dd1b769158ee4ee7650215897077	2355	27

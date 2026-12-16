@@ -196,6 +196,30 @@ public sealed class TextNormalizerTests
         AssertContract(hyphens);
     }
 
+    /// <summary>Proves a detached n't after an auxiliary is joined to it by rule P-04 (R61), also across a line break, and that other words keep it.</summary>
+    [Fact]
+    public void NormalizationEngine_Normalize_DetachedNegation_IsJoinedToItsAuxiliary()
+    {
+        // Act
+        var wrapped = Normalize("I did\n      n’t like it, and we would n't go.");
+        var capital = Normalize("Did n’t she? You ca n’t and we wo n't.");
+        var other = Normalize("A cat n’t come, and the dog n't go.");
+
+        // Assert
+        Assert.Equal("I didn’t like it, and we wouldn't go.", Collapse(wrapped.ApplySpokenForms()));
+        Assert.Equal(4, wrapped.Spans.Count);
+        Assert.All(wrapped.Spans, span => Assert.Equal("P-04", span.RuleId));
+        Assert.Equal([NormalizationKind.Dropped, NormalizationKind.Symbol, NormalizationKind.Dropped, NormalizationKind.Symbol], wrapped.Spans.Select(span => span.Kind));
+        Assert.Equal("Didn’t she? You can’t and we won't.", Collapse(capital.ApplySpokenForms()));
+        Assert.Empty(other.Spans);
+        AssertContract(wrapped);
+    }
+
+    /// <summary>Collapses every run of white space to one space.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The text with single spaces.</returns>
+    private static string Collapse(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
+
     /// <summary>Proves a numeric shape beyond the size limits is left as written and counted as a fallback, not thrown on.</summary>
     [Fact]
     public void NormalizationEngine_Normalize_NumberBeyondTheLimits_IsCountedAsAFallback()

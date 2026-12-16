@@ -12,7 +12,9 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     (a zero-width space, a soft hyphen, a bidirectional mark, a combining mark after a digit).
 /// </param>
 /// <param name="IsMarkup">Whether the run is a paired emphasis marker (<c>_word_</c>), spoken as nothing by rule <c>P-03</c> (idea I-02, Q33).</param>
-internal readonly record struct InvisibleRun(int Start, int Length, bool IsSpace, bool IsMarkup = false)
+/// <param name="IsJoin">Whether the run belongs to a detached <c>n't</c> (<c>did n't</c>, rule <c>P-04</c>, idea I-01, R61): the auxiliary, spoken as nothing, or the negation (<paramref name="IsJoinTail"/>), spoken as the whole word.</param>
+/// <param name="IsJoinTail">Whether the run is the detached negation itself.</param>
+internal readonly record struct InvisibleRun(int Start, int Length, bool IsSpace, bool IsMarkup = false, bool IsJoin = false, bool IsJoinTail = false)
 {
     /// <summary>
     ///     Gets the exclusive end offset of the run.
@@ -83,6 +85,15 @@ internal static class TextPreparer
 
     /// <summary>The rule id of a paired emphasis marker (<c>_word_</c>) that is spoken as nothing (idea I-02, Q33).</summary>
     internal const string MarkupRuleId = "P-03";
+
+    /// <summary>The rule id of the space before a detached <c>n't</c> that is spoken as nothing (idea I-01, R61).</summary>
+    internal const string JoinRuleId = "P-04";
+
+    /// <summary>The words a detached <c>n't</c> (<c>did n't</c>, <c>ca n't</c>, <c>wo n't</c>) is joined to.</summary>
+    private static readonly HashSet<string> NegationHosts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "did", "do", "does", "is", "are", "was", "were", "has", "have", "had", "could", "would", "should", "must", "might", "need", "ca", "wo",
+    };
 
     /// <summary>The longest stretch of text, in characters, that one pair of emphasis markers may wrap.</summary>
     private const int MaxEmphasisSpan = 300;
@@ -158,6 +169,56 @@ internal static class TextPreparer
     }
 
     /// <summary>
+    ///     Finds the auxiliaries that are followed by a detached <c>n't</c> or <c>n’t</c>, as Gutenberg plain text prints
+    ///     <c>did n't</c>, <c>ca n't</c> and <c>wo n't</c> (R61), also where the line is wrapped between them. The negation must be a word of
+    ///     its own (no letter after it), and the white space holds at most one line break.
+    /// </summary>
+    /// <param name="text">The original text.</param>
+    /// <returns>For each auxiliary start, its length and the start of its negation, or <see langword="null"/> when there is none.</returns>
+    private static Dictionary<int, (int HostLength, int NegationStart)>? FindDetachedNegations(string text)
+    {
+        Dictionary<int, (int HostLength, int NegationStart)>? found = null;
+        for (var i = 1; i + 3 < text.Length; i++)
+        {
+            if (!char.IsWhiteSpace(text[i]) || char.IsWhiteSpace(text[i - 1]))
+            {
+                continue;
+            }
+
+            var end = i;
+            var breaks = 0;
+            while (end < text.Length && char.IsWhiteSpace(text[end]))
+            {
+                breaks += text[end] == '\n' ? 1 : 0;
+                end++;
+            }
+
+            if (breaks > 1 || end + 2 >= text.Length || char.ToLowerInvariant(text[end]) != 'n' || text[end + 1] is not ('\'' or '\u2019') || char.ToLowerInvariant(text[end + 2]) != 't')
+            {
+                continue;
+            }
+
+            if (end + 3 < text.Length && char.IsLetter(text[end + 3]))
+            {
+                continue;
+            }
+
+            var start = i;
+            while (start > 0 && char.IsLetter(text[start - 1]))
+            {
+                start--;
+            }
+
+            if (start < i && NegationHosts.Contains(text.AsSpan(start, i - start).ToString()))
+            {
+                (found ??= [])[start] = (i - start, end);
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
     ///     Adds a marker, and the hyphen that joins it to a word on its other side.
     /// </summary>
     /// <param name="markers">The markers; created on first use.</param>
@@ -197,8 +258,17 @@ internal static class TextPreparer
         char[]? view = null;
         List<InvisibleRun>? runs = null;
         var markers = FindEmphasisMarkers(text, out var joiners);
+        var negations = FindDetachedNegations(text);
         for (var i = 0; i < text.Length; i++)
         {
+            // "did n't" is spoken as one word, "didn't": the auxiliary as nothing and its negation as the whole word (no span holds white space)
+            if (negations is not null && negations.TryGetValue(i, out var found))
+            {
+                runs ??= [];
+                runs.Add(new InvisibleRun(i, found.HostLength, false, false, true));
+                runs.Add(new InvisibleRun(found.NegationStart, 3, false, false, true, true));
+            }
+
             // A joiner (the hyphen of to-_night_) only shows as a space, so the words around it stay apart; the text keeps it
             if (joiners is not null && joiners.Contains(i))
             {
@@ -235,7 +305,7 @@ internal static class TextPreparer
             runs ??= [];
             var isSpace = kind == InvisibleKind.Space;
             var isMarkup = kind == InvisibleKind.Markup;
-            if (runs.Count > 0 && runs[^1].End == i && runs[^1].IsSpace == isSpace && runs[^1].IsMarkup == isMarkup)
+            if (runs.Count > 0 && runs[^1].End == i && runs[^1].IsSpace == isSpace && runs[^1].IsMarkup == isMarkup && !runs[^1].IsJoin)
             {
                 runs[^1] = runs[^1] with { Length = runs[^1].Length + 1 };
             }
