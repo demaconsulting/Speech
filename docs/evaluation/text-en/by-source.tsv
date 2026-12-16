@@ -55,4 +55,4 @@ regression	regression/golden-pipeline/unseen	38	37	9737	32
 regression	regression/golden-readings/seen	6	6	10000	6
 regression	regression/golden-readings/unseen	388	384	9897	352
 regression	regression/golden-sentences/unseen	61	61	10000	53
-regression	regression/listening/unseen	25	23	9200	14
+regression	regression/listening/unseen	25	23	9200	15

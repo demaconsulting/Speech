@@ -15,7 +15,7 @@ generalization	<0.600	17	9	5294	0
 generalization	0.600-0.899	65	42	6462	0
 generalization	>=0.900	160	136	8500	0
 generalization	none	0	0	0	0
-regression	<0.600	9	8	8889	0
-regression	0.600-0.899	43	38	8837	0
+regression	<0.600	10	9	9000	0
+regression	0.600-0.899	42	37	8810	0
 regression	>=0.900	592	588	9932	0
 regression	none	0	0	0	0
