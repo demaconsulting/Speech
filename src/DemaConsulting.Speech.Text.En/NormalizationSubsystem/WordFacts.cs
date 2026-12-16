@@ -27,6 +27,7 @@ internal static class WordFacts
 
     /// <summary>
     ///     Tells whether a Roman numeral is an outline label: it ends in a period and a capitalized word that is no initial follows, and no capital stands before it (<c>II. Methods</c>).
+    ///     A lone C, D, L or M is a label only at the start of a sentence (<c>D. Methods</c>); after prose it is a letter name or an initial (<c>an unassuming D. But he</c>, <c>D. Harry</c>, R60).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="index">The index of the Roman piece.</param>
@@ -36,7 +37,8 @@ internal static class WordFacts
         var next = WordReadings.WordAfter(cue, index + 2);
         var nextInitial = next >= 0 && cue[next].Length == 1 && WordReadings.PeriodEnd(cue, next) >= 0;
         return WordReadings.PeriodEnd(cue, index) >= 0 && next >= 0 && char.IsUpper(cue.Text[cue[next].Start]) && !nextInitial
-            && (previous < 0 || !char.IsUpper(cue.Text[cue[previous].Start])) && !WordReadings.FollowsTitleOrInitial(cue, index);
+            && (previous < 0 || !char.IsUpper(cue.Text[cue[previous].Start])) && !WordReadings.FollowsTitleOrInitial(cue, index)
+            && (cue[index].Length > 1 || previous < 0 || cue.StartsSentence(index) || cue.Text[cue[index].Start] is not ('C' or 'D' or 'L' or 'M'));
     }
 
     /// <summary>

@@ -11,7 +11,8 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     Whether the run is spoken as one space (a zero-width joiner or non-joiner between letters) instead of as nothing
 ///     (a zero-width space, a soft hyphen, a bidirectional mark, a combining mark after a digit).
 /// </param>
-internal readonly record struct InvisibleRun(int Start, int Length, bool IsSpace)
+/// <param name="IsMarkup">Whether the run is a paired emphasis marker (<c>_word_</c>), spoken as nothing by rule <c>P-03</c> (idea I-02, Q33).</param>
+internal readonly record struct InvisibleRun(int Start, int Length, bool IsSpace, bool IsMarkup = false)
 {
     /// <summary>
     ///     Gets the exclusive end offset of the run.
@@ -80,6 +81,110 @@ internal static class TextPreparer
     /// <summary>The rule id of a joiner that is spoken as one space.</summary>
     internal const string SpaceRuleId = "P-02";
 
+    /// <summary>The rule id of a paired emphasis marker (<c>_word_</c>) that is spoken as nothing (idea I-02, Q33).</summary>
+    internal const string MarkupRuleId = "P-03";
+
+    /// <summary>The longest stretch of text, in characters, that one pair of emphasis markers may wrap.</summary>
+    private const int MaxEmphasisSpan = 300;
+
+    /// <summary>The marks a leading emphasis marker may stand after (besides white space and the start of the text).</summary>
+    private const string EmphasisOpeners = "([{\"'\u201C\u2018\u00AB\u2014\u2013-*";
+
+    /// <summary>The marks a trailing emphasis marker may stand before (besides white space and the end of the text).</summary>
+    private const string EmphasisClosers = ".,;:!?)]}\"'\u201D\u2019\u00BB\u2014\u2013-*";
+
+    /// <summary>The marks that a trailing emphasis marker with no letter before it follows (the end of a sentence or a quote inside the emphasis).</summary>
+    private const string EmphasisEnders = ".,;:!?)]}\"'\u201D\u2019\u00BB\u2026";
+
+    /// <summary>
+    ///     Finds the underscores that mark emphasis (<c>_word_</c>, <c>_several words_</c>), as Gutenberg plain text and Markdown write italics (R60, Q33): a leading one
+    ///     at the start of a word (after white space, an opening quote or bracket or a dash) with a letter or digit after it, and the trailing one after the words
+    ///     (before white space, a mark or the end). They are paired in order within <see cref="MaxEmphasisSpan"/> characters. A trailing one with no leading one
+    ///     counts only after a sentence mark or a closing quote (<c>Wrong._</c>) and a leading one with no trailing one only before a dash or an opening quote
+    ///     (<c>_—All</c>), which an identifier never has: an underscore inside a word (<c>snake_case</c>, <c>MAX_VALUE</c>, <c>my_file.txt</c>), a double one
+    ///     (<c>__init__</c>) and a lone leading one (<c>_private</c>) are left alone.
+    /// </summary>
+    /// <param name="text">The original text.</param>
+    /// <param name="joiners">The hyphens that join a marker to the word on its other side (<c>to-_night_</c>, <c>_too_-too</c>), or <see langword="null"/>.</param>
+    /// <returns>The offsets of the markers, or <see langword="null"/> when there is none.</returns>
+    private static HashSet<int>? FindEmphasisMarkers(string text, out HashSet<int>? joiners)
+    {
+        joiners = null;
+        var first = text.IndexOf('_', StringComparison.Ordinal);
+        if (first < 0)
+        {
+            return null;
+        }
+
+        HashSet<int>? markers = null;
+        HashSet<int>? hyphens = null;
+        var open = -1;
+        for (var i = first; i >= 0; i = text.IndexOf('_', i + 1))
+        {
+            var before = i > 0 ? text[i - 1] : '\0';
+            var after = i + 1 < text.Length ? text[i + 1] : '\0';
+            var startsWord = before == '\0' || char.IsWhiteSpace(before) || EmphasisOpeners.Contains(before, StringComparison.Ordinal);
+            var endsWord = after == '\0' || char.IsWhiteSpace(after) || EmphasisClosers.Contains(after, StringComparison.Ordinal);
+            if (startsWord && char.IsLetterOrDigit(after))
+            {
+                open = i;
+            }
+            else if (startsWord && after is '\u2014' or '\u2013' or '\u201C' or '\u2018' or '"' or '\'' or '(')
+            {
+                // A leading marker before a dash or an opening quote is never an identifier: it counts without a trailing one
+                Add(ref markers, ref hyphens, text, i);
+                open = i;
+            }
+            else if (endsWord && char.IsLetterOrDigit(before) && open >= 0 && i - open <= MaxEmphasisSpan)
+            {
+                Add(ref markers, ref hyphens, text, open);
+                Add(ref markers, ref hyphens, text, i);
+                open = -1;
+            }
+            else if (endsWord && EmphasisEnders.Contains(before, StringComparison.Ordinal))
+            {
+                if (open >= 0 && i - open <= MaxEmphasisSpan)
+                {
+                    Add(ref markers, ref hyphens, text, open);
+                }
+
+                Add(ref markers, ref hyphens, text, i);
+                open = -1;
+            }
+        }
+
+        joiners = hyphens;
+        return markers;
+    }
+
+    /// <summary>
+    ///     Adds a marker, and the hyphen that joins it to a word on its other side.
+    /// </summary>
+    /// <param name="markers">The markers; created on first use.</param>
+    /// <param name="hyphens">The joining hyphens; created on first use.</param>
+    /// <param name="text">The original text.</param>
+    /// <param name="index">The offset of the marker.</param>
+    private static void Add(ref HashSet<int>? markers, ref HashSet<int>? hyphens, string text, int index)
+    {
+        var before = index > 0 ? text[index - 1] : '\0';
+        var after = index + 1 < text.Length ? text[index + 1] : '\0';
+        markers ??= [];
+        if (!markers.Add(index))
+        {
+            return;
+        }
+
+        // to-_night_ and _too_-too: the hyphen between a word and a marker only separates the two words in the view
+        if (before == '-' && index >= 2 && char.IsLetterOrDigit(text[index - 2]))
+        {
+            (hyphens ??= []).Add(index - 1);
+        }
+        else if (after == '-' && index + 2 < text.Length && char.IsLetterOrDigit(text[index + 2]))
+        {
+            (hyphens ??= []).Add(index + 1);
+        }
+    }
+
     /// <summary>
     ///     Prepares a text for classification.
     /// </summary>
@@ -91,9 +196,29 @@ internal static class TextPreparer
         ArgumentNullException.ThrowIfNull(text);
         char[]? view = null;
         List<InvisibleRun>? runs = null;
+        var markers = FindEmphasisMarkers(text, out var joiners);
         for (var i = 0; i < text.Length; i++)
         {
-            var kind = Fold(text, i, out var folded);
+            // A joiner (the hyphen of to-_night_) only shows as a space, so the words around it stay apart; the text keeps it
+            if (joiners is not null && joiners.Contains(i))
+            {
+                view ??= text.ToCharArray();
+                view[i] = ' ';
+                continue;
+            }
+
+            char folded;
+            InvisibleKind kind;
+            if (markers is not null && markers.Contains(i))
+            {
+                kind = InvisibleKind.Markup;
+                folded = ' ';
+            }
+            else
+            {
+                kind = Fold(text, i, out folded);
+            }
+
             if (folded == text[i])
             {
                 continue;
@@ -109,13 +234,14 @@ internal static class TextPreparer
             // Consecutive invisible characters of one kind are one run, so each run becomes one span
             runs ??= [];
             var isSpace = kind == InvisibleKind.Space;
-            if (runs.Count > 0 && runs[^1].End == i && runs[^1].IsSpace == isSpace)
+            var isMarkup = kind == InvisibleKind.Markup;
+            if (runs.Count > 0 && runs[^1].End == i && runs[^1].IsSpace == isSpace && runs[^1].IsMarkup == isMarkup)
             {
                 runs[^1] = runs[^1] with { Length = runs[^1].Length + 1 };
             }
             else
             {
-                runs.Add(new InvisibleRun(i, 1, isSpace));
+                runs.Add(new InvisibleRun(i, 1, isSpace, isMarkup));
             }
         }
 
@@ -146,6 +272,9 @@ internal static class TextPreparer
 
         /// <summary>A character that is spoken as one space.</summary>
         Space,
+
+        /// <summary>A paired emphasis marker that is spoken as nothing.</summary>
+        Markup,
     }
 
     /// <summary>

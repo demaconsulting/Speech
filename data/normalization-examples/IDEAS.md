@@ -68,7 +68,8 @@ matches decides, and the last rule of every group is the default.
 - **Output**: The inner text; a link says its text and not its URL; table cells are separated by commas; a heading is
   its text.
 - **Also**: Dot leaders before a figure are dropped; a ditto mark repeats the word above it (`” ` after `10 days`
-  "days").
+  "days"). Underscore emphasis (`_word_`, `_several words_`, also `‘_My_,`, `to-_night_`, `Wrong._`) is dropped by the
+  prepare stage (rule P-03, R60); an underscore inside a word (`snake_case`, `__init__`) is an identifier (I-17).
 - **Decided by**: T-12.
 - **Coverage**: 34 rows (0.3%); flagged: 0 conflict, 0 misfit, 0 partial.
 - **Examples**:
@@ -1389,8 +1390,8 @@ clear.
 ### T-08 A letter or short word after a number, or in an address
 
 0. Counted units in a row (`5h 30m 15s`, `1h30m`) -> duration (I-27, Q35). This is tested before the rules below.
-1. An identifier head before (L-10: `Runway`, `Room`, `Type`, `Model`, `Block`, `Pad`, `Bay`, `Complex`, `cell`, `wing`)
-   -> the letter stays a letter (I-23).
+1. An identifier head before (L-10: `Runway`, `Room`, `Type`, `Model`, `Block`, `Pad`, `Bay`, `Complex`, `cell`, `wing`),
+   or a street word after (`221B Baker Street`, R60) -> the letter stays a letter (I-23).
 2. The token is on the K name list (L-18: race, resolution, memory size) -> a name with the letter spelled (I-32).
 3. `in`: before a dimension word, after `a` plus a number before a noun, or at a clause end -> inches (I-31);
    otherwise the word.
@@ -1441,7 +1442,8 @@ clear.
 6. A place name on L-04 (`St. Louis`, `St. Paul`, `Ft. Worth`, `Mt. Rainier`) -> Saint, Fort or Mount (I-46). After a
    street name and before a capital, `St.` and `Dr.` -> street type (I-52); before a capitalized name otherwise ->
    title or Saint (I-46); `Co.` between a place and a state -> County; `No.` before a number, a Roman numeral or
-   after `the` -> "number" (I-13, R45); a sentence-initial `No.` with no number -> the word "no".
+   after `the` -> "number" (I-13, R45); a sentence-initial `No.` with no number -> the word "no". A lower-case weekday
+   word with a period (`she sat.`, `the sun.`) is the word; only before a month or a number is it the day (R60).
 7. On the established-form or acronym-word list (L-01) -> that form (I-49); the dotted form of an established word
    (`O.K.`) -> letters.
 8. On the initialism list (L-02) or dotted capitals -> letters (I-49); a single middle initial loses its period.
@@ -1469,7 +1471,8 @@ clear.
 
 ### T-12 Marks, brackets and symbols
 
-1. A line-start list label (`1.`, `(a)`, `II.`, a bullet) -> label (I-07); a `#` and a space at the start of a line
+1. A line-start list label (`1.`, `(a)`, `II.`, a bullet) -> label (I-07); a lone `C`, `D`, `L` or `M` after prose is a
+   letter, not a label (`an unassuming D. But`, R60); a `#` and a space at the start of a line
    is a heading marker and silent, also before a number (I-02, R49); `#5` glued to a number, and `#` inside a
    sentence, follow I-54 ("number five").
 2. A mark that is itself named in the sentence (a legend) -> spoken (I-04).
@@ -1516,7 +1519,8 @@ clear.
 
 1. A `$n` shell argument -> code dialect "dollar n" (T-14).
 2. A currency sign or code, or a price verb with two decimals (R17) -> currency (I-29); with a euro sign, a comma
-   followed by two digits is a decimal and followed by three digits is a thousands separator.
+   followed by two digits is a decimal and followed by three digits is a thousands separator. A whole amount before a
+   noun is singular (`a £300 loan`), but not before a participle or a past-tense verb (`only £300 borrowed money`, R60).
 3. `%` between two numbers with spaces -> modulo (I-44).
 4. `%`, `percent`, `per mille` -> percent (I-30).
 5. A listed unit symbol -> measure (I-31); a pace `5'30" per mile` -> duration (I-27).

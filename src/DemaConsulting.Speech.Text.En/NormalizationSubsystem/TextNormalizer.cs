@@ -654,8 +654,12 @@ internal sealed class TextNormalizer
                     // A zero-width space or soft hyphen is spoken as nothing; a joiner between two letters as one space
                     var spoken = run.IsSpace ? " " : string.Empty;
                     var kind = run.IsSpace ? NormalizationKind.Symbol : NormalizationKind.Dropped;
-                    var rule = run.IsSpace ? TextPreparer.SpaceRuleId : TextPreparer.DropRuleId;
-                    _builder.Add(new NormalizedSpan(run.Start, run.Length, spoken, kind) { IdeaId = "I-01", RuleId = rule });
+                    var rule = run.IsMarkup ? TextPreparer.MarkupRuleId : TextPreparer.DropRuleId;
+                    if (run.IsSpace)
+                    {
+                        rule = TextPreparer.SpaceRuleId;
+                    }
+                    _builder.Add(new NormalizedSpan(run.Start, run.Length, spoken, kind) { IdeaId = run.IsMarkup ? "I-02" : "I-01", RuleId = rule });
                 }
             }
         }

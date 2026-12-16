@@ -432,13 +432,11 @@ ex-004525	numeric : a quoted four-digit number is read as a year (seventeen fort
 ex-004536	apostrophe or quote spelling: the ideal writes a straight apostrophe for a curly one (it’s -> it's) in these rows while 39 rows keep U+2019; or a closing quote after an abbreviation period is dropped; the majority keeps the text as written
 ex-004563	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
 ex-004565	a decimal point inside a quoted number (‘3.37 from left’): the opening single quote glues to the number; classifier shape
-ex-004570	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004590	a ditto mark after a number in a table of travel times means 'days' (also ex-004431): a context-only reading with no general rule
 ex-004611	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004631	numeric idea (I-31), or numeric context decides
 ex-004635	numeric idea (I-11), or numeric context decides
 ex-004636	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-004645	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004666	(text family): em dash or double hyphen glued to numbers (1542.--It, 1857--an, $50--if) in the classifier
 ex-004668	shouted run: weekday/month/unit abbreviations in capitals, N.N and units in forecasts, numeric readings of the line ; the word side needs the shouted-run notion in the sentence-break policy (e.g. ex-007708 THE OR. is spelled O R, ex-007806 numbers stay digits-free in capitals)
 ex-004691	numeric : 3rd of March keeps its article ('the third of March')
@@ -814,7 +812,6 @@ ex-007361	numeric idea (I-09), or numeric context decides
 ex-007393	address unit words and street numbers: Saint/Street, floor and suite numbers read by the number rules
 ex-007394	address unit words and street numbers: Saint/Street, floor and suite numbers read by the number rules
 ex-007414	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
-ex-007418	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007420	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007421	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007425	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape (e.g. ex-000041 'Fig. leaves fall' stays Fig., ex-002231 'Fig. It' expands)

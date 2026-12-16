@@ -892,8 +892,8 @@ internal static class DecisionTable
             return duration;
         }
 
-        // T-08.1 An identifier head before: the letter stays a letter (I-23)
-        if (IsLetteredIdentifier(sign, number, suffix) && HasLetterHeadBefore(cue, index))
+        // T-08.1 An identifier head before, or a street word after (221B Baker Street): the letter stays a letter (I-23, R60)
+        if (IsLetteredIdentifier(sign, number, suffix) && (HasLetterHeadBefore(cue, index) || IsStreetNumber(cue, index)))
         {
             return Spoken(piece, "I-23", "T-08.1", TechnicalReadings.DesignationComponent(number) + " " + Verbalizers.Letters(suffix));
         }
