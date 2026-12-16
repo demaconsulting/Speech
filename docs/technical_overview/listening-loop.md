@@ -144,6 +144,11 @@ and categories as the Proofreader would give them. Write the context-dependent f
 `artifacts/<story>-text-review-context.tsv` (columns `sentence_index sentence word reading note defining_line`); they
 are for the owner to read and are not flags.
 
+**Clean-room cases.** Any source may be read, copyrighted or not, but its wording is never committed. Each finding
+becomes original cases for the corpus and the tests: a minimal sentence that isolates the problem, two or three
+variants with another number, case or punctuation, and a near-miss that must not change. Mark the provenance of such
+rows `machine-review-<yyyyMMdd>; clean-room`.
+
 ## Listen
 
 The listening tool is `tools/DemaConsulting.Speech.Proofreader`, a desktop application for developers. It is never
