@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Developer tool (never packed, never shipped): reads whole stories and prints only the rows of the English
+         front end that a listener could object to (normalized spans, guessed pronunciations, uncertain heteronym
+         readings), so an agent can review a story at machine speed instead of by ear. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>DemaConsulting.Speech.TextReview</RootNamespace>
+    <AssemblyName>DemaConsulting.Speech.TextReview</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+
+    <!-- Code Quality Configuration (mirrors the Text.En trainer tool) -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+  </PropertyGroup>
+
+  <!-- Code Analysis Dependencies -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.401">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.35.0.4138">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- The libraries whose output the tool reviews: the sentence chunker, the English text analysis and the phonemizer. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DemaConsulting.Speech\DemaConsulting.Speech.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Speech.Text.En\DemaConsulting.Speech.Text.En.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Speech.Phonemes.En\DemaConsulting.Speech.Phonemes.En.csproj" />
+  </ItemGroup>
+
+  <!-- The Proofreader's non-GUI text units are compiled into this tool (the Proofreader is a WinExe that cannot be
+       referenced), so the sentences, and their numbers, are exactly the ones the Proofreader plays and flags. -->
+  <ItemGroup>
+    <Compile Include="..\DemaConsulting.Speech.Proofreader\Text\SentenceSplitter.cs" Link="Proofreader\SentenceSplitter.cs" />
+    <Compile Include="..\DemaConsulting.Speech.Proofreader\Text\ProofreadSentence.cs" Link="Proofreader\ProofreadSentence.cs" />
+    <Compile Include="..\DemaConsulting.Speech.Proofreader\Text\MarkdownStripper.cs" Link="Proofreader\MarkdownStripper.cs" />
+  </ItemGroup>
+
+</Project>

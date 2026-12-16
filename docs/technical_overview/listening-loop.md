@@ -7,7 +7,9 @@ Work in the checkout you are in; the commands use its own files. Use net10.0 onl
 
 ```pwsh
 pwsh ./scripts/corpus.ps1 -Explain "the flagged sentence"  # ~10 s: rule id, code line, IDEAS.md section, data rows
-                                                           # (shows no phonemes: a phoneme flag is read in -Tests g2p; on a build error it prints the error once per sentence)
+                                                           # (one sentence per call, so loop a file of sentences with -NoBuild after the first; a
+                                                           # smart quote cannot be typed in a pwsh string, read the sentence from a UTF-8 file)
+                                                           # (shows no phonemes: for a phoneme flag run `scripts/review.ps1 -File words.txt -All` and read the `word` rows, source and phones; on a build error it prints the error once per sentence)
 pwsh ./scripts/corpus.ps1                                  # ~15 s: the whole corpus; prints only the rows that moved
 pwsh ./scripts/corpus.ps1 -Tests normalizer                # ~90 s: the corpus, then the tests of a normalizer change
 pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of a Phonemes.En change (no corpus)
@@ -39,7 +41,13 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
   Category"; this is the one fix that needs the trainer's data and model checks. Rows first, in their own commit:
   `train.tsv` (next id `syn4-n`), `synthetic-provenance.tsv`, a `regression.tsv` row for the flag, an analyzer test it
   points to, `gaps-v4.tsv` counts and the `MANIFEST.tsv` hashes (`trainer check-data` prints the expected values; edit
-  them in). Then, in a mechanical commit, `train`, `evaluate --flips-against <the old heteronyms.bin>` (only the word
+  them in; the data README is pinned there too, and its row counts and the RUN-LOG entry are written by hand). Put the
+  new analyzer test at the END of `EnglishTextAnalyzerReadingTests.cs`: the `ref` column of `regression.tsv` names test
+  line numbers, and a test inserted above them moves every one. Write a few rows of the contrasting reading as well
+  (a present row that repeats the flagged words turned the flag worse), then read `evaluate --flips-against`: a broken
+  row of the word in another set is a tie to judge, and a Kokoro or Piper golden (`-Tests normalizer` names it) that
+  pinned the old reading is edited by hand, symbols and token ids (a symbol's id is read from any other golden row).
+  Then, in a mechanical commit, `train`, `evaluate --flips-against <the old heteronyms.bin>` (only the word
   may flip), `evaluate --gate`, `train --check`, `evaluate --write`, `evaluate --check --gate`: about five minutes
   (README of the trainer).
 - An acronym or initialism read as a word, or spelled wrongly: `Resources/normalization/acronyms.tsv` (`EEG`, `ALS`).
@@ -74,7 +82,7 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
 - **Kokoro model package code** (not the front end): the Kokoro tests in full, including `Generate_Real*`.
 
 **Documentation rule.** Owner decisions and examples are recorded in `data/normalization-examples/CONVENTIONS.md` (a
-`### Rn:` block; the next free number is `R59`; the corpus test reads the defined ids from that file, so no test edit is
+`### Rn:` block; the next free number is `R61`; the corpus test reads the defined ids from that file, so no test edit is
 needed) and in the corpus rows. A new decision-table rule id must also be in the `IDEAS.md` catalog, which
 `SpecConsistencyTests` enforces. Requirements, design and verification documents are per software item (a unit or a
 file), never per rule: touch them only when the responsibility or interface of an item changes. Do not write a plan
@@ -100,6 +108,41 @@ rendering rules, lock the flagged sentence in the regression overlay or a golden
 class in the listening findings archive, run the quality gate, golden
 tests, regression overlay and check commands, ship, and listen again with new
 text](technical-overview-listening-loop.svg)
+
+## Machine review
+
+Before anyone listens, an agent can read the front end's output for a whole story. The review tool
+(`tools/DemaConsulting.Speech.TextReview`) splits the text into the sentences the Proofreader plays, runs each through
+the front end as the voices do, and prints only the risky rows as TSV: seconds for a 10,000-word story.
+
+```pwsh
+pwsh ./scripts/review.ps1 -File story.md -Out artifacts/story-review.tsv   # -Threshold 0.95 or -AllHeteronyms looks harder
+```
+
+The `kind` of a row says what to check: `normalized` (a number, symbol, abbreviation, hyphenation or capitals read
+another way: `source_text`, `reading`, `rule`), `guessed-pronunciation` (a word outside the lexicon, corrections and
+additions: `phonemes`, `phoneme_source`) and `heteronym` (the chosen sense, its runner-up and `confidence`). The columns
+are in the tool's README; `sentence_index` is the Proofreader's sentence number.
+
+**Judging the rows.** The normalizer works sentence by sentence and perfection is not the goal. For each row ask what a
+careful reader of that sentence alone would say:
+
+- **Sentence-local:** the right reading is knowable from the sentence itself (`St.` after `221B Baker` is Street, a
+  `1,250` before `pounds` is a count). A wrong reading is flagged and then fixed on the fast path.
+- **Context-dependent:** the right reading is knowable only from other lines of the story (an abbreviation or code
+  defined earlier, a name spelled out in another paragraph). It is logged, with the defining line quoted, and is NOT
+  fixed: no special-case rule is added for it.
+
+**Writing the flags.** Write the sentence-local findings to `artifacts/<story>-text-review-flags-<yyyyMMdd-HHmmss>.tsv`
+in the Proofreader's export format (columns `id sentence span word category note model settings readings phonemes
+sentence_index`, see the Proofreader README, "TSV export"): copy `sentence`, `span` (`start-end`), `readings`
+(`word=reading(confidence)`), `phonemes` and `sentence_index` from the review row; `word` is the source text; `category`
+is `normalization` for a `normalized` row, `mispronounced-word` for a `guessed-pronunciation` row and
+`wrong-heteronym` for a `heteronym` row; `model` is `text-review`; `settings` is empty; `note` says what is wrong and
+what the right reading is. Number the flags from 1. The fast path above takes the file from there, with the sentences
+and categories as the Proofreader would give them. Write the context-dependent findings to
+`artifacts/<story>-text-review-context.tsv` (columns `sentence_index sentence word reading note defining_line`); they
+are for the owner to read and are not flags.
 
 ## Listen
 
@@ -230,7 +273,7 @@ change moved. Take the case through these steps:
    - **(b) A new owner convention** in `data/normalization-examples/CONVENTIONS.md`, a `Qn` or `Rn` decision that
      changes labels. `R49` is one: a leading `#` and a space at the start of a line is a silent heading marker
      (`# 5 Results` is `Five Results`). It is a block with a **Decision** and **Examples**, the rows it relabels get
-     `convention:R49` in `basis`, and the next free number is `R59`.
+     `convention:R49` in `basis`, and the next free number is `R61`.
    - **(c) A new decision-table rule**: a named predicate in `NumericFacts` or `WordFacts`, a reading in the
      `*Readings` files and a rule block in `DecisionTable.cs`, documented in `data/normalization-examples/IDEAS.md`
      with its precedence. Rule `T-01.2` reads a round hundred before a counted noun as "N hundred" (`1500 people` is

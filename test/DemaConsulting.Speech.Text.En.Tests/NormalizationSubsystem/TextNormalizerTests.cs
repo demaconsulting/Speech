@@ -177,6 +177,25 @@ public sealed class TextNormalizerTests
         AssertContract(mark);
     }
 
+    /// <summary>Proves paired underscore emphasis markers are dropped by rule P-03 (R60) and that identifiers keep their underscores.</summary>
+    [Fact]
+    public void NormalizationEngine_Normalize_UnderscoreEmphasis_IsDroppedAndIdentifiersAreKept()
+    {
+        // Act
+        var plain = Normalize("You have _carte blanche_.");
+        var hyphens = Normalize("to-_night_ and _too_-too");
+        var punctuation = Normalize("‘_My_, how sweet!’ Wrong._");
+        var identifiers = Normalize("Set snake_case, __init__ and _private.");
+
+        // Assert
+        Assert.Equal("You have carte blanche.", plain.ApplySpokenForms());
+        Assert.All(plain.Spans, span => Assert.Equal(new NormalizedSpan(span.Start, 1, string.Empty, NormalizationKind.Dropped) { IdeaId = "I-02", RuleId = "P-03" }, span));
+        Assert.Equal("to-night and too-too", hyphens.ApplySpokenForms());
+        Assert.Equal("‘My, how sweet!’ Wrong.", punctuation.ApplySpokenForms());
+        Assert.Equal("Set snake underscore case, underscore underscore init underscore underscore and underscore private.", identifiers.ApplySpokenForms());
+        AssertContract(hyphens);
+    }
+
     /// <summary>Proves a numeric shape beyond the size limits is left as written and counted as a fallback, not thrown on.</summary>
     [Fact]
     public void NormalizationEngine_Normalize_NumberBeyondTheLimits_IsCountedAsAFallback()

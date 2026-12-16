@@ -90,9 +90,9 @@ generalization	gen-0088	read:syntax	novel-construction	-	no	read.past	read.past	
 generalization	gen-0089	read:syntax	novel-construction	-	no	read.past	read.past	read.past	no
 generalization	gen-0090	read:syntax	novel-construction	-	no	read.past	read.past	read.past	no
 generalization	gen-0091	read:instruction	novel-vocabulary	-	yes	read.present	read.present	read.present	no
-generalization	gen-0092	read:instruction	novel-vocabulary	-	yes	read.present	read.past	read.past	no
+generalization	gen-0092	read:instruction	novel-vocabulary	-	yes	read.present	read.present	read.present	no
 generalization	gen-0093	read:instruction	novel-vocabulary	-	no	read.present	read.past	read.past	no
-generalization	gen-0094	read:scholarship	novel-vocabulary	-	no	read.present	read.present	read.present	no
+generalization	gen-0094	read:scholarship	novel-vocabulary	-	no	read.present	read.past	read.past	no
 generalization	gen-0095	read:scholarship	novel-vocabulary	-	no	read.present	read.past	read.past	no
 generalization	gen-0096	read:scholarship	novel-construction	-	yes	read.present	read.present	read.present	no
 generalization	gen-0097	read:syntax	novel-construction	-	no	read.present	read.present	read.present	no
@@ -290,7 +290,7 @@ regression	reg-0046	golden-pipeline	-	no	-	record.verb	record.verb	record.verb	n
 regression	reg-0047	golden-pipeline	-	no	-	live.verb	live.verb	live.verb	no
 regression	reg-0048	golden-pipeline	-	no	-	concert.noun	concert.noun	concert.noun	no
 regression	reg-0049	golden-pipeline	-	no	-	live.adj	live.adj	live.adj	no
-regression	reg-0050	golden-pipeline	-	no	-	read.present	read.past	read.past	no
+regression	reg-0050	golden-pipeline	-	no	-	read.present	read.present	read.present	no
 regression	reg-0051	golden-pipeline	-	no	-	read.past	read.past	read.past	yes
 regression	reg-0052	golden-pipeline	-	no	-	wind.air	wind.air	wind.air	no
 regression	reg-0053	golden-pipeline	-	no	-	wind.coil	wind.coil	wind.coil	no
@@ -885,3 +885,6 @@ regression	reg-0648	golden-readings	-	no	-	id.psyche	id.psyche	id.psyche	no
 regression	reg-0649	listening	-	no	-	present.adj-noun	present.adj-noun	present.adj-noun	no
 regression	reg-0650	listening	-	no	-	resume.verb	resume.verb	resume.verb	no
 regression	reg-0651	listening	-	no	-	live.adj	live.adj	live.adj	no
+regression	reg-0652	listening	-	no	-	read.past	read.past	read.past	no
+regression	reg-0653	listening	-	no	-	read.past	read.past	read.past	no
+regression	reg-0654	listening	-	no	-	put.verb	put.verb	put.verb	no

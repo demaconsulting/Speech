@@ -29,7 +29,7 @@ recorded per file and per row. Nothing here is legal advice.
 | [extension-candidates.tsv](extension-candidates.tsv) | 61 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S); rank 61 is `id`, proposed by a listening finding and not by a corpus count | CC0-1.0 |
 | [extension-decisions.tsv](extension-decisions.tsv) | 61 | the decision per candidate (add or defer) with the CMUdict evidence | CC0-1.0 |
 | [leakage-report.tsv](leakage-report.tsv) | 96 | per evaluation set and split: exact, near-duplicate and 5-gram overlap counts | CC0-1.0 |
-| [regression.tsv](regression.tsv) | 643 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
+| [regression.tsv](regression.tsv) | 647 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
 | [generalization.tsv](generalization.tsv) | 242 | the blind generalization test set: 13 target words, 64 families, 135 `novel-vocabulary` and 107 `novel-construction` rows, 80 rows the curated cues cannot solve (see "Evaluation Overlays") | CC0-1.0 |
 | [cluster-sources.tsv](cluster-sources.tsv) | 336 | the public-domain corpus: every candidate Project Gutenberg book with its US public-domain basis, mirror URL and, for the 280 used books, the SHA-256 and size of its normalized body; 45 development and holdout books excluded and 11 domain candidates rejected, each with the reason; for every domain book, the publication year and its evidence (see "Public-Domain Corpus") | CC0-1.0 |
 | [cluster-removals.tsv](cluster-removals.tsv) | 6 | the corpus sentences the leakage audit removed, by book, paragraph, sentence and SHA-256 (no text) | CC0-1.0 |
@@ -164,6 +164,11 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   of the blind audit, and the external leakage check was not run for them. The two flagged sentences are not training rows, and `check-data` proves the separation
   of every (reading, template) pair. Retraining with them changes the stored weights of the two words `present` and `resume` only (`evaluate --flips-against`
   lists no other word). The four affected rows of `gaps-v4.tsv` were recounted.
+- **Eighth batch**: 23 rows, all `train` (2026-12-15), numbered `syn4-680` to `syn4-702` with `source` `synthetic-v4`, in the batches `syn4-<reading>-bw1`: 10 `read.past`
+  (*The letter read in a hurried hand*, *we had all three read*), 7 `read.present` (the contrast, with a pronoun or plural subject), 6 `put.verb` (*putting to death*,
+  *putting on a coat*). Written by the maintainer's coding agent after the machine review of five public-domain Gutenberg stories flagged *It read in this fashion*, *we had
+  all three read this epistle* and *putting to death* (regression overlay `reg-0652` to `reg-0654`). **They were written knowing the failing sentences, so they are not
+  independent evidence.** The groups `read` and `put` only were refitted; `gaps-v4.tsv` was recounted.
 
   Rows of the training file may be added at any position and in any order: the fit sorts the rows by id and fits every headword from its own rows, so the order of
   `train.tsv` is not part of the model and the file is an ordinary editable file. **Isolation:** the stored weights of a
@@ -249,7 +254,7 @@ findings). The protocol and the pre-registered use of both are in the trainer's 
 subsystem (PR A)". Since the cleanup after PR B both are gate sets of the trainer's statistical quality gate, with the
 two holdouts (`evaluate --gate`; thresholds and figures in `docs/evaluation/text-en/README.md`).
 
-### Regression overlay: 643 rows
+### Regression overlay: 647 rows
 
 `regression.tsv` (`id lemma reading_id sentence start end origin ref seen_in_training license`) collects the sentences the
 model has to keep getting right. Every row refers to where it comes from (`origin` and `ref`):

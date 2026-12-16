@@ -106,6 +106,9 @@
     <!-- The repository-only trainer tool trains and evaluates the heteronym model with this
          library's own feature extractor, scoring and model format instead of a copy of them. -->
     <InternalsVisibleTo Include="DemaConsulting.Speech.Text.En.Trainer" />
+    <!-- The repository-only text review tool reads the rule id of every normalization span and the runner-up of every
+         heteronym reading through the internal explain API instead of widening the public one. -->
+    <InternalsVisibleTo Include="DemaConsulting.Speech.TextReview" />
     <!-- The command-line tool's analyze command explains an analysis (spans with their idea and rule, heteronym
          readings with their evidence) through the internal explain API instead of widening the public one. -->
     <InternalsVisibleTo Include="DemaConsulting.Speech.Cli" />

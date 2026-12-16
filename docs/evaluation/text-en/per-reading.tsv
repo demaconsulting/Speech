@@ -40,8 +40,8 @@ dev	bow.bend	6	5	8333	6
 dev	desert.verb	6	5	8333	4
 dev	increment.verb	6	5	8333	0
 dev	mate.companion	6	5	8333	6
-dev	read.present	18	15	8333	0
 dev	use.habitual	24	20	8333	24
+dev	read.past	20	17	8500	20
 dev	axis.plural	7	6	8571	0
 dev	bow.weapon	7	6	8571	0
 dev	combat.noun	7	6	8571	6
@@ -63,13 +63,13 @@ dev	reject.verb	8	7	8750	7
 dev	replicate.verb	8	7	8750	7
 dev	axe.tool	9	8	8889	9
 dev	moderate.verb	9	8	8889	8
+dev	read.present	18	16	8889	0
 dev	compress.verb	10	9	9000	9
 dev	deliberate.verb	10	9	9000	10
 dev	dive.past	10	9	9000	9
 dev	entrance.verb	10	9	9000	8
 dev	incense.verb	10	9	9000	9
 dev	incorporate.verb	10	9	9000	10
-dev	read.past	20	18	9000	20
 dev	alternate.adj-noun	11	10	9091	11
 dev	confederate.adj-noun	11	10	9091	10
 dev	minute.tiny	11	10	9091	3
@@ -400,10 +400,9 @@ holdout-independent	bow.weapon	5	1	2000	0
 holdout-independent	august.name	5	2	4000	0
 holdout-independent	bass.fish	5	2	4000	5
 holdout-independent	number.noun	5	2	4000	5
-holdout-independent	put.verb	5	2	4000	5
 holdout-independent	sewer.seamstress	5	2	4000	0
 holdout-independent	concert.verb	5	3	6000	2
-holdout-independent	read.present	5	3	6000	0
+holdout-independent	put.verb	5	3	6000	5
 holdout-independent	affect.psych	5	4	8000	3
 holdout-independent	axis.plural	5	4	8000	0
 holdout-independent	construct.noun	5	4	8000	4
@@ -428,6 +427,7 @@ holdout-independent	pasty.noun	5	4	8000	3
 holdout-independent	primer.paint	5	4	8000	5
 holdout-independent	produce.noun	5	4	8000	2
 holdout-independent	putt.verb	5	4	8000	0
+holdout-independent	read.present	5	4	8000	0
 holdout-independent	reading.town	5	4	8000	1
 holdout-independent	record.noun	5	4	8000	4
 holdout-independent	recount.again	5	4	8000	5
@@ -988,7 +988,6 @@ regression	life.plural	1	0	0	0
 regression	sewer.seamstress	1	0	0	0
 regression	affect.verb	2	1	5000	1
 regression	bass.music	4	3	7500	0
-regression	read.present	7	6	8571	0
 regression	id.psyche	16	14	8750	0
 regression	tear.rip	8	7	8750	7
 regression	id.identifier	21	20	9524	21
@@ -1299,11 +1298,12 @@ regression	project.noun	2	2	10000	2
 regression	project.verb	2	2	10000	2
 regression	protest.noun	1	1	10000	1
 regression	protest.verb	1	1	10000	1
-regression	put.verb	1	1	10000	1
+regression	put.verb	2	2	10000	2
 regression	putt.verb	1	1	10000	0
 regression	ravel.composer	1	1	10000	1
 regression	ravel.tangle	1	1	10000	1
-regression	read.past	16	16	10000	16
+regression	read.past	18	18	10000	18
+regression	read.present	7	7	10000	0
 regression	reading.act	1	1	10000	1
 regression	reading.town	1	1	10000	0
 regression	rebel.noun	1	1	10000	1

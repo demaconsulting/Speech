@@ -1833,10 +1833,23 @@ internal static class NumericReadings
             return companion;
         }
 
-        var words = IsZero(fraction) && NounFollows(cue, index, index)
+        var words = IsZero(fraction) && NounFollows(cue, index, index) && !IsParticipleAfterBareAmount(cue, index)
             ? Verbalizers.Cardinal(wholeOrZero) + " " + currency.MajorSingular
             : Money(currency, whole, fraction);
         return Say("I-29", "T-15.2", NormalizationKind.Currency, piece.Start, piece.Length, sign + words);
+    }
+
+    /// <summary>
+    ///     Tells whether the word after a currency amount is a past participle or past-tense verb and no determiner stands before the amount (<c>only £300 borrowed money</c>,
+    ///     <c>the other £300 represented my keep</c>): the amount is a plain amount, so the currency is plural (R60). <c>a £300 borrowed sum</c> keeps the singular of a compound adjective.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the amount piece.</param>
+    private static bool IsParticipleAfterBareAmount(CueContext cue, int index)
+    {
+        var next = cue.Next(index);
+        return next >= 0 && cue[next].Shape == PieceShape.Word && cue.Word(next).Length > 4 && cue.Word(next).EndsWith("ed", StringComparison.Ordinal)
+            && !cue.PreviousIs(CueGroup.Determiner, index);
     }
 
     /// <summary>

@@ -559,6 +559,13 @@ internal static class WordReadings
         // A weekday before a month (Sun. Mar. 5) is part of the date: its period never ends a sentence
         var next = WordAfter(cue, index + 2);
         var beforeMonth = entry.Kind == CalendarKind.Weekday && next >= 0 && NumericFacts.IsMonthName(cue, cue.Word(next));
+
+        // A lower-case weekday word (she sat. he sun.) is a day only in a date context: before a month or a number (R60)
+        if (entry.Kind == CalendarKind.Weekday && char.IsLower(cue.Word(index)[0]) && !beforeMonth && !(next >= 0 && char.IsAsciiDigit(cue.Text[cue[next].Start])))
+        {
+            return false;
+        }
+
         reading = Abbreviation(cue, index, true, "I-46", "T-10.6", entry.Canonical, beforeMonth ? AbbreviationRole.Prefix : AbbreviationRole.Suffix);
         return true;
     }

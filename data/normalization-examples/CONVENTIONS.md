@@ -13,7 +13,7 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should verify,
-and a last group (`R44` to `R58`, owner decisions of the third review, the proofreader flags and the thousand reading of
+and a last group (`R44` to `R60`, owner decisions of the third review, the proofreader flags and the thousand reading of
 a designation) closes the remaining questions. They refine the first round and **win where the two conflict**; the
 section "Where round 2 overrides round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
@@ -357,7 +357,7 @@ section "Where round 2 overrides round 1" lists the places. A `basis` such as `c
 
 These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
 the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
-decisions) and `R44` to `R58` (owner decisions of the third review, the proofreader flags and the thousand reading of a
+decisions) and `R44` to `R60` (owner decisions of the third review, the proofreader flags and the thousand reading of a
 designation) follow in their own
 sections and refine these rounds.
 
@@ -987,3 +987,48 @@ Their numbers are stable and never reused.
   - Addendum 176-1 → Addendum one seventy six dash one
   - Sections 3-4 → Sections three through four
   - a pace of .0018c → a pace of point zero zero one eight C
+
+### R60: Underscore emphasis, a plain amount of money, a letter in prose, a lettered house number and a lower-case weekday word
+
+- **Decision** (owner, machine review of five Gutenberg stories, 2026-12-15, applying Q33, Q25, Q7 and R5):
+  - **Underscore emphasis is markup and is not spoken** (Q33). Gutenberg plain text and Markdown mark italics as
+    `_word_` or `_several words_`. A leading `_` at the start of a word (after white space, an opening quote or bracket
+    or a dash, and before a letter or digit) and the matching trailing `_` at the end of a word (before white space, a
+    mark or the end, and after a letter, a digit or a sentence mark) are dropped, also next to punctuation and quotes
+    (`‘_My_,`, `_too_-too`, `to-_night_`, `Wrong._`). A trailing marker with no leading one counts after a sentence mark
+    or a closing quote (the sentence splitter cut the italics), and a leading one counts before a dash or an opening
+    quote (`_—All in the Wrong._`). An underscore inside a word (`snake_case`, `MAX_VALUE`, `my_file.txt`), a double one
+    (`__init__`), a lone leading one (`_private`) and the underscores of a path are not emphasis: they keep their
+    identifier reading "underscore" (R14, Q2). The pair may wrap at most 300 characters.
+  - **A plain amount of money is plural for every sign** (Q25): `£300`, `€300`, `¥300` and `$300` are "three hundred
+    pounds", "euros", "yen" and "dollars". The singular of a compound adjective (`a £300 loan`, `a $500 application
+    fee`) stays. A past participle or past-tense verb after the amount (`only £300 borrowed money`, `the other £300
+    represented my keep`) is no noun, so the amount stays plain and plural, unless a determiner stands before it. The
+    common irregular forms (`spent`, `paid`, `sold`, `made`, `bought`, `stolen` and the like) are rows of the
+    `measure-verb` cue list, which makes the amount plain in any position.
+  - **A lone capital letter in prose is a letter name**, never a Roman numeral. A lone `C`, `D`, `L` or `M` with a
+    period is an outline label (`D. Methods`) only at the start of a sentence; after prose (`an unassuming D. But`,
+    `and D. Harry`) it is the letter or an initial. `I`, `V` and `X` keep their readings (R5, Q7).
+  - **A number with a letter before a street word is an identifier**, like a number after `Room` or `Gate` (R56):
+    `221B Baker Street` is "two twenty one B Baker Street", not billions. A magnitude letter with no street word after
+    it stays a magnitude (`5B dollars`).
+  - **A lower-case weekday word with a period is the verb or noun** (`she sat.`, `the sun.`): `sat.`, `sun.`, `wed.`
+    and the other days are weekdays in lower case only before a month or a number (`sun. 5 Mar.`). `Sat.` and `Sun.`
+    keep the day.
+  - The ligatures `æ` and `œ` are folded to `ae` and `oe` before the dictionary lookup (Phonemes.En), so
+    `Encyclopædia`, `antennæ` and `manœuvre` are found.
+- **History**: The Gutenberg italics were read "underscore carte blanche underscore" and broke the hyphenated words
+  around them; the review of the stories found `£300` read "pound" before `borrowed`, `D.` read "five hundred" and
+  `221B` read "billion". The marker is removed in the text preparation (rule `P-03`, idea I-02), so the rest of the
+  engine never sees it; the lettered house number is rule T-08.1, the outline label rule T-12.1 and the weekday
+  abbreviation rule T-10.6.
+- **Examples**:
+  - You have *carte blanche*. → You have carte blanche.
+  - I wish to see you to-*night*, upon business. → I wish to see you to-night, upon business.
+  - Set snake_case and __init__. → Set snake underscore case and underscore underscore init underscore underscore.
+  - only £300 borrowed money → only three hundred pounds borrowed money
+  - a £300 loan → a three hundred pound loan
+  - an unassuming D. But he → an unassuming D. But he
+  - 221B Baker Street → two twenty one B Baker Street
+  - she sat. → she sat.
+  - We met on Sat. 5 Mar. → We met on Saturday the fifth of March.

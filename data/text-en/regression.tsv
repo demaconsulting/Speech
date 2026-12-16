@@ -643,3 +643,6 @@ reg-0648	id	id.psyche	Freud wrote that the id is driven by pleasure while the eg
 reg-0649	present	present.adj-noun	The kit removes the stray signals present in many older radios.	34	41	listening	EnglishTextAnalyzerReadingTests.cs:988	no	CC0-1.0
 reg-0650	resume	resume.verb	[08:46] The service elevator resumes its climb.	29	36	listening	EnglishTextAnalyzerReadingTests.cs:989	no	CC0-1.0
 reg-0651	live	live.adj	The ceremony must be live; a taped replay does nothing.	21	25	listening	EnglishTextAnalyzerReadingTests.cs:1019	no	CC0-1.0
+reg-0652	read	read.past	It read in this fashion:	3	7	listening	EnglishTextAnalyzerReadingTests.cs:1051	no	Public-Domain
+reg-0653	read	read.past	“What a woman—oh, what a woman!” cried the King of Bohemia, when we had all three read this epistle.	82	86	listening	EnglishTextAnalyzerReadingTests.cs:1052	no	Public-Domain
+reg-0654	put	put.verb	Oh! he says the king is coming in triumph; that he is dressed in state; that he has just finished putting to death, with his own hand, a thousand chained Israelitish prisoners!	98	105	listening	EnglishTextAnalyzerReadingTests.cs:1053	no	Public-Domain

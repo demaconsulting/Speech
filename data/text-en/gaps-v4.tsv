@@ -310,12 +310,12 @@ project.noun	151	0	34	46	5	0	0
 project.verb	2	38	4	1	5	0	8
 protest.noun	9	31	4	3	5	0	1
 protest.verb	3	37	5	1	5	0	7
-put.verb	28	32	12	5	5	0	0
+put.verb	28	38	12	5	5	0	0
 putt.verb	0	40	8	0	5	0	10
 ravel.composer	0	40	5	0	5	0	10
 ravel.tangle	0	40	5	0	5	0	10
-read.past	55	34	20	17	5	0	0
-read.present	131	35	18	20	5	0	0
+read.past	55	44	20	17	5	0	0
+read.present	131	42	18	20	5	0	0
 reading.act	86	35	14	29	5	0	0
 reading.town	1	39	5	0	5	0	9
 rebel.noun	22	26	3	3	5	0	0
