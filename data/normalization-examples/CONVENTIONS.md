@@ -1003,7 +1003,9 @@ Their numbers are stable and never reused.
   - **A plain amount of money is plural for every sign** (Q25): `£300`, `€300`, `¥300` and `$300` are "three hundred
     pounds", "euros", "yen" and "dollars". The singular of a compound adjective (`a £300 loan`, `a $500 application
     fee`) stays. A past participle or past-tense verb after the amount (`only £300 borrowed money`, `the other £300
-    represented my keep`) is no noun, so the amount stays plain and plural, unless a determiner stands before it.
+    represented my keep`) is no noun, so the amount stays plain and plural, unless a determiner stands before it. The
+    common irregular forms (`spent`, `paid`, `sold`, `made`, `bought`, `stolen` and the like) are rows of the
+    `measure-verb` cue list, which makes the amount plain in any position.
   - **A lone capital letter in prose is a letter name**, never a Roman numeral. A lone `C`, `D`, `L` or `M` with a
     period is an outline label (`D. Methods`) only at the start of a sentence; after prose (`an unassuming D. But`,
     `and D. Harry`) it is the letter or an initial. `I`, `V` and `X` keep their readings (R5, Q7).

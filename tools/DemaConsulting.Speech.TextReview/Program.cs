@@ -59,6 +59,24 @@ internal static class Program
             return 2;
         }
 
+        if (options.OutputPath is not null)
+        {
+            var output = Path.GetFullPath(options.OutputPath);
+            var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            var clash = options.Files.FirstOrDefault(path => string.Equals(Path.GetFullPath(path), output, comparison));
+            if (clash is not null)
+            {
+                Console.Error.WriteLine($"error: the output file '{options.OutputPath}' is the input file '{clash}'.");
+                return 2;
+            }
+
+            var directory = Path.GetDirectoryName(output);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+        }
+
         var clock = Stopwatch.StartNew();
         var splitter = new SentenceSplitter();
         var reviewer = new SentenceReviewer(options);

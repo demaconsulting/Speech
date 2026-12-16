@@ -68,7 +68,7 @@ internal sealed record ReviewOptions(
                     break;
                 case "--threshold":
                     var text = Value(args, ref i, arg);
-                    if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out threshold) || threshold is < 0 or > 1)
+                    if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out threshold) || !double.IsFinite(threshold) || threshold is < 0 or > 1)
                     {
                         throw new ArgumentException($"--threshold needs a number from 0 to 1, not '{text}'.");
                     }
