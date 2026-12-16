@@ -111,8 +111,9 @@ last in its sentence, where a capitalized next word gets a forced break). Month 
 as `ft.` use the same rule.
 
 **Chunk safety and letter runs.** The speech chunker cuts at white space and at `,`, `;` and `:` without looking at the
-text, so a span never covers white space, a semicolon, or a comma or colon that is not between two ASCII digits (rule
-A5'): the `ChunkSafety` check of the pass cuts a code-like reading at such a character (the colon of a URL stays as
+text, so a span never covers white space, a semicolon, or a comma or colon that is not between two ASCII digits or the
+colon of a scheme or a drive (rule
+A5'): the `ChunkSafety` check of the pass cuts a code-like reading at such a character (the colon of `a: b` stays as
 written, outside every span) and leaves any other reading as written. A replacement that mixes words and spelled letters
 (`Q and A`, `five P M`) is split by `Verbalizers.SplitLetterRuns` so that each run of letters is its own spelled span.
 

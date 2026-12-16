@@ -493,7 +493,7 @@ public sealed class TextNormalizerTests
         Assert.Equal(expected, Normalize(text).ApplySpokenForms());
     }
 
-    /// <summary>Proves a character is a chunk barrier (A5') when it is white space, a semicolon, or a comma or colon that is not directly between two ASCII digits.</summary>
+    /// <summary>Proves a character is a chunk barrier (A5') when it is white space, a semicolon, or a comma or colon that is not directly between two ASCII digits and not the colon of a scheme (<c>https://</c>) or a drive (<c>C:\</c>).</summary>
     /// <param name="text">The text.</param>
     /// <param name="index">The index of the character.</param>
     /// <param name="expected">Whether the character is a barrier.</param>
@@ -501,7 +501,12 @@ public sealed class TextNormalizerTests
     [InlineData("a b", 1, true)]
     [InlineData("a;b", 1, true)]
     [InlineData("a,b", 1, true)]
-    [InlineData("https://x", 5, true)]
+    [InlineData("https://x", 5, false)]
+    [InlineData("ab:cd", 2, true)]
+    [InlineData("http:x", 4, true)]
+    [InlineData("C:\\x", 1, false)]
+    [InlineData("ab C:/x", 4, false)]
+    [InlineData("AB:\\x", 2, true)]
     [InlineData("1,", 1, true)]
     [InlineData(",1", 0, true)]
     [InlineData("1,234", 1, false)]
@@ -526,8 +531,10 @@ public sealed class TextNormalizerTests
     [InlineData("Pay 1,234.50 now", 4, 2, false)]
     [InlineData("Pay 1,234.50 now", 3, 3, false)]
     [InlineData("a;b", 0, 3, false)]
-    [InlineData("https://example.com", 0, 19, false)]
+    [InlineData("https://example.com", 0, 19, true)]
     [InlineData("https://example.com", 6, 13, true)]
+    [InlineData("ab:cd", 0, 5, false)]
+    [InlineData("Open C:\\Users now", 5, 8, true)]
     [InlineData("abc", 1, 0, true)]
     public void ChunkSafety_IsSafe_Span_IsSafeOnlyWithoutABarrierInsideIt(string text, int start, int length, bool expected)
     {

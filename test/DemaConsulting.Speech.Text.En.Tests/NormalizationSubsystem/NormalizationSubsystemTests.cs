@@ -1160,7 +1160,7 @@ public sealed class NormalizationSubsystemTests
     }
 
     /// <summary>
-    ///     Asserts invariant A5': a span has no whitespace, never a semicolon, and a comma or colon only between two ASCII digits.
+    ///     Asserts invariant A5': a span has no whitespace, never a semicolon, and a comma or colon only between two ASCII digits (a colon also after a web address scheme or a drive letter).
     /// </summary>
     /// <param name="text">The text the span indexes.</param>
     /// <param name="span">The span.</param>
@@ -1173,9 +1173,13 @@ public sealed class NormalizationSubsystemTests
             Assert.False(char.IsWhiteSpace(covered[i]) || covered[i] == ';', $"whitespace or semicolon in a span {context}");
             if (covered[i] is ',' or ':')
             {
-                Assert.True(
-                    i > 0 && i < covered.Length - 1 && covered[i - 1] is >= '0' and <= '9' && covered[i + 1] is >= '0' and <= '9',
-                    $"separator not between digits {context}");
+                var at = span.Start + i;
+                var betweenDigits = i > 0 && i < covered.Length - 1 && covered[i - 1] is >= '0' and <= '9' && covered[i + 1] is >= '0' and <= '9';
+
+                // The chunker keeps the colon of a scheme or a drive in its chunk, whatever annotation covers it: the neighbors are looked up in the text
+                var scheme = text[at] == ':' && at > 0 && char.IsAsciiLetter(text[at - 1]) && at + 2 < text.Length && text[at + 1] == '/' && text[at + 2] == '/';
+                var drive = text[at] == ':' && at > 0 && char.IsAsciiLetter(text[at - 1]) && at + 1 < text.Length && text[at + 1] is '\\' or '/' && (at == 1 || !char.IsLetterOrDigit(text[at - 2]));
+                Assert.True(betweenDigits || scheme || drive, $"separator not between digits {context}");
             }
         }
     }

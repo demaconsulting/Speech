@@ -108,7 +108,7 @@ public sealed class WordGroupsTests
     [InlineData("It was Fri Dec 11 then.", 2, "T-10.6", "Friday")]
     [InlineData("See Vol. IV now.", 1, "T-10.6", "Volume")]
     [InlineData("Mr. W. had left.", 2, "T-10.8", "W")]
-    [InlineData("The mean \u00B5 is 5.", 2, "T-12.8", "mu")]
+    [InlineData("The mean \u00B5 is 5.", 2, "T-12.9", "mu")]
     [InlineData("Serve HTTP/2 now.", 1, "T-10.7", "H T T P two")]
     [InlineData("No. I don't know.", 0, "T-10.6", "")]
     [InlineData("No. 5 is here.", 0, "T-10.6", "number")]
@@ -136,7 +136,7 @@ public sealed class WordGroupsTests
     [InlineData("Choose A OR B today.", 2, "T-10.1", "")]
     [InlineData("Choose tea OR coffee today.", 2, "T-10.1", "")]
     [InlineData("It was born IN May.", 3, "T-10.default", "")]
-    [InlineData(".SATURDAY NIGHT...Partly cloudy.", 1, "T-10.default", "")]
+    [InlineData(".SATURDAY NIGHT...Partly cloudy.", 1, "T-10.11", "")]
     [InlineData("Thanks, hon. See you.", 2, "T-10.default", "")]
     [InlineData("The hon. member spoke.", 1, "T-10.6", "honorable")]
     [InlineData("Convert the JPEGs now.", 2, "T-10.8", "jay-pegs")]
@@ -286,7 +286,7 @@ public sealed class WordGroupsTests
     [Theory]
     [InlineData("Visit example.com.", 1, "T-14.2", "example dot com")]
     [InlineData("Write to a@b.co soon.", 2, "T-14.2", "a at b dot co")]
-    [InlineData("Fetch https://example.com:8080/x now.", 1, "T-14.2", "H T T P S colon slash slash example dot com colon eighty eighty slash x")]
+    [InlineData("Fetch https://example.com:8080/x now.", 1, "T-14.10", "|example dot com|")]
     [InlineData("Edit src/Foo/Bar.cs now.", 1, "T-14.3", "source slash Foo slash Bar dot C S")]
     [InlineData("Pass --force only.", 1, "T-14.3", "dash dash force")]
     [InlineData("Write 0x10 now.", 1, "T-14.3", "hex one zero")]
@@ -311,7 +311,7 @@ public sealed class WordGroupsTests
     [InlineData("Let \u2206t = 5 s.", 1, "T-14.5", "delta t")]
     [InlineData("The \u00A712 clause.", 1, "T-14.5", "section twelve")]
     [InlineData("Open Mon\u2013Fri only.", 1, "T-14.5", "Monday through Friday")]
-    [InlineData("Ping http://127.0.0.1/ now.", 1, "T-14.2", "H T T P colon slash slash one two seven dot zero dot zero dot one slash")]
+    [InlineData("Ping http://127.0.0.1/ now.", 1, "T-14.10", "|one two seven dot zero dot zero dot one|")]
     [InlineData("Mail INFO@EXAMPLE.COM now.", 1, "T-14.2", "INFO at EXAMPLE dot COM")]
     [InlineData("Mail a..b@example.com now.", 1, "T-14.2", "a dot dot b at example dot com")]
     [InlineData("Use .NET 8 now.", 1, "T-14.3", "dot net")]
@@ -435,12 +435,12 @@ public sealed class WordGroupsTests
         Assert.Equal(value, parsed);
     }
 
-    /// <summary>Proves the span of a web address is cut at its colon: the part before it and the part after it become spans of their own with their own words, and the colon stays outside every span.</summary>
+    /// <summary>Proves the span of a web address with a port is cut at the colon of the port (the colon of the scheme is part of the address): the part before it and the part after it become spans of their own with their own words, and the colon stays outside every span.</summary>
     [Fact]
     public void DialectReadings_SplitAtBarriers_WebAddress_IsCutAtTheColon()
     {
         // Arrange
-        const string address = "https://example.com";
+        const string address = "https://example.com:8080/x";
         var view = $"See {address} now.";
         var data = NormalizationData.Default;
         var span = new ReadSpan(4, address.Length, DialectReadings.CodeWords(data, address, SeparatorDialect.Url), NormalizationKind.Symbol);
@@ -451,8 +451,8 @@ public sealed class WordGroupsTests
         // Assert
         Assert.NotNull(parts);
         Assert.Equal(2, parts.Count);
-        Assert.Equal(new ReadSpan(4, 5, "H T T P S", NormalizationKind.Initialism), parts[0]);
-        Assert.Equal(new ReadSpan(10, 13, "slash slash example dot com", NormalizationKind.Symbol), parts[1]);
+        Assert.Equal((4, 19, "H T T P S colon slash slash example dot com"), (parts[0].Start, parts[0].Length, parts[0].Spoken));
+        Assert.Equal((24, 6, "eighty eighty slash x"), (parts[1].Start, parts[1].Length, parts[1].Spoken));
     }
 
     /// <summary>Proves a code-like span that holds no barrier comes back as one span with the words it had.</summary>

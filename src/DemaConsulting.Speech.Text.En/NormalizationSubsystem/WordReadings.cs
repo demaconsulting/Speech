@@ -766,6 +766,32 @@ internal static class WordReadings
         return words >= 3;
     }
 
+    /// <summary>
+    ///     Tells whether the sentence of a piece has a lower-case word: a word piece of lower-case letters only. Only the pieces within <see cref="ShoutScanPieces"/> of the piece are looked at.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> when the sentence is not written entirely in capitals.</returns>
+    internal static bool HasLowerCaseWord(CueContext cue, int index)
+    {
+        var first = index;
+        for (var steps = 0; first > 0 && !cue.StartsSentence(first) && steps < ShoutScanPieces; steps++)
+        {
+            first--;
+        }
+
+        for (var i = first; i < cue.Count && (i == first || !cue.StartsSentence(i)) && i - first < 2 * ShoutScanPieces; i++)
+        {
+            var word = cue.SpanOf(i);
+            if (cue[i].Shape == PieceShape.Word && IsAllLetters(word) && word.IndexOfAnyInRange('A', 'Z') < 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Tells whether every character is a letter.</summary>
     private static bool IsAllLetters(ReadOnlySpan<char> text)
     {
@@ -1227,6 +1253,30 @@ internal static class WordReadings
     }
 
     /// <summary>
+    ///     Tells whether a compass form stands directly before a number of a forecast (<c>SE 4 ft</c>, <c>NNE 10 to 15 kt</c>): a compound of two or three letters, or a single letter whose number has a unit after it.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the compass piece.</param>
+    /// <returns><see langword="true"/> for a direction before a number.</returns>
+    private static bool IsDirectionBeforeNumber(CueContext cue, int index)
+    {
+        var number = index + 1;
+        if (number >= cue.Count || cue[number].Shape is not (PieceShape.Digits or PieceShape.Number) || PeriodEnd(cue, index) >= 0)
+        {
+            return false;
+        }
+
+        // The number, an optional range (10 to 15, 10-15) and then a unit of measure that is no preposition (a forecast says "SE 4 ft", a flight code "SW 1000 boards")
+        var at = number + 1;
+        if (at + 1 < cue.Count && cue.Word(at) is "to" or "or" or "and" or "-" && cue[at + 1].Shape is PieceShape.Digits or PieceShape.Number)
+        {
+            at += 2;
+        }
+
+        return at < cue.Count && cue[at].Shape == PieceShape.Word && !cue.Is(CueGroup.InchSymbol, at) && cue.Data.GetUnits(cue.Word(at)).Any();
+    }
+
+    /// <summary>
     ///     Decides whether a compass letter is a direction: capitalized after a street type or before a street name, lower case after
     ///     a highway number or before a wind noun; <see langword="null"/> for no direction.
     /// </summary>
@@ -1244,6 +1294,12 @@ internal static class WordReadings
         if (numeric && IsNameWord(cue, next) && cue[index].Length == 1 && PeriodEnd(cue, index) >= 0)
         {
             return true;
+        }
+
+        // A compass form directly before a number is a direction (SE 4 ft, NNE 10 to 15 kt); a single letter needs a unit after the number (W 12 ft) (R72)
+        if (IsDirectionBeforeNumber(cue, index))
+        {
+            return false;
         }
 
         if (CompassByWords(cue, index, next) is { } byWords)

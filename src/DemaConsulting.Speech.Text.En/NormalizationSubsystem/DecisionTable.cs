@@ -46,7 +46,8 @@ internal static class DecisionTable
 
         // A phone number written as several pieces, a number with a suffix glued to it, a currency code beside its amount, a number restated in brackets or digit groups no other rule knows
         // is read as a whole before the group of its piece decides
-        if (TryPhoneNumber(cue, index, out var whole) || TryModelSuffix(cue, index, out whole) || TryExportControlCode(cue, index, out whole) || TryDecadePair(cue, index, out whole) || TryGlob(cue, index, out whole) || TryGluedNumber(cue, index, out whole) || NumericReadings.TryCurrencyCode(cue, index, out whole)
+        if (TryPhoneNumber(cue, index, out var whole) || DialectReadings.TryDayTag(cue, index, out whole) || DialectReadings.TryTableMark(cue, index, out whole) || DialectReadings.TryMention(cue, index, out whole) || DialectReadings.TryTickerTag(cue, index, out whole)
+            || TryModelSuffix(cue, index, out whole) || TryExportControlCode(cue, index, out whole) || TryDecadePair(cue, index, out whole) || TryGlob(cue, index, out whole) || TryGluedNumber(cue, index, out whole) || NumericReadings.TryCurrencyCode(cue, index, out whole)
             || NumericReadings.TryRestated(cue, index, out whole) || NumericReadings.TryGroups(cue, index, out whole))
         {
             return whole;
@@ -474,6 +475,18 @@ internal static class DecisionTable
             return NumericReadings.Date(cue, piece, "T-04.1", month, day, digits[..4], dayFirst: false);
         }
 
+        // T-01.8 Three to six digits after ending in, ends in or last four: the ending of a card or account number, digit by digit (R71)
+        if (IsEndingDigits(cue, index, digits))
+        {
+            return Spoken(piece, "I-60", "T-01.8", TechnicalReadings.SpellDigits(digits));
+        }
+
+        // T-01.7 Three to six digits after PR, issue or pull request: an issue or pull request number, read in pairs like #3617 (R64)
+        if (IsIssueReference(cue, index, digits))
+        {
+            return Spoken(piece, "I-60", "T-01.7", TechnicalReadings.PairedDigits(digits));
+        }
+
         // T-01.1 An identifier cue (a head word, a call cue, a street, a letter code, an aircraft model after "the"): the identifier reading of T-02, unless a counted noun follows a head word
         if (IsIdentifierCue(cue, index))
         {
@@ -863,7 +876,7 @@ internal static class DecisionTable
         }
 
         // T-05.6 A rating, test or score word within three words before (she passed 0/5 of the tests): "out of" (I-37). Deviation: before the fraction test
-        if (sign.Length == 0 && HasRatingCue(cue, index))
+        if (sign.Length == 0 && (HasRatingCue(cue, index) || (plain && IsScaledRating(cue, index, left, right))))
         {
             return Spoken(piece, "I-37", "T-05.6", NumericReadings.Amount(left) + " out of " + NumericReadings.Amount(right));
         }
@@ -1301,6 +1314,12 @@ internal static class DecisionTable
         var shouted = allCaps && WordReadings.IsShouted(cue, index);
         var reading = default(Reading);
 
+        // T-10.10 A lower-case Roman numeral between parentheses that is a subparagraph marker, (iv) or the (i) of a chain: a cardinal (R74)
+        if (IsSubparagraphNumeral(cue, index, word, out var marker))
+        {
+            return Say("I-41", "T-10.10", NormalizationKind.Number, piece.Start, piece.Length, WordReadings.RomanWords(marker, regnal: false));
+        }
+
         // T-09.3 A lower-case numeral after a head word reaches this group by its shape (class iv)
         if (TryHeadNumeral(cue, index, word, out var numeral))
         {
@@ -1395,19 +1414,25 @@ internal static class DecisionTable
             return Say("I-55", "T-10.8", NormalizationKind.Initialism, piece.Start, piece.Length, plural);
         }
 
+        // T-10.11 An ordinary word of the shout list in capitals, in a sentence that also has lower-case words (GO BIRDS), is the word and not letters (R75); a listed acronym is never one
+        if (allCaps && piece.Shape is PieceShape.Capitals or PieceShape.Roman or PieceShape.Word && cue.Is(CueGroup.ShoutWord, index) && !cue.Data.TryGetAcronym(word, out _) && WordReadings.HasLowerCaseWord(cue, index))
+        {
+            return Leave("I-58", "T-10.11");
+        }
+
         // T-10.9 An unknown capital token: the fallback test of I-49 (two letters, no vowel or a run of three consonants is spelled); a function word in capitals (IN) is no initialism
         if (allCaps && piece.Shape is PieceShape.Capitals or PieceShape.Roman or PieceShape.Word && WordReadings.IsSpelledByFallback(word, shouted) && !IsCapitalFunctionWord(cue, word))
         {
             return Say("I-49", "T-10.9", NormalizationKind.Initialism, piece.Start, piece.Length, Verbalizers.Letters(word));
         }
 
-        // T-12.8 A lone letter outside ASCII (a Greek letter, µ) that the symbol table names: its name (I-53)
+        // T-12.9 A lone letter outside ASCII (a Greek letter, µ) that the symbol table names: its name (I-53)
         if (IsNamedLetterSymbol(cue, word, out var letterName))
         {
-            return Say("I-53", "T-12.8", NormalizationKind.Symbol, piece.Start, piece.Length, letterName);
+            return Say("I-53", "T-12.9", NormalizationKind.Symbol, piece.Start, piece.Length, letterName);
         }
 
-        // T-10.10 Default: left as written (I-08)
+        // T-10.12 Default: left as written (I-08)
         return Default(cue, index, "T-10.default");
     }
 
@@ -1525,7 +1550,7 @@ internal static class DecisionTable
             return Say("I-54", "T-12.1", NormalizationKind.Symbol, piece.Start, piece.Length, data.TryGetSymbol("#", context, out var pound) ? pound : "pound");
         }
 
-        // T-12.7 An operator between operands is read by the operand row of the symbol table (I-44); T-12.8 every other symbol by its row (I-53)
+        // T-12.7 An operator between operands is read by the operand row of the symbol table (I-44); T-12.9 every other symbol by its row (I-53)
         var symbolContext = OperatorContext(cue, index, text);
         var between = cue.Previous(index) >= 0 && cue.Next(index) >= 0;
         if (text.Length > 1)
@@ -1558,7 +1583,7 @@ internal static class DecisionTable
             return new Reading("I-04", "T-12.3", 1, [new ReadSpan(piece.Start, piece.Length, string.Empty, NormalizationKind.Dropped)]);
         }
 
-        // T-12.8 Default: left as written
+        // T-12.9 Default: left as written
         return Default(cue, index, "T-12.default");
     }
 
@@ -1730,6 +1755,14 @@ internal static class DecisionTable
         // T-14.2 Inside a URL, an e-mail address or a domain name: the URL dialect (I-16); brackets around an address are silent
         if (piece.Shape is PieceShape.Url or PieceShape.Email or PieceShape.Domain)
         {
+            // T-14.10 A bare web address (scheme or www) is read as its domain only (R69)
+            if (piece.Shape == PieceShape.Url && lead + trail == 0 && inner == text && DialectReadings.UrlDomainReading(data, piece, text) is { } domain)
+            {
+                // The closing bracket of an address written with an open one (a Wikipedia title) is dropped with it
+                var closing = text.Count(c => c == '(') > text.Count(c => c == ')') && cue.TouchesNext(index) && cue.Text[cue[index + 1].Start] == ')';
+                return closing ? domain with { Pieces = 2, Spans = [.. domain.Spans!, new ReadSpan(cue[index + 1].Start, 1, string.Empty, NormalizationKind.Dropped)] } : domain;
+            }
+
             inner = inner.Trim('<', '>');
             words = DialectReadings.CodeWords(data, inner, piece.Shape == PieceShape.Domain ? SeparatorDialect.Code : SeparatorDialect.Url);
             rule = "T-14.2";

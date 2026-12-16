@@ -89,12 +89,12 @@ Design*, *Alignment Contract*):
   its own source text is the identity
 - **A4** nothing outside a span changes: by construction, only `Spans` carry replacements and no unit re-cases
   or re-punctuates text
-- **A5** chunk-safe spans (A5'): no whitespace, never `;`, `,` or `:` only between two ASCII digits: **by the
-  engine's `ChunkSafety`** (`IsSafe` over the span, `IsBarrier` for a character): a reading whose span would cover
-  such a character is cut at the barriers or the span is left out before it reaches the builder, because the
-  speech chunker cuts at white space and unconditionally at `,` `;` `:`. The builder itself rejects whitespace edges
-  and placeholders (A2) but does not look for a barrier inside a span. A span is not limited to a fixed set of
-  shapes; the property tests run the real chunker over the spans of hostile text
+- **A5** chunk-safe spans (A5'): no whitespace, never `;`, `,` or `:` only between two ASCII digits (or the colon of a
+  scheme or a drive): **by the engine's `ChunkSafety`** (`IsSafe` over the span, `IsBarrier` for a character): a reading
+  whose span would cover such a character is cut at the barriers or the span is left out before it reaches the builder,
+  because the speech chunker cuts at white space and unconditionally at `,` `;` `:`. The builder itself rejects
+  whitespace edges and placeholders (A2) but does not look for a barrier inside a span. A span is not limited to a fixed
+  set of shapes; the property tests run the real chunker over the spans of hostile text
 - **A6** separating space where a letter or digit touches a letter-edged replacement, or the previous span
   directly touches the replacement and its spoken text ends with a letter: **by the engine's `Emit`**
   (`TextNormalizer`), which asks `TouchesPreviousSpokenLetter` for the adjacency; never for a `Dropped` span

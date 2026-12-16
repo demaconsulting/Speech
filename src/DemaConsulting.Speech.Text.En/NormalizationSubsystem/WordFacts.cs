@@ -53,6 +53,33 @@ internal static class WordFacts
     }
 
     /// <summary>
+    ///     Tells whether a lower-case word of the letters i, v and x between parentheses is a subparagraph marker (<c>(iv)</c> in <c>(b)(5)(iv)</c>) that is read as a cardinal (R74):
+    ///     a marker of two or more letters always is; a single letter is a numeral only in a chain of parenthesized groups (<c>(a)(i)</c>) or after a section word
+    ///     (<c>paragraph (v)</c>), so the pronoun in <c>(i)</c> stays a word.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the word piece.</param>
+    /// <param name="word">The word as written.</param>
+    /// <param name="numeral">The value of the numeral.</param>
+    internal static bool IsSubparagraphNumeral(CueContext cue, int index, string word, out int numeral)
+    {
+        numeral = 0;
+        if (cue[index].Shape != PieceShape.Word || word.Length > 6 || index < 1 || index + 1 >= cue.Count || !word.All(c => c is 'i' or 'v' or 'x')
+            || cue.SpanOf(index - 1)[0] != '(' || !cue.TouchesNext(index - 1) || cue.SpanOf(index + 1)[0] != ')' || !cue.TouchesNext(index) || !WordReadings.TryRoman(word, out numeral))
+        {
+            return false;
+        }
+
+        if (word.Length > 1)
+        {
+            return true;
+        }
+
+        var chained = (index >= 2 && cue.SpanOf(index - 2)[0] == ')' && cue.TouchesNext(index - 2)) || (index + 2 < cue.Count && cue.SpanOf(index + 2)[0] == '(' && cue.TouchesNext(index + 1));
+        return chained || cue.PreviousIs(CueGroup.Section, index - 1);
+    }
+
+    /// <summary>
     ///     Tells whether the word before a numeral is a head word or series name whose numeral is a cardinal.
     /// </summary>
     internal static bool IsHeadNumeralBefore(CueContext cue, int index)
@@ -290,8 +317,27 @@ internal static class WordFacts
     /// <summary>
     ///     Tells whether a text is an emoji or other pictograph: every character is a symbol above the Latin range; a lone surrogate (enumerated as the replacement character) is malformed text, no pictograph.
     /// </summary>
-    internal static bool IsPictograph(string text) =>
-        text.EnumerateRunes().All(rune => rune.Value is > 0xFF and not 0xFFFD && Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol);
+    internal static bool IsPictograph(string text)
+    {
+        // The joiners, variation selectors, key cap marks and tag characters of an emoji sequence belong to it (R68)
+        var pictograph = false;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (SpanClassifier.IsEmojiJoiner(rune.Value))
+            {
+                continue;
+            }
+
+            if (!(rune.Value is > 0xFF and not 0xFFFD && Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol))
+            {
+                return false;
+            }
+
+            pictograph = true;
+        }
+
+        return pictograph;
+    }
 
     /// <summary>
     ///     Tells which row of the symbol table a spaced symbol uses: the operand row between numbers or single letters (and after a name before <c>≈</c>), the

@@ -81,13 +81,13 @@ public sealed partial class SpeechPhonemesEnTests
 
     /// <summary>
     ///     Proves a URL whose host has no dot (the text analysis recognizes it through its scheme) is spoken sensibly
-    ///     end to end, part by part (decisions I-16, I-65 and I-66): the scheme letters are spelled, the colon stays as written
-    ///     (outside every span, so the speech chunker cannot cut inside a span, rule A5') and is a pause mark, the
+    ///     end to end, part by part (decisions I-16, I-65 and I-66): the scheme letters are spelled, the colon of the scheme
+    ///     is spoken as <i>colon</i> (it is part of the address, rule T-14.7), the
     ///     separators <i>slash slash</i> are spoken, and the host stays a word.
     /// </summary>
     [Theory]
-    [InlineData("Open http://localhost now.", "Open=OW1 P AH0 N | H=EY1 CH | T=T IY1 | T=T IY1 | P=P IY1 | : | slash=S L AE1 SH | slash=S L AE1 SH | localhost=L OW1 K AH0 L HH OW2 S T !oov | now=N AW1 | .")]
-    [InlineData("Fetch ftp://server/path today.", "Fetch=F EH1 CH | F=EH1 F | T=T IY1 | P=P IY1 | : | slash=S L AE1 SH | slash=S L AE1 SH | server=S ER1 V ER0 | slash=S L AE1 SH | path=P AE1 TH | today=T AH0 D EY1 | .")]
+    [InlineData("Open http://localhost now.", "Open=OW1 P AH0 N | H=EY1 CH | T=T IY1 | T=T IY1 | P=P IY1 | colon=K OW1 L AH0 N | slash=S L AE1 SH | slash=S L AE1 SH | localhost=L OW1 K AH0 L HH OW2 S T !oov | now=N AW1 | .")]
+    [InlineData("Fetch ftp://server/path today.", "Fetch=F EH1 CH | F=EH1 F | T=T IY1 | P=P IY1 | colon=K OW1 L AH0 N | slash=S L AE1 SH | slash=S L AE1 SH | server=S ER1 V ER0 | slash=S L AE1 SH | path=P AE1 TH | today=T AH0 D EY1 | .")]
     public void SpeechPhonemesEn_Phonemize_UrlWithDotlessHost_SpellsTheSchemeAndSpeaksTheHost(string sentence, string expected)
     {
         // Act

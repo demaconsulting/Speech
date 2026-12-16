@@ -673,15 +673,15 @@ public sealed class SpeechTextEnTests
         }
     }
 
-    /// <summary>Proves web addresses are spoken as their pieces (scheme letters and www spelled, separators as words, the colon after the scheme left as written because no span may cover it), identifiers of letters and digits have their letters spelled and digits read, a Roman numeral after a designator noun or World War or behind a hyphenated name reads as its cardinal, file names are read as a name and its extension, and the text itself is never rewritten.</summary>
+    /// <summary>Proves web addresses are spoken as their domain only (R69), identifiers of letters and digits have their letters spelled and digits read, a Roman numeral after a designator noun or World War or behind a hyphenated name reads as its cardinal, file names are read as a name and its extension, and the text itself is never rewritten.</summary>
     [Fact]
     public void SpeechTextEn_Analyze_WebAddressesAndIdentifiers_AreSpokenAsPiecesWithoutChangingText()
     {
         // Arrange: (text, the text as spoken)
         (string Text, string Spoken)[] rows =
         [
-            // I-16 and A5': a web address is read part by part; the colon is no span's to cover (a span holds no colon that is not between digits), so it stays as written between "H T T P S" and "slash slash"
-            ("Visit https://www.example.com/docs?id=7 today.", "Visit H T T P S:slash slash W W W dot example dot com slash docs question mark id equals seven today."),
+            // I-16, T-14.10 and A5': a web address with a scheme or www is read as its domain only (R69); the colon of the scheme is part of the address
+            ("Visit https://www.example.com/docs?id=7 today.", "Visit example dot com today."),
             ("Mail john.smith@example.com, now.", "Mail john dot smith at example dot com, now."),
 
             // I-17 and Q2: a short extension is spelled (report.pdf), a pronounceable or listed one as developers say it (Node.js)

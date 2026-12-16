@@ -109,6 +109,49 @@ internal static class TechnicalReadings
     }
 
     /// <summary>
+    ///     Reads 3 or more digits of an issue or pull request number in pairs (R64): a digit and pairs, a pair with a zero first as "oh" and the digit
+    ///     (<c>3617</c> is "thirty six seventeen", <c>3607</c> "thirty six oh seven", <c>361</c> "three sixty one", <c>36170</c> "three sixty one seventy"); a round
+    ///     hundred or thousand keeps its cardinal (<c>3600</c>, T-02.3) and a number with a leading zero is read digit by digit.
+    /// </summary>
+    /// <param name="digits">Three or more ASCII digits.</param>
+    /// <returns>The words.</returns>
+    internal static string PairedDigits(ReadOnlySpan<char> digits)
+    {
+        if (digits.Length < 3 || digits[0] == '0')
+        {
+            return SpellDigits(digits);
+        }
+
+        if (digits.Length == 3 || (digits.Length == 4 && digits[2..].SequenceEqual("00")))
+        {
+            return IdentifierDigits(digits, afterLetterCode: false).Words;
+        }
+
+        var words = new List<string>();
+        var at = 0;
+        if (digits.Length % 2 == 1)
+        {
+            words.Add(Verbalizers.Digits(digits[..1]));
+            at = 1;
+        }
+
+        for (; at < digits.Length; at += 2)
+        {
+            var pair = digits.Slice(at, 2);
+            if (pair[0] != '0')
+            {
+                words.Add(Verbalizers.Cardinal(pair));
+            }
+            else
+            {
+                words.Add(pair[1] == '0' ? "zero zero" : "oh " + Verbalizers.Digits(pair[1..]));
+            }
+        }
+
+        return string.Join(' ', words);
+    }
+
+    /// <summary>
     ///     Reads 3 or more digits as the number of a code or designation (T-02.5, R55): four digits with no leading zero whose hundreds and tens digits are both 0
     ///     and whose last digit is not (<c>5001</c>, <c>3008</c>) are the cardinal with no "and" (<c>five thousand one</c>); every other number keeps the reading of
     ///     <see cref="IdentifierDigits"/> (an exact thousand is already the cardinal by T-02.3).

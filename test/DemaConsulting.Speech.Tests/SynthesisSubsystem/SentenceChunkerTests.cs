@@ -1295,6 +1295,28 @@ public class SentenceChunkerTests
     ];
 
     /// <summary>
+    ///     Proves that the colon of a web address scheme and of a drive letter does not split a chunk (R66, R69; clean-room cases of
+    ///     machine-review-modern-20261216), while an ordinary colon still does.
+    /// </summary>
+    [Fact]
+    public void SentenceChunker_Chunk_SchemeAndDriveColon_DoNotSplit()
+    {
+        // Act
+        var web = SentenceChunker.Chunk("Open https://localhost/a now");
+        var drive = SentenceChunker.Chunk("Save C:\\Users\\x now");
+        var slash = SentenceChunker.Chunk("Save D:/data now");
+        var ordinary = SentenceChunker.Chunk("Note: stay put");
+        var twoLetters = SentenceChunker.Chunk("Use AB:\\x now");
+
+        // Assert
+        Assert.Equal(["Open https://localhost/a now"], web);
+        Assert.Equal(["Save C:\\Users\\x now"], drive);
+        Assert.Equal(["Save D:/data now"], slash);
+        Assert.Equal(["Note:", "stay put"], ordinary);
+        Assert.Equal(["Use AB:", "\\x now"], twoLetters);
+    }
+
+    /// <summary>
     ///     Proves the position-aware chunker refactor is byte-for-byte output-compatible with the
     ///     pre-refactor implementation: every corpus entry yields exactly the chunk texts and
     ///     ellipsis flags recorded from the original code.

@@ -103,7 +103,7 @@ public sealed class AnalysisSubsystemTests
 
     /// <summary>Proves a line break after a chat, log or table line with no closing punctuation is a sentence break, the same as the chunker finds, and a soft-wrapped sentence has none (R77).</summary>
     [Fact]
-    public void AnalysisSubsystem_Analyze_LinesWithoutClosingPunctuation_AddsTheChunkersLineBreaks()
+    public void AnalysisSubsystem_Analyze_LinesWithoutClosingPunctuation_AddsTheLineBreaksOfTheChunker()
     {
         // Arrange
         const string chat = "<ann> lunch anyone\n<raj> sure thing\n<ann> great";

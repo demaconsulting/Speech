@@ -348,14 +348,120 @@ internal static class SpanClassifier
         }
 
         var core = view.AsSpan(low, high - low);
+
+        // An emoji run glued to a word (great👍, 🎉Party) is a piece of its own, so it is silent and the word is read alone (R68)
+        var emojiEnd = high;
+        if (high - low > 1 && !IsEmojiRun(core))
+        {
+            emojiEnd = TrailingEmojiStart(view, low, high);
+            var emojiStart = LeadingEmojiEnd(view, low, emojiEnd);
+            if (emojiStart > low)
+            {
+                pieces.Add(new Piece(low, emojiStart - low, PieceShape.Symbol));
+            }
+
+            low = emojiStart;
+            core = view.AsSpan(low, emojiEnd - low);
+        }
+
         var address = ClassifyAddress(core);
         var prefix = address is null ? PrefixLength(core) : 0;
         pieces.Add(new Piece(low, core.Length, address ?? ClassifyCore(core, prefix), prefix));
+        if (emojiEnd < high)
+        {
+            pieces.Add(new Piece(emojiEnd, high - emojiEnd, PieceShape.Symbol));
+        }
+
         for (var k = high; k < end; k++)
         {
             pieces.Add(new Piece(k, 1, PieceShape.Punct));
         }
     }
+
+    /// <summary>
+    ///     Tells whether a character sequence is made only of emoji: pictographs and the joiners, variation selectors, skin tones and tag characters of their sequences.
+    /// </summary>
+    /// <param name="text">The characters.</param>
+    /// <returns><see langword="true"/> when every rune is an emoji rune and at least one is no joiner.</returns>
+    private static bool IsEmojiRun(ReadOnlySpan<char> text)
+    {
+        var any = false;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (!IsEmojiRune(rune.Value))
+            {
+                return false;
+            }
+
+            any |= !IsEmojiJoiner(rune.Value);
+        }
+
+        return any;
+    }
+
+    /// <summary>
+    ///     Finds where the emoji run at the end of a core starts, leaving at least one character that is not emoji.
+    /// </summary>
+    /// <param name="view">The text.</param>
+    /// <param name="low">The start of the core.</param>
+    /// <param name="high">The exclusive end of the core.</param>
+    /// <returns>The start of the trailing run; <paramref name="high"/> when the core ends in no emoji or is made of emoji and one letter or digit at most.</returns>
+    private static int TrailingEmojiStart(string view, int low, int high)
+    {
+        var at = high;
+        while (at > low)
+        {
+            var width = at - 2 >= low && char.IsLowSurrogate(view[at - 1]) && char.IsHighSurrogate(view[at - 2]) ? 2 : 1;
+            if (!IsEmojiRune(width == 2 ? char.ConvertToUtf32(view[at - 2], view[at - 1]) : view[at - 1]))
+            {
+                break;
+            }
+
+            at -= width;
+        }
+
+        return at > low ? at : high;
+    }
+
+    /// <summary>
+    ///     Finds where the emoji run at the start of a core ends, leaving at least one character that is not emoji.
+    /// </summary>
+    /// <param name="view">The text.</param>
+    /// <param name="low">The start of the core.</param>
+    /// <param name="high">The exclusive end of the core without its trailing emoji.</param>
+    /// <returns>The end of the leading run; <paramref name="low"/> when the core starts with no emoji.</returns>
+    private static int LeadingEmojiEnd(string view, int low, int high)
+    {
+        var at = low;
+        while (at < high)
+        {
+            var width = at + 1 < high && char.IsHighSurrogate(view[at]) && char.IsLowSurrogate(view[at + 1]) ? 2 : 1;
+            if (!IsEmojiRune(width == 2 ? char.ConvertToUtf32(view[at], view[at + 1]) : view[at]))
+            {
+                break;
+            }
+
+            at += width;
+        }
+
+        return at > low && at < high ? at : low;
+    }
+
+    /// <summary>
+    ///     Tells whether a code point is an emoji or a part of an emoji sequence: a pictograph of the emoji blocks, a joiner, a variation selector, a skin tone, a key cap or a tag character.
+    /// </summary>
+    /// <param name="value">The code point.</param>
+    /// <returns><see langword="true"/> for an emoji code point.</returns>
+    internal static bool IsEmojiRune(int value) =>
+        value is >= 0x1F000 and <= 0x1FAFF or >= 0x2600 and <= 0x27BF or 0x2B50 or 0x2B55 or 0x231A or 0x231B or >= 0x23E9 and <= 0x23F3 or >= 0x23F8 and <= 0x23FA || IsEmojiJoiner(value);
+
+    /// <summary>
+    ///     Tells whether a code point only joins or modifies an emoji: the zero-width joiner, a variation selector, the key cap mark and a tag character.
+    /// </summary>
+    /// <param name="value">The code point.</param>
+    /// <returns><see langword="true"/> for a joiner or selector.</returns>
+    internal static bool IsEmojiJoiner(int value) =>
+        value is 0x200D or 0x20E3 or >= 0xFE00 and <= 0xFE0F or >= 0xE0020 and <= 0xE007F;
 
     /// <summary>
     ///     Tells whether a character at the start of a chunk is an opening bracket or quote that is no part of the core: a bracket, a double quote, or a single quote before a capital (<c>'St. Louis</c>, <c>‘Mr.</c>), where an apostrophe word (<c>'90s</c>, <c>'tis</c>) keeps its mark.

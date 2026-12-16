@@ -141,8 +141,13 @@ unit indices.
   lines, or the next line starts a new unit (bullet, enumerator, table pipe, heading or quote mark, bracketed tag, time
   or date, chat name), or the line before is such an entry, or it is short (40 characters or fewer) and the next line
   does not start in lower case and the line does not end in a function word; a line that ends in `,`, `;` or a dash
-  splits only before a new unit. With no sentence breaks supplied the chunker cuts the primary ranges at these breaks; an
-  analyzer's breaks already contain them. A soft-wrapped sentence stays whole.
+  splits only before a new unit. With no sentence breaks supplied the chunker cuts the primary ranges at these breaks;
+  an analyzer's breaks already contain them. A soft-wrapped sentence stays whole.
+
+  **Address colons.** The colon of a web address scheme (`https://`: letters, then `://`) and of a drive letter (`C:\`
+  and `D:/`: one letter that starts a word, then a backslash or slash) is kept inside its chunk like the colon of
+  `12:30`, because the normalizer reads the whole address as one span (R66, R69; `ChunkSafety.IsAddressColon` of the
+  English normalizer is the same test).
 
 **Error Handling**: Rejects a non-positive `maxLength` with `ArgumentOutOfRangeException` and a
 null `text` with `ArgumentNullException`, since neither describes a meaningful chunking request.

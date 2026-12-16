@@ -896,8 +896,9 @@ public static class SentenceChunker
             // (e.g. the ":" in "12:30" or the "," in "1,000"), or a decimal point followed by a
             // digit with no digit (and no letter) before it (e.g. the leading "." in ".5") - is
             // part of a numeral, not a clause/sentence boundary; leave it attached rather than
-            // splitting. See IsDigitFlanked for the exact discriminator.
-            if (IsDigitFlanked(source, i, range))
+            // splitting. See IsDigitFlanked for the exact discriminator. The colon of a web address
+            // scheme ("https://") or of a drive ("C:\") is part of the address in the same way.
+            if (IsDigitFlanked(source, i, range) || (source[i] == ':' && IsAddressColon(source, i, range)))
             {
                 i++;
                 continue;
@@ -921,6 +922,30 @@ public static class SentenceChunker
 
         AddTrimmed(ranges, source, start, range.End);
         return ranges;
+    }
+
+    /// <summary>
+    ///     Determines whether the colon at <paramref name="index"/> belongs to a web address or a drive: the colon after the letters of a scheme
+    ///     (<c>https://</c>) or after a single letter that starts a word and is followed by a backslash or a slash (<c>C:\Users</c>). Such an address is one chunk
+    ///     (the same test as <c>ChunkSafety.IsAddressColon</c> of the English normalizer, which lets a span cover that colon).
+    /// </summary>
+    /// <param name="source">The original source text being scanned.</param>
+    /// <param name="index">The index of the colon.</param>
+    /// <param name="range">The range being scanned; neighbors outside it are ignored.</param>
+    /// <returns><see langword="true"/> when the colon is the colon of a scheme or a drive.</returns>
+    private static bool IsAddressColon(string source, int index, SourceRange range)
+    {
+        if (index <= range.Start || index + 2 >= range.End || !char.IsAsciiLetter(source[index - 1]))
+        {
+            return false;
+        }
+
+        if (source[index + 1] == '/' && source[index + 2] == '/')
+        {
+            return true;
+        }
+
+        return source[index + 1] is '\\' or '/' && (index - 1 == range.Start || !char.IsLetterOrDigit(source[index - 2]));
     }
 
     /// <summary>

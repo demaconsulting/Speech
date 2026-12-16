@@ -36,14 +36,14 @@ code with an underscore, a call, a scope, a variable or a path escape.
 
 *Barriers.* The speech chunker cuts at a comma, a semicolon or a colon wherever one stands, so a span that covered one
 would be cut in two (see *TextNormalizer Design*, rule A5'). A character is a *barrier* when it is white space, a
-semicolon, or a comma or a colon that is not between two digits (`ChunkSafety`, declared in `ChunkSafety.cs` and owned
-by `TextNormalizer`). `CodeWords` can mark the barriers in its words instead of naming them, and `SplitAtBarriers` uses
-that to cut the span of a code-like token (a web address, a path, a flag) at every barrier: each part between two
-barriers is a span of its own with the words of its part, a part with no words is a `Dropped` span, a part whose words
-are spelled letters is an `Initialism` span, and the barrier characters stay as written outside every span, so
-`https://www.example.com` is "H T T P S" before its colon and "slash slash W W W dot example dot com" after it. It
-returns `null` when the words of the span are not those that `CodeWords` gives for the text, so only a token read in
-the web address or code dialect is cut.
+semicolon, or a comma or a colon that is not between two digits and not the colon of a scheme or a drive (`ChunkSafety`,
+declared in `ChunkSafety.cs` and owned by `TextNormalizer`). `CodeWords` can mark the barriers in its words instead of
+naming them, and `SplitAtBarriers` uses that to cut the span of a code-like token (a web address, a path, a flag) at
+every barrier: each part between two barriers is a span of its own with the words of its part, a part with no words is a
+`Dropped` span, a part whose words are spelled letters is an `Initialism` span, and the barrier characters stay as
+written outside every span, so `https://www.example.com` is "H T T P S" before its colon and "slash slash W W W dot
+example dot com" after it. It returns `null` when the words of the span are not those that `CodeWords` gives for the
+text, so only a token read in the web address or code dialect is cut.
 
 *Hyphens.* A token of letters, digits and hyphens is read part by part. A hyphen next to a part that changes is silent,
 a hyphen between two digit groups says "dash", and a hyphen between two parts that stay as written (a compound word, a

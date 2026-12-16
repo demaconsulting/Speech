@@ -1078,6 +1078,176 @@ Their numbers are stable and never reused.
   - Match *.rs files. → Match star dot R S files.
   - The reading fell to -132 overnight. → The reading fell to minus one hundred thirty two overnight.
 
+### R63: Markdown table rows
+
+- **Decision** (owner, 2026-12-16, modern-text review): a pipe is never spoken in a table. A row that starts and ends
+  with a pipe (`| Name | Qty |`) is read cell by cell: the pipe between two cells is a short pause (a comma, "Name ,
+  Quantity"), the pipes at the two edges of the row are silent. A ruler row (`|---|---|`, `| --- | :--: |`: only
+  pipes, hyphens and alignment colons) is silent; a colon of an alignment marker stays as written because no span may
+  cover a colon, and a chunk that holds only punctuation is merged into the one before it. A pipe in a sentence
+  (`a|b`, `x | y`) is no table row and is read as before (rule `T-12.8`).
+- **Examples**:
+  - `| Item | Count |` and `| Tea | 4 |` → Item , Count / Tea , four
+  - `|---|---|` → nothing
+
+### R64: Issue and pull request numbers are read in pairs
+
+- **Decision** (owner, 2026-12-16): a `#` number of three or more digits, and a bare number of three to six digits
+  after `PR`, `issue` or `pull request`, is read as a digit and pairs, for a number of any length: four digits are two
+  pairs (Q5 without its syllable test), a pair that starts with 0 is "oh" and the digit (Q8b), three digits are a digit
+  and a pair (Q8), five digits a digit and two pairs. A round hundred or thousand keeps its cardinal (`#3600` is "thirty
+  six hundred"), a number with a leading zero is read digit by digit, and a year-shaped `#2026` is still the year. A
+  room, flight or other identifier keeps the Q5 reading (rules `T-12.1`, `T-01.7`).
+- **Examples**:
+  - #3617 → number thirty six seventeen
+  - #3607 → number thirty six oh seven
+  - #361 → number three sixty one
+  - #36170 → number three sixty one seventy
+  - PR 3607 → P R thirty six oh seven
+
+### R65: Mentions
+
+- **Decision** (owner, 2026-12-16): an at sign glued to a handle that starts with a letter or underscore is "at" and the
+  handle split at its case changes and its digits: underscores, dots and hyphens are silent, a digit run is read digit
+  by digit (Q8b), a lone letter is the capital letter, a run of capitals is read as an acronym, any other part as the
+  code dialect reads a word. An e-mail address has text before the at sign and stays "me at site dot com"; `@5pm`
+  starts with a digit and is no mention (rule `T-14.8`).
+- **Examples**:
+  - @j_smith42 → at J smith four two
+  - @JohnSmith → at John Smith
+  - @dev.ops → at dev ops
+  - me@site.com → me at site dot com
+
+### R66: The colon of a drive
+
+- **Decision** (owner, 2026-12-16): a file path is read literally as before, and the drive is "C colon". The colon of a
+  drive (a single letter that starts a word, then `:\` or `:/`) and the colon of a web address scheme (`://`) are part
+  of their token: the chunk-safety rule A5' lets a span cover them and the sentence chunker no longer cuts a chunk
+  there. Any other colon stays a clause mark (rule `T-14.3`, `ChunkSafety.IsAddressColon`).
+- **Examples**:
+  - C:\Users\x → C colon backslash Users backslash x
+  - D:/data/a.zip → D colon slash data slash a dot zip
+  - ~/notes/a.txt → tilde slash notes slash a dot T X T
+
+### R67: A digit glued to a word
+
+- **Decision** (owner, 2026-12-16): a footnote digit glued to a word (`refunds1`, `fees2`, `adjusted(1)`) is read as
+  written: the word and the digit as a number ("refunds one"). The reading is the one of a letter-digit token
+  (`T-17.default`) and of a bracketed digit glued to a word (`T-14.3`); no rule strips the digit. A letter code with its
+  number (`B12`) is read as before.
+- **Examples**:
+  - refunds1 → refunds one
+  - fees2 → fees two
+  - B12 → B twelve
+
+### R68: Emoji are silent
+
+- **Decision** (owner, 2026-12-16): an emoji is silent, also a zero-width-joiner sequence (`🏃‍♂️`), a skin tone, a
+  variation selector, a flag and a tag sequence, and an emoji glued to a word (`work👍`): the emoji run is a piece of
+  its own and is spoken as nothing, so the word is read alone and no "unsupported" artifact is left. A key cap digit
+  (`1️⃣`) is the digit "one": only its selector and enclosing mark are silent (rules `T-12.3`, `P-01`).
+- **Examples**:
+  - Good luck 😀 team. → Good luck team.
+  - Great work👍 team. → Great work team.
+  - Pick 1️⃣ first. → Pick one first.
+
+### R69: Bare web addresses
+
+- **Decision** (owner, 2026-12-16): a web address with a scheme or a leading `www.` is read as its domain only: no
+  scheme, no `www`, no port, no path, no query and no fragment. The subdomains stay. An address with a host that has no
+  dot (`http://localhost`), a bare domain (`example.com/help`) and an e-mail address are read as before. A Markdown link
+  reads its link text only (the reducers of the review tool and the Proofreader remove its target) (rule `T-14.10`).
+- **Examples**:
+  - <https://www.github.com/org/repo?tab=1> → github dot com
+  - <http://docs.example.org/a/b#top> → docs dot example dot org
+  - www.example.com/docs/a → example dot com
+
+### R70: Ticker tags
+
+- **Decision** (owner, 2026-12-16): a dollar sign glued to two to five capital letters is a ticker tag: the ticker is
+  spelled with no "dollar". A dollar amount (`$5`) is unchanged, and a shell variable (`$HOME`, `$PATH`, `$USER` and the
+  like) stays "dollar HOME" (rule `T-14.9`).
+- **Examples**:
+  - $AAPL → A A P L
+  - $TSLA and $MSFT → T S L A and M S F T
+  - $5 → five dollars
+
+### R71: Card and account endings
+
+- **Decision** (owner, 2026-12-16): a number of three to six digits after `ending in`, `ends in` or `last four` (also
+  through a colon or the words `digits`, `is`, `are`, `the`, `of`, `card`, `account`, `number`) is read digit by digit
+  with the zero rule of Q8b. An exact thousand after `ends in` (`The calendar ends in 3000`) is a value and keeps its
+  cardinal (rule `T-01.8`).
+- **Examples**:
+  - card ending in 4242 → card ending in four two four two
+  - account ends in 0042 → account ends in zero zero four two
+  - last four 1234 → last four one two three four
+
+### R72: Forecast shorthand
+
+- **Decision** (owner, 2026-12-16): in forecast text only two things are read: a day tag, a weekday abbreviation in
+  capitals after a period or at the start of a line and before an ellipsis, with an optional `NIGHT`, is the day name
+  (`.THU...` "Thursday", `.SAT NIGHT...` "Saturday night"; rule `T-14.11`); and a compass abbreviation (`N`, `NE`, `SE`,
+  `NNE` and so on) directly before a number that has a unit of measure after it (`SE 4 ft`, `NNE 10 to 15 kt`), or
+  before `wind` or `winds`, is the direction in lower case. A flight code (`SW 1000`), `SAT` with no ellipsis and every
+  other forecast word stay literal, as R24 says.
+- **Examples**:
+  - .THU...Sunny. → Thursday...Sunny.
+  - .SAT NIGHT...Clear. → Saturday night...Clear.
+  - SE 4 ft → southeast four feet
+  - NNE 10 to 15 kt → north northeast ten to fifteen knots
+
+### R73: Race and sports times, and ratings
+
+- **Decision** (owner, 2026-12-16): an `H:MM:SS` time after a race or distance cue is a duration (rule `T-06.1`): the
+  duration cue words now include `race`, `raced`, `ran`, `miles`, `mile`, `km`, `kilometers`, `5k`, `10k`, `triathlon`,
+  `swam`, `rowed` and `cycled` next to `finished`, `marathon` and `took`. A clock time stays a clock time. A pair
+  `N/5` or `N/10` with the numerator not above the denominator is a rating, "N out of M", when `stars`, `recommend` or
+  `would ... again` follows in the sentence (rule `T-05.6`); a fraction of a thing (`3/5 of a cup`) and a date (`5/5`
+  after `Due`) stay as they are.
+- **Examples**:
+  - 26.2 miles in 4:12:08 → ... in four hours, twelve minutes and eight seconds
+  - 5/5, would sip again → five out of five, would sip again
+  - 0/10 would not recommend → zero out of ten would not recommend
+  - Add 3/5 of a cup, again. → Add three fifths of a cup, again.
+
+### R74: Subparagraph markers
+
+- **Decision** (owner, 2026-12-16): a lower-case Roman numeral of the letters i, v and x between parentheses is a
+  cardinal when it is a legal subparagraph marker: a marker of two or more letters always (`(iv)` "four", `(ii)` "two");
+  a single letter (`(i)`, `(v)`) only in a chain of parenthesized groups (`(a)(i)`) or after a section word
+  (`paragraph (v)`), so the pronoun `(i)` and a word such as `(mix)` stay as they are. In a chain every digit group and
+  every such numeral is a cardinal and a single letter is read as it is written (rules `T-10.10`, `T-14.12`).
+- **Examples**:
+  - (b)(5)(ii) → b five two
+  - (a)(1)(iii) → a one three
+  - (iv) → four
+  - the pronoun (i) → unchanged
+
+### R75: Shouted words
+
+- **Decision** (owner, 2026-12-16): in a sentence that also has lower-case words, an all-capitals token of the shout
+  list (`cues.tsv`, group `shout-word`: the ordinary words that the fallback test of I-49 would spell: two-letter words,
+  words without a vowel or with three consonants in a row, words of Roman letters only) that is not on the acronym list
+  is read as the word. A sentence entirely in capitals follows the older rules (`GO BIRDS` alone is "GO B I R D S"), and
+  a listed acronym (`NASA`, `GAAP`, `NYSE`, `FBI`) stays as it is (rule `T-10.11`).
+- **Examples**:
+  - GO BIRDS and cheer loudly today. → unchanged (read as words)
+  - Please say NO and then stand UP. → unchanged
+  - The FBI and the NASA team won. → The F B I and the NASA team won.
+
+### R76: Chat abbreviations
+
+- **Decision** (owner, 2026-12-16): the common chat abbreviations that stand for one word read as that word: `ppl`
+  "people", `tmrw` and `tmr` "tomorrow", `bday` "birthday", `thx` "thanks", `pls` and `plz` "please", `msg` "message",
+  `b/c` "because", `w/` "with", `w/o` "without" and the like (`letter-compounds.tsv`, kind `textspeak`, which is the
+  list; a capitalized form is a row of its own). The abbreviations that are letters stay spelled (`afk`, `brb`, `lol`,
+  `omg`, `imo`, `btw`, `fyi`, `tbh`: `acronyms.tsv`) (rules `T-10.2`, `T-10.3`).
+- **Examples**:
+  - See you tmrw, ppl. → See you tomorrow, people.
+  - Send a msg b/c I am out. → Send a message because I am out.
+  - afk brb lol → A F K B R B L O L
+
 ### R77: A line break after a line with no closing punctuation ends the sentence
 
 - **Decision** (owner, 2026-12-16, modern-text review): chat, log, list and table lines carry no final mark, so a line

@@ -770,6 +770,67 @@ internal static class NumericFacts
         prefix == '\0' && (shape is "324" or "4444" || TechnicalReadings.IsIsbn(groups));
 
     /// <summary>
+    ///     Tells whether a bare digit group of three to six digits is the ending of a card or account number: it follows <c>ending in</c>, <c>ends in</c> or <c>last four</c>,
+    ///     also through a colon or a few filler words (<c>the last four digits are 4242</c>) (R71).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <param name="digits">The digits.</param>
+    /// <returns><see langword="true"/> for the ending of a card or account number.</returns>
+    internal static bool IsEndingDigits(CueContext cue, int index, ReadOnlySpan<char> digits)
+    {
+        if (digits.Length is < 3 or > 6)
+        {
+            return false;
+        }
+
+        // The words before the digits, nearest first, through marks and a few filler words
+        var words = new List<string>(4);
+        for (var k = index - 1; k >= 0 && k >= index - 8 && words.Count < 4; k--)
+        {
+            if (cue[k].Shape == PieceShape.Punct || cue.Word(k) is "#" or "-" or "\u2013" or "*")
+            {
+                continue;
+            }
+
+            var word = cue.Word(k).ToLowerInvariant();
+            if (word is "digits" or "digit" or "are" or "is" or "was" or "were" or "the" or "of" or "card" or "account" or "number")
+            {
+                continue;
+            }
+
+            words.Add(word);
+        }
+
+        return words.Count >= 2 && ((words[0] == "in" && words[1] is "ending" or "ends") || (words[0] == "four" && words[1] == "last")) && !(digits.Length == 4 && digits[1..].ToString() == "000");
+    }
+
+    /// <summary>
+    ///     Tells whether a bare digit group of three to six digits is an issue or pull request number: it follows <c>PR</c>, <c>issue</c> or <c>pull request</c> (R64).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <param name="digits">The digits.</param>
+    /// <returns><see langword="true"/> for an issue or pull request number.</returns>
+    internal static bool IsIssueReference(CueContext cue, int index, ReadOnlySpan<char> digits)
+    {
+        var before = cue.Previous(index);
+        if (digits.Length is < 3 or > 6 || before < 0)
+        {
+            return false;
+        }
+
+        var word = cue.Word(before);
+        if (word.Equals("PR", StringComparison.Ordinal) || word.Equals("PRs", StringComparison.Ordinal) || word.Equals("issue", StringComparison.OrdinalIgnoreCase) || word.Equals("issues", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var earlier = cue.Previous(before);
+        return earlier >= 0 && word.Equals("request", StringComparison.OrdinalIgnoreCase) && cue.Word(earlier).Equals("pull", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     ///     Tells whether a bare digit group is a letter-free identifier by its cue: a head word, a call cue, a street, a letter code or such a word after a copula.
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
@@ -1185,6 +1246,41 @@ internal static class NumericFacts
     /// </summary>
     internal static bool HasCounterCue(CueContext cue, int index) =>
         cue.PreviousIs(CueGroup.Counter, index) || cue.PreviousIs(CueGroup.Identifier, index) || cue.NextIs(CueGroup.Counter, index);
+
+    /// <summary>
+    ///     Tells whether a pair of digits is a rating on a scale of five or ten (<c>5/5, would sip again</c>, <c>0/10 would not recommend</c>): the denominator is 5 or 10, the numerator
+    ///     does not exceed it, a rating word follows in the same sentence, and the pair is no fraction of a thing (R73).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="left">The first number as written.</param>
+    /// <param name="right">The second number as written.</param>
+    /// <returns><see langword="true"/> for a rating written as a pair.</returns>
+    internal static bool IsScaledRating(CueContext cue, int index, string left, string right)
+    {
+        if (right is not ("5" or "10") || left.Length > 2 || !left.All(char.IsAsciiDigit) || int.Parse(left, CultureInfo.InvariantCulture) > int.Parse(right, CultureInfo.InvariantCulture) || IsFractionContext(cue, index))
+        {
+            return false;
+        }
+
+        var would = false;
+        for (var k = index + 1; k < cue.Count && k <= index + 8 && !cue.StartsSentence(k); k++)
+        {
+            if (cue[k].Shape == PieceShape.Punct)
+            {
+                continue;
+            }
+
+            var word = cue.Word(k).ToLowerInvariant();
+            would |= word is "would" or "will";
+            if (word is "stars" or "star" or "recommend" or "recommended" or "recommends" || (would && word == "again"))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     ///     Tells whether a rating, test or score word stands within three words before a pair (<c>she passed 0/5 of the tests</c>).

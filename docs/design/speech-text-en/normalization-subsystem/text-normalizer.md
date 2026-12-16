@@ -25,7 +25,8 @@ The unit also owns the types through which the readings reach the pass (`Reading
   after its period (-1 for none); `ContinuesName` makes a name suffix behave like a prefix; `Ambiguous` and `Fallback`
   are the two counting flags. `Reading.Leave`, `Say`, `Spoken`, `Timed` and `Default` are the factories
 - `ChunkSafety` (the chunk-safety rule A5' of the alignment contract): `IsBarrier(text, index)` is true for white space,
-  a semicolon, and a comma or colon that is not directly between two ASCII digits; `IsSafe(text, start, length)` is the
+  a semicolon, and a comma or colon that is not directly between two ASCII digits and not the colon of a web address
+  scheme or a drive (`IsAddressColon`); `IsSafe(text, start, length)` is the
   same test over a span, where both digits must lie inside the span too; `IsSpeakable(spoken)` is true for a value
   of letters, spaces, apostrophes, commas and hyphens only
 - `DateFieldOrder` (`MonthFirst` is the default, `DayFirst`) and `DateFieldOrders.Of(culture)`, which reads the order
@@ -65,11 +66,11 @@ The unit also owns the types through which the readings reach the pass (`Reading
   break edits and tells whether the period ends the sentence; then the last span gives up its final character, which
   stays as written, so a sentence terminator is never absorbed (see *SentenceBreakPolicy Design*)
 - **Chunk safety (A5')**: the speech chunker cuts at white space and unconditionally at `,` `;` `:`, so a span must hold
-  none of them (a comma or colon only between two digits). A reading whose span would cover one is cut at the
-  barriers when its words are those of a code-like token (`DialectReadings.SplitAtBarriers`: `https://www.example.com`
-  is `H T T P S`, the colon as written, then the rest) and the part that is safe is kept; otherwise the span is left
-  out. A span spoken as nothing that is not a `Dropped` span, and a non-override span whose words are not speakable, are
-  left out as well
+  none of them (a comma or colon only between two digits, or the colon of a scheme or a drive). A reading whose span
+  would cover one is cut at the barriers when its words are those of a code-like token
+  (`DialectReadings.SplitAtBarriers`: `a:b/c` is the words before the colon, the colon as written, then the rest) and
+  the part that is safe is kept; otherwise the span is left out. A span spoken as nothing that is not a `Dropped` span,
+  and a non-override span whose words are not speakable, are left out as well
 - **Emission of a span**: invisible runs that end before it are emitted first (a `Dropped` span, or a one-space
   `Symbol` span for a joiner between letters, ideas `I-01`, rules `P-01` and `P-02`). A spoken value that is not
   spelled is split into spelled letter runs and words (`Verbalizers.SplitLetterRuns`); the first letter is capitalized

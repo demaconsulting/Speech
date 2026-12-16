@@ -219,9 +219,10 @@ two replacement kinds together are the *replacement family*.
   text returns the input unchanged
 - **A4**: Nothing outside a span is changed, re-cased or re-punctuated; unchanged text is never annotated
 - **A5**: A span is chunk-safe (**A5'**): it contains no whitespace and never `;`, and a `,` or `:` only when an ASCII
-  digit directly precedes and follows it inside the span (`1,234.50`, `5:30`), which the core chunker never cuts. The
+  digit directly precedes and follows it inside the span (`1,234.50`, `5:30`) or, for a colon, when it is the colon of a
+  web address scheme (`https://`) or of a drive (`C:\`; R66, R69), which the core chunker never cuts either. The
   speech chunker cuts text at white space and at `,`, `;` and `:` without reading it, so such a character is never
-  inside a span: the colon of `https://example.com` stays outside every span as written, and the span before it ends
+  inside a span: the colon of `ab: cd` stays outside every span as written, and the span before it ends
   there. A construct of several pieces of text (`January 5, 2024`, `$5 million`, `3 1/2`) is several spans, one per
   whitespace-free piece or half piece, in source order. So a span always lies wholly inside one chunk of the Speech
   library, and a reading that would cover a barrier is cut at it when it is a code-like token and left as written

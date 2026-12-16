@@ -189,6 +189,16 @@ of the entries only.
 `SentenceChunker_FindLineBreaks_SentenceMarkOrSingleLine_HasNoBreak`,
 `SentenceChunker_Chunk_ChatLinesAndSoftWrap_SplitsOnlyTheChatLines`
 
+##### Address Colons Do Not Split
+
+**Stimulus**: `"Open https://localhost/a now"`, `"Save C:\Users\x now"`, `"Save D:/data now"`, `"Note: stay put"` and
+`"Use AB:\x now"`.
+
+**Expected**: The colon of a scheme and of a one-letter drive stays inside its chunk; an ordinary colon and the colon
+after two letters still split.
+
+**Tests**: `SentenceChunker_Chunk_SchemeAndDriveColon_DoNotSplit`
+
 ##### Scalar-Aware Content Detection
 
 **Stimulus**: `"\U00020000 Hello"` (a chunk whose only letter is a supplementary-plane ideograph,

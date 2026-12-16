@@ -373,7 +373,7 @@ internal static class TextPreparer
             return between ? InvisibleKind.Space : InvisibleKind.None;
         }
 
-        if (c >= '\u0300' && index > 0 && char.IsDigit(text[index - 1]) && char.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+        if (c >= '\u0300' && index > 0 && IsAfterDigit(text, index) && char.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark)
         {
             folded = ' ';
             return InvisibleKind.Dropped;
@@ -399,6 +399,15 @@ internal static class TextPreparer
 
         return InvisibleKind.None;
     }
+
+    /// <summary>
+    ///     Tells whether the character at an index follows a digit, directly or through the variation selector of a key cap emoji (<c>1️⃣</c>: digit, U+FE0F, U+20E3).
+    /// </summary>
+    /// <param name="text">The original text.</param>
+    /// <param name="index">The index of the character.</param>
+    /// <returns><see langword="true"/> when a digit stands before it.</returns>
+    private static bool IsAfterDigit(string text, int index) =>
+        char.IsDigit(text[index - 1]) || (text[index - 1] == '\uFE0F' && index > 1 && char.IsDigit(text[index - 2]));
 
     /// <summary>
     ///     Tells whether an en dash is a minus sign (R54): it is directly followed by a digit (or a point and a digit), stands at the start of

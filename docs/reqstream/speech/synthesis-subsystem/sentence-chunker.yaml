@@ -319,6 +319,17 @@ sections:
                   - SentenceChunker_FindLineBreaks_SoftWrappedProse_DoesNotSplit
                   - SentenceChunker_FindLineBreaks_SentenceMarkOrSingleLine_HasNoBreak
                   - SentenceChunker_Chunk_ChatLinesAndSoftWrap_SplitsOnlyTheChatLines
+
+              - id: Speech-Synthesis-SentenceChunker-AddressColonRetention
+                title: >-
+                  The SentenceChunker class shall not treat the colon of a web address scheme
+                  (https://) or of a drive letter (C:\) as a clause boundary.
+                justification: |
+                  The English normalizer reads such an address as one span, and a span that a
+                  chunk boundary cuts is dropped; the colon belongs to its address as the colon
+                  of a clock time belongs to its digits.
+                tests:
+                  - SentenceChunker_Chunk_SchemeAndDriveColon_DoNotSplit
               - id: Speech-Synthesis-SentenceChunker-ScalarAwareContentDetection
                 title: >-
                   The SentenceChunker class shall, for text that carries annotations or supplied
