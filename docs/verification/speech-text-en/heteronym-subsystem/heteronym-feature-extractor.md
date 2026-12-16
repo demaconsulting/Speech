@@ -109,7 +109,7 @@ names map to codes 1 to 17 and `null` and an unknown name to 0. Confidences 0.99
 documented buckets 3, 2, 1, 0 and 0. For `I can't read it.` and `I ca n't read it.`, quoted and spaced quotes, and
 `The U.S. record stands.` with and without a space before the period, the real tokenizer gives the same token texts
 and the described tokens of the target give the same keys. The comparison over the whole training corpus is made by
-the trainer's evaluation (see the TrainingSubsystem verification).
+the trainer's evaluation (see the trainer's README).
 
 ##### Range safety
 

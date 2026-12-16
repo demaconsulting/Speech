@@ -36,12 +36,12 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
   follow the stem. A change of the rule for a prefix or a compound moves pinned sentences: the Kokoro and Piper goldens
   (`TestData/*-pipeline-golden.tsv`, with token ids) and `data/listening/findings.tsv` replays; `-Tests g2p` names them.
 - A heteronym with the wrong reading (`wrong-heteronym`): `data/text-en/train.tsv` and a retrain, see "Triage by
-  Category"; this is the one fix that needs the Trainer tests. Rows first, in their own commit: `train.tsv` (next id
-  `syn4-n`), `synthetic-provenance.tsv`, a `regression.tsv` row for the flag, an analyzer test it points to,
-  `gaps-v4.tsv` counts and the `MANIFEST.tsv` hashes (`trainer check-data` prints the expected values; edit them in).
-  Then, in a mechanical commit, `train`, `evaluate --flips-against <the old heteronyms.bin>` (only the word may flip),
-  `evaluate --gate`, `train --check`, `evaluate --write`, `evaluate --check --gate`: about five minutes (README of the
-  trainer).
+  Category"; this is the one fix that needs the trainer's data and model checks. Rows first, in their own commit:
+  `train.tsv` (next id `syn4-n`), `synthetic-provenance.tsv`, a `regression.tsv` row for the flag, an analyzer test it
+  points to, `gaps-v4.tsv` counts and the `MANIFEST.tsv` hashes (`trainer check-data` prints the expected values; edit
+  them in). Then, in a mechanical commit, `train`, `evaluate --flips-against <the old heteronyms.bin>` (only the word
+  may flip), `evaluate --gate`, `train --check`, `evaluate --write`, `evaluate --check --gate`: about five minutes
+  (README of the trainer).
 - An acronym or initialism read as a word, or spelled wrongly: `Resources/normalization/acronyms.tsv` (`EEG`, `ALS`).
 - A name, code, product, place or established form: `name-tokens.tsv` (letter-digit names and pre-release tags such as
   `alpha`), `mixed-case-names.tsv`, `letter-compounds.tsv`, `places.tsv` (also state codes), `zones.tsv`, `idioms.tsv`,
@@ -66,11 +66,11 @@ pwsh ./scripts/corpus.ps1 -Tests g2p                       # ~35 s: the tests of
   each, 32 of them with digits or symbols that the corpus does not hold, so they stay in the set (about 15 s together).
 - **A Phonemes.En lexicon table or rule** (`data/phonemes-en/*.tsv`, the phonemizer): `scripts/corpus.ps1 -Tests g2p`;
   the corpus is not involved.
-- **Text.En heteronym code, the tokenizer, the analysis subsystem or `data/text-en/`**: the above, plus the Trainer
-  tests (`dotnet test --project test/DemaConsulting.Speech.Text.En.Trainer.Tests -f net10.0`, one to one and a half
-  minutes). They score heteronym sentences, so a normalizer or lexicon change leaves them alone: skip them locally and
-  leave them to CI, whose `lint.ps1` also re-checks the model and the training data. The last batch
-  of seven normalizer and lexicon commits moved no golden, model, record or manifest.
+- **Text.En heteronym code, the tokenizer, the analysis subsystem or `data/text-en/`**: the above, plus the trainer's
+  data and model checks (the Text.En data and model checks of `lint.ps1`; the trainer is a repository-only
+  tool with no tests of its own). They score heteronym sentences, so a normalizer or lexicon change leaves them alone:
+  skip them locally and leave them to CI, whose `lint.ps1` also re-checks the model and the training data. The last
+  batch of seven normalizer and lexicon commits moved no golden, model, record or manifest.
 - **Kokoro model package code** (not the front end): the Kokoro tests in full, including `Generate_Real*`.
 
 **Documentation rule.** Owner decisions and examples are recorded in `data/normalization-examples/CONVENTIONS.md` (a

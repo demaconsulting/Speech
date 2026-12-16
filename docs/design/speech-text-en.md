@@ -49,28 +49,15 @@ the analyzer, the tagger or the diagnostics sink. NormalizationSubsystem and Het
 part-of-speech package: the analyzer hands them token offsets and plain values (a tag name, a confidence). They do not
 depend on each other.
 
-Four further subsystems belong to the system but not to the package: the non-shipped trainer tool
-(`tools/DemaConsulting.Speech.Text.En.Trainer`), modeled as subsystems because their requirements are system
-requirements of this repository (the licensing and integrity of the training data, the reproducibility and gate of the
-model trained from it, the pinned, evaluation-only measurement of that model, and the pinned and audited public-domain
-corpus for later features):
-
-- **TrainingDataSubsystem**: the `check-data` command that verifies the data in `data/text-en/`
-- **TrainingSubsystem**: the `train-prior`, `train` and `evaluate` commands that fit the frozen concept prior, train the
-  model, verify that a committed model is what retraining produces, decide the quality gate and show the effect of a
-  change per headword
-- **ExternalEvaluationSubsystem**: the `evaluate-external` command that measures the embedded model on external,
-  evaluation-only datasets fetched from pinned revisions into a cache that is never committed
-- **CorpusSubsystem**: the `corpus` command that fetches a pinned public-domain corpus from an official mirror and
-  audits it against every evaluation set
-
-None is packed or loaded by a host. TrainingDataSubsystem shares no code with the library. TrainingSubsystem references
-the library, and only the library: the Text.En assembly grants its internals to the trainer and its tests with
-`InternalsVisibleTo`, so the trainer reuses the analyzer's own adapter, token description, feature extractor, concept
-catalog, scoring and model format (see *Feature parity*). ExternalEvaluationSubsystem uses the evaluator, the corpus
-loader and the data folder discovery. CorpusSubsystem uses the deterministic logarithm, the strict file reader, the data
-loader and the sentence keys, and the library's tokenizer and lookup hash. The runtime subsystems do not know the tool
-exists.
+The repository-only trainer tool (`tools/DemaConsulting.Speech.Text.En.Trainer`) is not a software item and is not part
+of the package or modeled here: it checks the training data in `data/text-en/` (the `check-data` command), trains the
+heteronym model and measures it (the `train-prior`, `train` and `evaluate` commands), measures the embedded model on
+external, evaluation-only datasets fetched from pinned revisions into a cache that is never committed (the
+`evaluate-external` command) and fetches and audits a pinned public-domain corpus (the `corpus` command). Its README
+has the commands. The tool references the library, and only the library: the Text.En assembly grants its internals to
+the trainer with `InternalsVisibleTo`, so the trainer reuses the analyzer's own adapter, token description, feature
+extractor, concept catalog, scoring and model format (see *Feature parity*). The runtime subsystems do not know the
+tool exists.
 
 ## External Interfaces
 
@@ -148,8 +135,8 @@ different build and silently change the analysis, and this package can be packed
 buffers (see *Retention*).
 
 The trainer tool is not a dependency of the package; the dependency runs the other way. The tool references this library
-(and, through it, the tagging package), and the library's `InternalsVisibleTo` entries name the trainer assembly and its
-test assembly without adding anything to the public surface or the package. Two further entries name the command-line
+(and, through it, the tagging package), and the library's `InternalsVisibleTo` entries name the trainer assembly
+without adding anything to the public surface or the package. Two further entries name the command-line
 tool `DemaConsulting.Speech.Cli` and its test assembly: the `analyze` command reaches the internal explain API of the
 analyzer (`EnglishTextAnalyzer.Explain` and its `AnalysisExplanation`) through them, so the tool has a project
 reference to this library and the public API is unchanged.
@@ -545,8 +532,8 @@ thread; the model and the inventory are immutable and serve any number of concur
 
 The data, the trainer and the evaluations change nothing in the library's runtime except that the two small inventory
 tables (`readings.tsv`, `forms.tsv`) and the trained model (`Resources/heteronyms.bin`) are embedded in the package;
-nothing else of `data/text-en/` is embedded, referenced or shipped. The subsystem designs (*TrainingDataSubsystem*,
-*TrainingSubsystem*, *ExternalEvaluationSubsystem*, *CorpusSubsystem*) specify the rules; the decisions are:
+nothing else of `data/text-en/` is embedded, referenced or shipped. The rules are in the README of the trainer tool; the
+decisions are:
 
 - **Data and licensing (owner decisions).** `data/text-en/` holds the reading inventory (identifiers owned by this
   repository), labeled sentences split into training, development and two holdout files, provenance for every row and a
@@ -616,7 +603,7 @@ nothing else of `data/text-en/` is embedded, referenced or shipped. The subsyste
 - **Public-domain corpus (owner decisions).** The `corpus` command fetches US public-domain books only from an
   official mirror with a polite rate limit, pins each by the hash of its normalized body, excludes every book that holds
   a development or natural-holdout sentence, and lists every corpus sentence that repeats or quotes an evaluation
-  sentence for review; the audit is deterministic for any thread count (see *CorpusSubsystem Design*). A book whose
+  sentence for review; the audit is deterministic for any thread count. A book whose
   mirror text no longer matches its pin fails the fetch and is re-pinned only after review. Fetching and auditing are
   manual steps that no build runs; instead `check-data` (in CI) checks the committed pins and removals offline. Word
   classes induced from this corpus were tried and removed after they did not improve the model (see the evaluation

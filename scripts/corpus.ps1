@@ -24,8 +24,7 @@
 #
 #   -Limit <n>   Rows shown per category (default 25).   -NoBuild   Skip the build (the binaries are current).
 #   The test sets (net10.0, one project at a time): Text.En.Tests (normalizer only), Phonemes.En.Tests, Kokoro.Tests without
-#   the real-model tests (Generate_Real*, which no front-end change can affect) and Piper.Tests. The Trainer tests are not in
-#   the set: see "Fast path for listening flags" in the listening loop for when they run.
+#   the real-model tests (Generate_Real*, which no front-end change can affect) and Piper.Tests.
 #
 #   Exit code: 0 when the corpus test and the tests passed (every deviation listed, no stale entry); 1 otherwise.
 #   The refresh rewrites the `current` column of examples.tsv in the working tree; that is the intended end state, so
@@ -351,7 +350,7 @@ if ($testExit -ne 0) {
 
 if ($Tests -eq 'normalizer') {
     Write-Host ''
-    Write-Host 'Tests for a normalizer change (net10.0; Trainer tests: see the listening loop):'
+    Write-Host 'Tests for a normalizer change (net10.0):'
     if (-not (Invoke-TestSet $normalizerSet)) { exit 1 }
 }
 exit 0

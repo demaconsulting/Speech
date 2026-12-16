@@ -25,9 +25,8 @@ tags, and it is why the subsystem tests state the tagger as a real collaborator 
 The units are verified in isolation by their own test files (see the unit verification documents); the subsystem tests
 cover what only the combination can show: that a model supplied through a provider chooses a reading by context, that a
 model is bound to reading ids rather than to table positions, and that every form of the real inventory classifies
-within its own candidates. The accuracy of the shipped model is not verified here: that is the subject of the training
-subsystem's committed-model tests and of the committed evaluation record (see *SpeechTextEn TrainingSubsystem
-Verification*).
+within its own candidates. The accuracy of the shipped model is not verified here: that is the subject of the
+committed evaluation record, which `evaluate --check` of the trainer tool verifies.
 
 ### Test Environment
 

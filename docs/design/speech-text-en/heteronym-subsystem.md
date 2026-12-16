@@ -93,7 +93,7 @@ sentences under several cultures, and a tokenization-parity test, which proves t
 tokenizer splits differently (`can't` and `ca n't`, `John's` and `John 's`, quotes, brackets, abbreviations) give the
 same token texts and the same features for the target. A feature-set version in every model file makes a mismatch an
 incompatible model instead of silent wrong weights (see *HeteronymFeatureExtractor Design*). A third guard runs over the
-trainer's data and is described with the trainer (*TrainingSubsystem Design*): the evaluation compares the analyzer's
+trainer's data and is run by the trainer (see its README): the evaluation compares the analyzer's
 readings with the trainer's direct classification and reports any mismatch.
 
 **Compatibility policy (decision).** A model is valid only for what it was trained with, and the file records it: the

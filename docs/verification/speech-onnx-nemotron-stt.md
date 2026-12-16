@@ -24,15 +24,13 @@ SpeechOnnxNemotronStt is verified at system level in two ways, both in the
   own backend.
 
 The real-model tests use the shared evaluation helpers of the speech-to-text evaluation tool
-(`tools/DemaConsulting.Speech.SttEvaluation/`), compiled into the test project: `SttDataSet` loads
-and checksum-verifies the data, `SttTranscriber` streams audio and records each result with its
-audio position, `WordErrorRateCalculator` aligns a transcript against its reference (word error
-rate, insertions, deletions, and invented words after the last reference word), and
-`SttEvaluationGates` holds the accuracy thresholds. The helpers are unit-tested in the same
-project (`Evaluation/WordErrorRateCalculatorTests.cs`, `SttDataSetTests.cs`,
-`SttTranscriberTests.cs`). The evaluation tool's `--check` option applies the same gates to the
-same data as a local validation command; its measured results, including the sweep that chose
-the default blank penalty, are recorded in `docs/evaluation/nemotron-stt/README.md`.
+(`tools/DemaConsulting.Speech.SttEvaluation/`), compiled into the test project: `SttDataSet` loads and checksum-verifies
+the data, `SttTranscriber` streams audio and records each result with its audio position, `WordErrorRateCalculator`
+aligns a transcript against its reference (word error rate, insertions, deletions, and invented words after the last
+reference word), and `SttEvaluationGates` holds the accuracy thresholds. The helpers belong to the repository-only tool
+and are not tested separately: the real-model tests below exercise them. The evaluation tool's `--check` option applies
+the same gates to the same data as a local validation command; its measured results, including the sweep that chose the
+default blank penalty, are recorded in `docs/evaluation/nemotron-stt/README.md`.
 
 Below the system level, `OnnxNemotronMultilingualRecognitionModel`'s identity, license, 11-file
 download descriptor, language parameter, and `CreateBackend` validation, plus the owned

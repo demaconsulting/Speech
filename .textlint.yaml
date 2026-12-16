@@ -444,9 +444,9 @@ overrides:
       - zmir
       - zorblax
       - zorblaxsentinel
-  # The Text.En training data checks (non-shipped trainer): the environment variable and column names, a corpus
+  # The Text.En training data checks (repository-only trainer): the environment variable and column names, a corpus
   # source name, the regular expressions of the license checker (code, not prose) and the n-gram helper's test names
-  - filename: '{docs/**/training-data-subsystem.md,docs/**/training-data-subsystem/*.md,docs/**/training-data-subsystem/*.yaml,tools/DemaConsulting.Speech.Text.En.Trainer/README.md,.textlint.yaml}'
+  - filename: '{tools/DemaConsulting.Speech.Text.En.Trainer/README.md,.textlint.yaml}'
     words:
       - ngrams
     ignoreRegExpList:
@@ -515,9 +515,9 @@ overrides:
       - partofspeech
       - readset
       - unpushed
-  # The Text.En trainer source and tests: column names, license-term fragments, evaluation corpus names, the
-  # environment variable and the synthetic strings of the span and leakage tests (identifiers, not prose)
-  - filename: '{tools/DemaConsulting.Speech.Text.En.Trainer/**/*.cs,test/DemaConsulting.Speech.Text.En.Trainer.Tests/**/*.cs,.textlint.yaml}'
+  # The Text.En trainer source: column names, license-term fragments, evaluation corpus names, the
+  # environment variable and the synthetic strings of the span and leakage checks (identifiers, not prose)
+  - filename: '{tools/DemaConsulting.Speech.Text.En.Trainer/**/*.cs,.textlint.yaml}'
     words:
       - conllu
       - blankcells
@@ -556,7 +556,7 @@ overrides:
   # the README, the user guide, the licensing overview and the model bundler's README) and an invented word that proves
   # an out-of-dictionary word is still spoken
   - filename: >-
-      {README.md,docs/user_guide/**,tools/ModelBundler/README.md,tools/ModelBundler/bundles.json,test/DemaConsulting.Speech.ModelBundler.Tests/**,.fileassert.yaml,docs/technical_overview/licensing-and-provenance.md,src/DemaConsulting.Speech.Onnx.Piper/**,test/DemaConsulting.Speech.Onnx.Piper.Tests/**,docs/design/speech-onnx-piper.md,docs/design/speech-onnx-piper/**,docs/verification/speech-onnx-piper.md,docs/verification/speech-onnx-piper/**,docs/reqstream/speech-onnx-piper.yaml,docs/reqstream/speech-onnx-piper/**,.textlint.yaml}
+      {README.md,docs/user_guide/**,tools/ModelBundler/README.md,tools/ModelBundler/bundles.json,.fileassert.yaml,docs/technical_overview/licensing-and-provenance.md,src/DemaConsulting.Speech.Onnx.Piper/**,test/DemaConsulting.Speech.Onnx.Piper.Tests/**,docs/design/speech-onnx-piper.md,docs/design/speech-onnx-piper/**,docs/verification/speech-onnx-piper.md,docs/verification/speech-onnx-piper/**,docs/reqstream/speech-onnx-piper.yaml,docs/reqstream/speech-onnx-piper/**,.textlint.yaml}
     words:
       - lessac
       - openslr

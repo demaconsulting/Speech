@@ -160,7 +160,7 @@ new feature-set version (or a new concepts version) and new golden vectors, a de
 test tool, enabled by the environment variable `SPEECH_REGENERATE_GOLDEN`, rewrites the keys of the file and keeps
 its cases, so the diff shows exactly what a change did. The golden vectors and the tokenization-parity test are the
 parity policy between the analyzer and the trainer; the trainer's evaluation adds the parity counts of the analyzer
-against the trainer's direct classification of the same rows (see *TrainingSubsystem Design*).
+against the trainer's direct classification of the same rows (see the trainer's README).
 
 **Error Handling**: `Create` throws `ArgumentNullException` for a null text and `ArgumentOutOfRangeException` for an
 empty or out-of-range span; `Extract` throws `ArgumentNullException` for a null catalog,
