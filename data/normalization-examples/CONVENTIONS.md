@@ -815,11 +815,11 @@ Their numbers are stable and never reused.
   readings such as `long-term` and `ice-cream`. Number ranges, dates and identifiers such as `SCP-5001-A` keep their own
   rules.
 - **Examples**:
-  - Division-P members → Division P members
-  - actual S-wave strengths → actual S wave strengths
-  - a Class-A regimen → a Class A regimen
-  - GRU-P's attempts → G R U P's attempts
-  - the Foundation and GRU-P deemed → the Foundation and G R U P deemed
+  - Section-Q analysts → Section Q analysts
+  - recorded S-wave timings → recorded S wave timings
+  - a Class-A storm warning → a Class A storm warning
+  - DRM-Q's efforts → D R M Q's efforts
+  - the board and DRM-Q agreed → the board and D R M Q agreed
   - a T-shirt → a T-shirt
   - reality-bending properties → reality-bending properties (the normalizer; the voice reads two words)
 
@@ -835,7 +835,7 @@ Their numbers are stable and never reused.
   "Esses" and "Exes", because "Ses" is read as a word (sounds like seize); the plain `s` plural (`PCs`, `CDs`: "P
   Cs", "C Ds") is unchanged (R31).
 - **Examples**:
-  - 1 switch labeled ON/OFF. → One switch labeled ON slash OFF.
+  - Each panel has 1 lever marked ON/OFF. → Each panel has one lever marked ON slash OFF.
   - Mark YES/NO → Mark YES slash NO
   - Portland, OR; Indianapolis, IN → Portland, Oregon; Indianapolis, Indiana
   - OSes → O Esses
@@ -927,17 +927,17 @@ Their numbers are stable and never reused.
 
 - **Decision**: A word `may` written with a lower-case first letter, standing after a number (a plain number or an
   ordinal) and not before one, is the
-  modal verb and no month: `no fewer than 3 may enter` is "no fewer than three may enter" (the voice read "the third of
+  modal verb and no month: `no more than 3 may board` is "no more than three may board" (the voice read "the third of
   May"). Before a number it stays the month as R5 says (`may 5` is "May fifth", `15 may 2027` is "the fifteenth of May
   twenty twenty seven", `It may 5th be` is "It May fifth be"). `May` and `MAY` stay months, and every other month keeps
   its reading in any case (`march 3` is "March third"). The fact is in the decision table (`NumericFacts.IsModalMay`),
   not in the calendar data, which still lists `may`.
-- **History**: The calendar lookup is case-insensitive, so every `may` beside a number was a date; "no fewer than 3 may
-  enter" was heard as a date. A first version made every lower-case `may` the verb and relabeled six rows; the owner
+- **History**: The calendar lookup is case-insensitive, so every `may` beside a number was a date; "no more than 3 may
+  board" was heard as a date. A first version made every lower-case `may` the verb and relabeled six rows; the owner
   kept R5 and narrowed the rule to the position after a number. Left as it is (not this decision): `we march 3 miles`
   is read "we March, three miles" by the counted-noun rule of T-13.
 - **Examples**:
-  - no fewer than 3 may enter → no fewer than three may enter
+  - no more than 3 may board → no more than three may board
   - The 3rd may be wrong → The third may be wrong
   - 3rd may 2027 → the third of May twenty twenty seven
   - I saw may 5 in the notes → I saw May fifth in the notes
@@ -947,18 +947,18 @@ Their numbers are stable and never reused.
 
 ### R58: A year after a numbered place name is a year
 
-- **Decision**: A four-digit year that stands after a numbered place name is read as a year: `Moved to Site-19 1993.` is
-  "Moved to Site nineteen nineteen ninety three." The numbered place name is a name word with a capital first letter
-  and a lower-case rest of at least three letters, a hyphen and digits (`Site-19`, `Area-51`, `Sector-7`); it counts as
+- **Decision**: A four-digit year that stands after a numbered place name is read as a year: `Shipped to Depot-12 1998.`
+  is "Shipped to Depot twelve nineteen ninety eight." The numbered place name is a name word with a capital first letter
+  and a lower-case rest of at least three letters, a hyphen and digits (`Depot-12`, `Area-51`, `Sector-7`); it counts as
   the capitalized word that already makes a year after it (`Paris 2024`, `Windows Server 2022`, the title cue of I-10).
   This is the conservative choice: an all-capital code (`SCP-3966 1993`), a one-letter head (`B-12 1993`), a lower-case
   place word (`the site 1993`) and an identifier head (`Incident 1993`) are no title, and the number stays a cardinal.
-  The existing guards apply: a counted noun after the number cancels the year (`Site-19 1993 people`).
+  The existing guards apply: a counted noun after the number cancels the year (`Depot-12 1998 people`).
 - **History**: The sentence-final period was suspected, but a year before a period reads as a year (`We met in 2024.`,
-  `In 1999.`). The cause was that `Site-19` is one hyphenated piece, and the title cue before a year accepted only a
-  plain capitalized word, so `Site-19 1993` fell to the cardinal of T-01.
+  `In 1999.`). The cause was that `Depot-12` is one hyphenated piece, and the title cue before a year accepted only a
+  plain capitalized word, so `Depot-12 1998` fell to the cardinal of T-01.
 - **Examples**:
-  - Moved to Site-19 1993. → Moved to Site nineteen nineteen ninety three.
+  - Shipped to Depot-12 1998. → Shipped to Depot twelve nineteen ninety eight.
   - Moved to Area-51 1993 → Moved to Area fifty one nineteen ninety three
   - We met in 2024. → We met in twenty twenty four.
   - Moved to the site 1993. → Moved to the site one thousand nine hundred ninety three.
@@ -986,4 +986,4 @@ Their numbers are stable and never reused.
   - January 1st – 14th, 2012 → January first through fourteenth, twenty twelve
   - Addendum 176-1 → Addendum one seventy six dash one
   - Sections 3-4 → Sections three through four
-  - a speed of .0018c → a speed of point zero zero one eight C
+  - a pace of .0018c → a pace of point zero zero one eight C

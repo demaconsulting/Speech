@@ -184,10 +184,10 @@ public sealed class WordGroupsTests
     /// <param name="spoken">The expected words.</param>
     [Theory]
     [InlineData("Her Division-P team.", 1, "P")]
-    [InlineData("The actual S-wave strengths.", 2, "S")]
+    [InlineData("The recorded S-wave timings.", 2, "S")]
     [InlineData("A Class-A regimen.", 1, "A")]
-    [InlineData("All of GRU-P's attempts failed.", 2, "G R U P's")]
-    [InlineData("All of GRU-P deemed it fit.", 2, "G R U P")]
+    [InlineData("Both of DRM-Q's trials failed.", 2, "D R M Q's")]
+    [InlineData("Both of DRM-Q agreed it was fit.", 2, "D R M Q")]
     [InlineData("Switch to Plan-B now.", 2, "B")]
     public void WordGroups_HyphensRules_LetterNextToAWord_IsSpelledApartAsAnInitialism(string text, int index, string spoken)
     {
@@ -490,7 +490,7 @@ public sealed class WordGroupsTests
     /// <param name="text">The text.</param>
     /// <param name="expected">The spoken text.</param>
     [Theory]
-    [InlineData("1 switch labeled ON/OFF.", "One switch labeled ON slash OFF.")]
+    [InlineData("1 lever labeled ON/OFF.", "One lever labeled ON slash OFF.")]
     [InlineData("Set the valve to OPEN/CLOSED, then HIGH/LOW.", "Set the valve to OPEN slash CLOSED, then HIGH slash LOW.")]
     [InlineData("Press START/STOP, then UP/DOWN.", "Press START slash STOP, then UP slash DOWN.")]
     [InlineData("Mark it ON.", "Mark it ON.")]

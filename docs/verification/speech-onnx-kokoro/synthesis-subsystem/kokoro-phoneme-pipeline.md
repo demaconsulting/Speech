@@ -16,7 +16,7 @@ rows, SCP-049 flags-3 and flags-4: `Class III`, `orangutan`, `reanimating`, `bes
 `pre-digestion` and the identifiers `SCP-049-2` (`g02`, `g05`) and `049-2` (`g11`), whose hyphen between two digit
 groups is the word dash) and 1 sentence with three telephone number layouts (`h01`) and the `i` rows of a third review
 (`i01`: the stranded `to`, `i02`: `tsunamis`, `i03`: `beyond`, `i04`: `vehicle`, `i05`: `O5-2`, `i06`: `VTOL`, `i07`:
-`around 1989`, `i08` and `i09`: `AICs` and `AIC`, `i10`: `succubi`, `i11`: `Zhu`, `i12`: `SCP-2000`) and the `j` rows of
+`around 1994`, `i08` and `i09`: `AICs` and `AIC`, `i10`: `succubi`, `i11`: `Zhu`, `i12`: `SCP-2000`) and the `j` rows of
 a fourth review (listed under *Golden corpus*) and `k01`, a self-authored sentence of the teen-number round), with the
 phoneme string and the token ids that the engine feeds the model for each segment. The golden records the text
 analysis's actual decisions, not an ideal: three heteronym sentences of the first draft (`read`, `lead` and `content`
@@ -63,7 +63,8 @@ with a comma or semicolon were two or three segments before the profile joined t
 s17 s20 s21 s22 s23 s25 s30 e11`); their phonemes and ids are those of the former parts with a space (id 16) between
 them, no sound changed.
 
-The four rows `f01` to `f04` come from a listening review of the voice `am_adam` (flags K4 to K7). `f01` and `f02` end
+The four rows `f01` to `f04` come from a listening review of the voice `am_adam` (flags K4 to K7); their sentences are
+self-written replacements that keep the flagged token and its position. `f01` and `f02` end
 with `SCP-035` and pin the identical phonemes of the identifier (letters `S C P`, then `zero three five`) in both
 sentences (the pause a listener heard between *three* and *five* is the voice's own rendering, which does not depend on
 the text); `f01` is one part, because its five clause commas no longer split it. `f03` pins the plural `SCPs` as the
@@ -71,94 +72,96 @@ letters and the clitic, which gives the same sound as the possessive, and `f04` 
 followed by the letters and the number, with no dash.
 
 The rows `g07` and the other `g` rows come from a second listening review of the voice `am_adam` (the SCP-049 flags),
-each added in the commit that fixed its root cause, with the phonemes reviewed against the rule: `g01`
-(`During transport, SCP-049 must be secured within a Class III Humanoid Restriction Harness ...`, flags-3 row 1) pins
-the Roman numeral after the designator noun as the cardinal (*Class three*, not the three letter names of *III*), and
-`g08` (`Any such interaction must be undertaken in AR-II maximum security sites ...`, flags-4 row 1) pins the name
-joined to a numeral by a hyphen as the spelled letters and the cardinal (*A R two*, with no hyphen and no run-together
-word), and `g03` (`SCP-049 expressed noted gratitude ... between the orangutan and common human physiology.`, flags-3
-row 6) pins `orangutan` with a plain *t*, not a flap (the flap stays in `noted` and `gratitude`, before reduced vowels)
-and `physiology` with the tense `i` before the vowel, not a schwa (flag 3 row 3 has the same word in a sentence that
-holds the identifier `SCP-049-2`, left out because the reading of that identifier is on hold), and `g04`
-(`This action seemingly had the effect of reanimating the bovine ...`, flags-3 rows 7 and 8) pins `reanimating` with the
-plain *-ing* of *animating* and without the extra final G sound that the dictionary entry of the stem has, and
-`reanimating` and `reorientation` with the tense `i` of the hiatus (not a schwa), and `g06`
-(`You may laugh at my efforts ... do not besmirch the good name ...`) pins `besmirch` with the stress on its root (the
+each added in the commit that fixed its root cause, with the phonemes reviewed against the rule (the sentences are
+self-written replacements that keep the flagged token and its position): `g01`
+(`While being moved, SCP-049 must be strapped into a Class III Transit Frame ...`, flags-3 row 1) pins the Roman numeral
+after the designator noun as the cardinal (*Class three*, not the three letter names of *III*), and `g08`
+(`Such a visit must take place in an AR-II high security site ...`, flags-4 row 1) pins the name joined to a numeral by
+a hyphen as the spelled letters and the cardinal (*A R two*, with no hyphen and no run-together word), and `g03`
+(`SCP-049 thanked the staff for the gift, noting how an orangutan resembles a person in its physiology.`, flags-3 row 6)
+pins `orangutan` with a plain *t*, not a flap (the flap stays in `noting`, before a reduced vowel) and `physiology` with
+the tense `i` before the vowel, not a schwa (flag 3 row 3 has the same word in a sentence that holds the identifier
+`SCP-049-2`, left out because the reading of that identifier is on hold), and `g04`
+(`The treatment appeared to be reanimating the animal ...`, flags-3 rows 7 and 8) pins `reanimating` with the plain
+*-ing* of *animating* and without the extra final G sound that the dictionary entry of the stem has, and `reanimating`
+and `reorientation` with the tense `i` of the hiatus (not a schwa), and `g06`
+(`Laugh at my notes if you must, but never besmirch the name ...`) pins `besmirch` with the stress on its root (the
 sound of be-SMIRCH, as the reference lexicon of misaki has it) and not on its prefix, and `g07`
-(`(Away from mic) We're done here.`) pins `mic` read like *mike* (the long vowel of *mike*, the diphthong of *time*) and
-not like the name *Mick* (the short vowel) that the dictionary lists, and `g09`
-(`Any objects or personnel lost to SCP-106 are to be deemed missing/KIA.`, flags-4 row 2) pins the initialism after the
-slash as the letters `K I A` (spelled as a token of its own would be) with the word *slash* before it, and `g10`
-(`... assumed to be a "pre-digestion" action.` with curly quotes, flags-4 row 3) pins the tense `i` of the initial
-*pre-* (the quotes are not a factor; the same word without them has the same phonemes).
+(`(Off mic) Let's stop there.`) pins `mic` read like *mike* (the long vowel of *mike*, the diphthong of *time*) and not
+like the name *Mick* (the short vowel) that the dictionary lists, and `g09`
+(`Any tools or workers taken by SCP-106 are listed as missing/KIA.`, flags-4 row 2) pins the initialism after the slash
+as the letters `K I A` (spelled as a token of its own would be) with the word *slash* before it, and `g10`
+(`... acts as a "pre-digestion" step.` with curly quotes, flags-4 row 3) pins the tense `i` of the initial *pre-* (the
+quotes are not a factor; the same word without them has the same phonemes).
 
 The `i` rows come from a third listening review of the same voice (flags-5 to flags-7), each added in the commit that
-fixed its root cause: `i01` (`But those infiltrators … they didn't even take anything, didn't even try to.`, flags-5
-row 1) pins the stranded `to` before the final period in its full form (the vowel of *too*, with a stress mark), not the
-reduced vowel that the voice read as "tuh". `i02`
-(`The resultant earthquakes and tsunamis devastate a significant number of coastal settlements around the world.`,
-flags-5 row 2) pins `tsunamis` as the plural of `tsunami` (the stem and the ending *z*, with the stressed vowel on
-*-na-*), not the guessed word that put the vowel of *sun* in the second syllable; since the word probe round the stem
-has no audible *t* (*soo-NAH-mee*, the dictionary's second variant), so the row pins the plural with the *s* and not the
-*ts*. `i03` (`Closing Notes: Message stopped once I turned the radio over and saw that it was damaged beyond repair.`,
-flags-5 row 4) pins `beyond` with the lax *i* before the stressed vowel and not a schwa, which the voice heard as
-*bond*. `i04` (`Can't risk cars or anything like that - even if I went unnoticed, the vehicle wouldn't.`, flags-5 row 5)
-pins `vehicle` without the *h* that the dictionary lists first (the three sounds of *vee-i-cle*, not *vee-hi-cle*).
-`i05` (`A glance at her own watch ... confirmed it; O5-2 wouldn't be awake for another half an hour.`, flags-7 row 1)
-pins the identifier name before a hyphen and a digit as *O five dash two*, with the word *dash* and no pause. `i06`
-(`The trip from Juneau to Site-7, on the other hand, had been in the belly of a Foundation military-grade VTOL, packed ...`,
-flags-7 row 4) pins `VTOL` as the word *VEE-tol*, not the four letter names. `i07`
-(`"But, right around 1989, Maria Jones assembled a patchwork task force ...`, flags-7 row 5) pins `1989` after `around`
-as the year *nineteen eighty nine*, not the cardinal that the approximator used to force. `i08`
-(`Your purpose, as it happens, is to study things that most humans and most AICs cannot perceive.`, flags-7 row 6) pins
+fixed its root cause (the sentences are self-written replacements that keep the flagged token and its position): `i01`
+(`But those visitors … they didn't even look around, didn't even want to.`, flags-5 row 1) pins the stranded `to` before
+the final period in its full form (the vowel of *too*, with a stress mark), not the reduced vowel that the voice read as
+"tuh". `i02` (`The quakes and tsunamis flatten many seaside towns across the globe.`, flags-5 row 2) pins `tsunamis` as
+the plural of `tsunami` (the stem and the ending *z*, with the stressed vowel on *-na-*), not the guessed word that put
+the vowel of *sun* in the second syllable; since the word probe round the stem has no audible *t* (*soo-NAH-mee*, the
+dictionary's second variant), so the row pins the plural with the *s* and not the *ts*. `i03`
+(`Final Notes: The signal died as soon as I flipped the phone, and I found it cracked beyond repair.`, flags-5 row 4)
+pins `beyond` with the lax *i* before the stressed vowel and not a schwa, which the voice heard as *bond*. `i04`
+(`Can't use trucks or anything of the sort - even if I slipped past, the vehicle wouldn't.`, flags-5 row 5) pins
+`vehicle` without the *h* that the dictionary lists first (the three sounds of *vee-i-cle*, not *vee-hi-cle*). `i05`
+(`A look at his wristwatch told him so; O5-2 wouldn't wake for another hour.`, flags-7 row 1) pins the identifier name
+before a hyphen and a digit as *O five dash two*, with the word *dash* and no pause. `i06`
+(`The ride from Nome to Site-7, by contrast, was in the hold of a cargo VTOL, crammed ...`, flags-7 row 4) pins `VTOL`
+as the word *VEE-tol*, not the four letter names. `i07`
+(`"Then, right around 1994, Tom Reyes pulled a crew together ...`, flags-7 row 5) pins `1994` after `around` as the year
+*nineteen ninety four*, not the cardinal that the approximator used to force. `i08`
+(`Your job, as it turns out, is to watch for signs that most people and most AICs cannot detect.`, flags-7 row 6) pins
 the plural `AICs` as the letter names and the ending (*A I Cs*), not the word that the letter-to-sound model guessed,
-and `i09` (`An unshackled AIC would be quite bad ...`, flags-7 row 7) pins the singular `AIC`, which was right, in the
-same way. `i10` (`"What succubi do anywhere, dummy.`, flags-7 row 8) pins `succubi` with the stress on the first
-syllable and the final *-i* of *stimuli* (the sounds of *SUCK-yuh-by*), where the model's guess was stressed on the
-second syllable. `i11` (the sentence about *Zhu Deep* and a flight to Site-7B, flags-7 row 3) pins the name *Zhu* with
-the *j* of *Joe* (the English approximation of the pinyin *zh*) and not the voiced fricative that the dictionary lists.
-`i12` (`SCP-2000 The Foundation intentionally triggers the eruption of Yellowstone, obliterating SCP-2000.`, flags-5
-row 6) pins the four digits of the identifier in year style as *two thousand* (and `f03` pins `SCP-4715` as *forty seven
-fifteen*), not the digit-by-digit reading.
+and `i09` (`A rogue AIC would be bad news for all of us, ...`, flags-7 row 7) pins the singular `AIC`, which was right,
+in the same way. `i10` (`"What the succubi do is their own business, dummy.`, flags-7 row 8) pins `succubi` with the
+stress on the first syllable and the final *-i* of *stimuli* (the sounds of *SUCK-yuh-by*), where the model's guess was
+stressed on the second syllable. `i11` (the sentence about *Zhu Deep* and a flight to Site-7B, flags-7 row 3) pins the
+name *Zhu* with the *j* of *Joe* (the English approximation of the pinyin *zh*) and not the voiced fricative that the
+dictionary lists. `i12` (`SCP-2000 The council chooses to flood the valley, drowning SCP-2000.`, flags-5 row 6) pins the
+four digits of the identifier in year style as *two thousand* (and `f03` pins `SCP-4715` as *four seven one five*), not
+the digit-by-digit reading of the year.
 
 The `j` rows come from a fourth listening review of the same voice (the `kokoro-onnx-v1_0-en` flag files 1 to 4), each
-added in the commit that fixed its root cause, and each sentence is the flagged sentence as it was heard. The ten rows
-of the first commit pin the narrow, single-entry corrections and additions of the lexicon (they are not rules): `j01`
-(flags-1 row 1) pins `legit` as the slang word, stressed on the second syllable with a short *u* before the *j* sound
-(not the name that the dictionary lists first), `j02` (flags-1 row 2) `figuratively` with the stress of *figurative*
-(the second syllable weak, the first stressed), `j03` (flags-1 row 4) `evacuate` with the vowel of *evaluate* before the
-last syllable and the glide before it, `j04` (flags-1 row 5) `erasure` as *ih-RAY-sher*, `j05` (flags-2 row 1)
-`servitor` stressed on the first syllable as *servitude* is, `j06` (flags-2 row 2) `gravest` with the long vowel of
-*grave*, `j07` (flags-2 row 6) `alchemist` with the *k* sound of *alchemy*, `j08` and `j10` (flags-3 rows 4 and 6)
-`gibbous` with a reduced last syllable (the first syllable as in *gibbon*), and `j09` (flags-3 row 5) `immeasurable`
-with the ending of *measurable*. The three rows of the second commit pin the forms of the reviewed stems: `j11` (flags-2
-row 3) `alchemists` with the *k* sound (the plural is derived from the corrected `alchemist`), `j12` (flags-3 row 3)
-`espied` as *ih-SPY-d* (derived from the corrected `espy`, not from the name) and `j13` (flags-3 row 7) `obelisks`
-(derived from the added `obelisk`, stressed on the first syllable). The three rows of the third commit pin the
-stress-neutral derived forms: `j14` (flags-2 row 8) `malevolence` as the stem `malevolent` with *-ence* (the vowels and
-the stress of *malevolent*, not the model's guess), `j15` (flags-3 row 1) `endurable` as `endure` plus *-able* (stressed
-on the second syllable; the stem's first variant has the *y* glide of the verb itself) and `j16` (flags-3 row 2)
-`hideousness` as `hideous` plus *-ness* (the vowels of *hideous*, not those of *how*). The row of the fourth commit pins
-the archaic compound: `j17` (flags-2 row 7) `whereon` as *where* with a reduced vowel and *on* stressed, not the guess
-stressed on the adverb with a vowel for the *o*. The row of the fifth commit pins the ligature class: `j18` (flags-4 row
-2, a sentence about the regiment of Louis with `manœuvring` in it) keeps `manœuvring` in the speech, read like
-*maneuvering*, where the word had been skipped. The two rows of the sixth commit pin the unstressed `IY` of a later
+added in the commit that fixed its root cause, and each sentence is the flagged sentence as it was heard (the sentences
+of `j01` to `j04`, `j19` and `j20` are self-written replacements that keep the flagged word and its position). The ten
+rows of the first commit pin the narrow, single-entry corrections and additions of the lexicon (they are not rules):
+`j01` (flags-1 row 1) pins `legit` as the slang word, stressed on the second syllable with a short *u* before the *j*
+sound (not the name that the dictionary lists first), `j02` (flags-1 row 2) `figuratively` with the stress of
+*figurative* (the second syllable weak, the first stressed), `j03` (flags-1 row 4) `evacuate` with the vowel of
+*evaluate* before the last syllable and the glide before it, `j04` (flags-1 row 5) `erasure` as *ih-RAY-sher*, `j05`
+(flags-2 row 1) `servitor` stressed on the first syllable as *servitude* is, `j06` (flags-2 row 2) `gravest` with the
+long vowel of *grave*, `j07` (flags-2 row 6) `alchemist` with the *k* sound of *alchemy*, `j08` and `j10` (flags-3 rows
+4 and 6) `gibbous` with a reduced last syllable (the first syllable as in *gibbon*), and `j09` (flags-3 row 5)
+`immeasurable` with the ending of *measurable*. The three rows of the second commit pin the forms of the reviewed stems:
+`j11` (flags-2 row 3) `alchemists` with the *k* sound (the plural is derived from the corrected `alchemist`), `j12`
+(flags-3 row 3) `espied` as *ih-SPY-d* (derived from the corrected `espy`, not from the name) and `j13` (flags-3 row 7)
+`obelisks` (derived from the added `obelisk`, stressed on the first syllable). The three rows of the third commit pin
+the stress-neutral derived forms: `j14` (flags-2 row 8) `malevolence` as the stem `malevolent` with *-ence* (the vowels
+and the stress of *malevolent*, not the model's guess), `j15` (flags-3 row 1) `endurable` as `endure` plus *-able*
+(stressed on the second syllable; the stem's first variant has the *y* glide of the verb itself) and `j16` (flags-3
+row 2) `hideousness` as `hideous` plus *-ness* (the vowels of *hideous*, not those of *how*). The row of the fourth
+commit pins the archaic compound: `j17` (flags-2 row 7) `whereon` as *where* with a reduced vowel and *on* stressed, not
+the guess stressed on the adverb with a vowel for the *o*. The row of the fifth commit pins the ligature class: `j18`
+(flags-4 row 2, a sentence about the regiment of Louis with `manœuvring` in it) keeps `manœuvring` in the speech, read
+like *maneuvering*, where the word had been skipped. The two rows of the sixth commit pin the unstressed `IY` of a later
 syllable: `j19` (flags-1 row 6) `anymore` with a tense `i` in the middle, where a schwa had been heard as the vowel of
 *a*, and `j20` (flags-1 row 7) the sentence with `fish sticks`, which has no boundary mark between the two words (the
 long pause the listener heard is the voice's own, so nothing was changed and the row only pins that). The row of the
 seventh commit pins the shouted run: `j21` (flags-2 row 9) the sentence that ends `FOR I AM CHARLES LE SORCIER!` after a
 lower-case clause, in which `AM` is spoken as the word *am* (`æm`) and not spelled as the letters *A M*. The three rows
 of the eighth commit pin the heteronym flags: `j22` (flags-2 row 4) *the words which I read* in a sentence with *had*
-and *was*, spoken in the past, `j23` (flags-2 row 5) *Yet read as I might*, spoken in the present, and
-`j24` (flags-4 row 1) the long sentence with *read it and reread it*, in which the compound is spoken like the past of
-*read* with the secondary stress on its prefix, where it had been spoken in the present; they pin the
-committed model's readings with the cue priors, and the overlay of the Text.En data holds the same sentences.
+and *was*, spoken in the past, `j23` (flags-2 row 5) *Yet read as I might*, spoken in the present, and `j24` (flags-4
+row 1) the long sentence with *read it and reread it*, in which the compound is spoken like the past of *read* with the
+secondary stress on its prefix, where it had been spoken in the present; they pin the committed model's readings with
+the cue priors, and the overlay of the Text.En data holds the same sentences.
 
 The rule for the numbers thirteen to nineteen (Kokoro: the full first vowel with `ˌ`, then `ˈ` on `-teen`) changed four
 rows, each by the teen word only, and the token ids moved only for that word (a changed stress mark `ˈ` 156 to `ˌ` 157,
 and a schwa 83 that became `ˌɪ` 157 102): `s14` (`15% more`) `fəftˈin` became `fˌɪftˈin`, `s17` (`In 1999, ...`)
 `nˈIntˈin` became `nˌIntˈin`, `f03` (`SCP-4715`, *forty seven fifteen*) `fəftˈin` became `fˌɪftˈin` and `i07`
-(`around 1989`) `nˈIntˈin` became `nˌIntˈin`. The new row `k01`
+(`around 1994`) `nˈIntˈin` became `nˌIntˈin`. The new row `k01`
 (`The thirteenth meeting is on March 15, 2027, and sixteen guests are coming.`, a self-authored sentence, not the
 sentence of the listening archive) pins a written date and two more teen words in one utterance: `θˌɜɹtˈinθ`,
 `fˌɪftˈinθ` (the ordinal of the day after *March*, the word heard as "fufteenth") and `sˌɪkstˈin`. The golden has 94

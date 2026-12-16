@@ -15,7 +15,7 @@ of the voice (a trimmed copy of its configuration); no ONNX graph is involved. F
   a second Kokoro review (`g01`: `Class III`, `g03`: `orangutan`, `g04`: `reanimating`, `g06`: `besmirch`, `g07`: `mic`,
   `g08`: `AR-II`, `g09`: `missing/KIA`, `g10`: `pre-digestion`, `g02` and `g05`: `SCP-049-2`, `g11`: `049-2`), the `i`
   rows of a third review (`i01`: the stranded `to`, `i02`: `tsunamis`, `i03`: `beyond`, `i04`: `vehicle`, `i05`: `O5-2`,
-  `i06`: `VTOL`, `i07`: `around 1989`, `i08` and `i09`: `AICs` and `AIC`, `i10`: `succubi`, `i11`: `Zhu`, `i12`:
+  `i06`: `VTOL`, `i07`: `around 1994`, `i08` and `i09`: `AICs` and `AIC`, `i10`: `succubi`, `i11`: `Zhu`, `i12`:
   `SCP-2000`) and `h01`: three telephone number layouts, pinned here too because the Text.En normalization and the
   Phonemes.En lexicon are shared), the `j` rows of a fourth review (see the Kokoro pipeline verification) and `k01`, the
   written date with three teen numbers of the teen-number round, run the way a

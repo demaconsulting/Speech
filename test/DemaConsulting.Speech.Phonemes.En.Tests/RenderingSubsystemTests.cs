@@ -243,14 +243,14 @@ public sealed class RenderingSubsystemTests
     /// <param name="piper">The expected Piper rendering.</param>
     /// <param name="kokoro">The expected Kokoro rendering.</param>
     [Theory]
-    [InlineData("(Away from mic) We're done here.", ", ɐwˈeɪ fɹʌm mˈaɪk, wˈɪɹ dˈʌn hˈɪɹ.", "(əwˈA fɹˈʌm mˈIk) wˈiɹ dˈʌn hˈiɹ.")]
+    [InlineData("(Off mic) Let's stop there.", ", ˈɔf mˈaɪk, lˈɛts stˈɑːp ðɛɹ.", "(ˈɔf mˈIk) lˈɛts stˈɑp ðˈɛɹ.")]
     [InlineData("Mic drop!", "mˈaɪk dɹˈɑːp!", "mˈIk dɹˈɑp!")]
     [InlineData("Two mics and the mic's cable.", "tˈuː mˈaɪks ænd ðə mˈaɪks kˈeɪbəl.", "tˈu mˈIks ənd ðə mˈIks kˈAbᵊl.")]
     [InlineData("Mick, Mickey and mike.", "mˈɪk, mˈɪki ænd mˈaɪk.", "mˈɪk, mˈɪki ənd mˈIk.")]
     [InlineData("A microphone and a micro chip.", "ɐ mˈaɪkɹəfˌoʊn ænd ɐ mˈaɪkɹoʊ tʃˈɪp.", "ə mˈIkɹəfˌOn ənd ə mˈIkɹˌO ʧˈɪp.")]
-    [InlineData("Do not besmirch the good name.", "dˈuː nˌɑːt bɪsmˈɜːtʃ ðə ɡˈʊd nˈeɪm.", "dˈu nˈɑt bəsmˈɜɹʧ ðə ɡˈʊd nˈAm.")]
+    [InlineData("Never besmirch the old name.", "nˈɛvɚ bɪsmˈɜːtʃ ðɪ ˈoʊld nˈeɪm.", "nˈɛvəɹ bəsmˈɜɹʧ ðə ˈOld nˈAm.")]
     [InlineData("They besmirched it, besmirches it and keep besmirching it.", "ðˌeɪ bɪsmˈɜːtʃt ɪt, bɪsmˈɜːtʃᵻz ɪɾ ænd kˈiːp bɪsmˈɜːtʃɪŋ ɪt.", "ðˈA bəsmˈɜɹʧt ˈɪt, bəsmˈɜɹʧᵻz ˈɪt ənd kˈip bəsmˈɜɹʧɪŋ ˈɪt.")]
-    [InlineData("The animating spirit is reanimating the bovine.", "ðɪ ˌænəmˈeɪɾɪŋ spˈɪɹət ɪz ɹɪˌænəmˈeɪɾɪŋ ðə bˈoʊvaɪn.", "ðə ˌænəmˈAɾɪŋ spˈɪɹət ˈɪz ɹiˌænəmˈAɾɪŋ ðə bˈOvˌIn.")]
+    [InlineData("The animating spirit is reanimating the mule.", "ðɪ ˌænəmˈeɪɾɪŋ spˈɪɹət ɪz ɹɪˌænəmˈeɪɾɪŋ ðə mjˈuːl.", "ðə ˌænəmˈAɾɪŋ spˈɪɹət ˈɪz ɹiˌænəmˈAɾɪŋ ðə mjˈul.")]
     [InlineData("Nobly, they re-animating it and the finger.", "nˈoʊbli, ðeɪ ɹɪˌænəmˈeɪɾɪŋ ɪɾ ænd ðə fˈɪŋɡɚ.", "nˈObli, ðˈA ɹiˌænəmˈAɾɪŋ ˈɪt ənd ðə fˈɪŋɡəɹ.")]
     [InlineData("Beseech, bespoke, bestow and betray.", "bɪsˈiːtʃ, bʊspˈoʊk, bɪstˈoʊ ænd bᵻtɹˈeɪ.", "bəsˈiʧ, bʊspˈOk, bəstˈO ənd bətɹˈA.")]
     [InlineData("Two yetis and three yogis.", "tˈuː jˈɛɾiz ænd θɹˈiː jˈoʊɡiz.", "tˈu jˈɛɾiz ənd θɹˈi jˈOɡiz.")]
@@ -259,11 +259,11 @@ public sealed class RenderingSubsystemTests
     [InlineData("A vehicular accident.", "ɐ vɪhˈɪkjəlɚɹ ˈæksədənt.", "ə vəhˈɪkjələɹ ˈæksədᵊnt.")]
     [InlineData("The eVTOLs and VTOLs landed.", "ðɪ ivˈiːtɑːlz ænd vˈiːtɑːlz lˈændᵻd.", "ðə ivˈitˌɑlz ənd vˈitˌɑlz lˈændᵻd.")]
     [InlineData("Two incubi and a succubus.", "tˈuː ˈɪŋkjəbˌaɪ ænd ɐ sˈʌkjəbəs.", "tˈu ˈɪnkjəbˌI ənd ə sˈʌkjəbəs.")]
-    [InlineData("What succubi do anywhere, dummy.", "wˌʌt sˈʌkjəbˌaɪ dˈuː ˈɛniwˌɛɹ, dˈʌmi.", "wˈʌt sˈʌkjəbˌI dˈu ˈɛniwˌɛɹ, dˈʌmi.")]
+    [InlineData("What the succubi do here, dummy.", "wˌʌt ðə sˈʌkjəbˌaɪ dˈuː hˈɪɹ, dˈʌmi.", "wˈʌt ðə sˈʌkjəbˌI dˈu hˈiɹ, dˈʌmi.")]
     [InlineData("Dr. Zhu said so.", "dɹˈaɪv. dʒˈuː sˈɛd sˌoʊ.", "dɹˈIv. ʤˈu sˈɛd sˈO.")]
     [InlineData("Zhou and Zhu's lab.", "ʒˈuː ænd dʒˈuːz lˈæb.", "ʒˈu ənd ʤˈuz lˈæb.")]
-    [InlineData("Most AICs cannot perceive.", "mˈoʊst ˈeɪˈaɪsˈiːz kˈænɑːt pɚsˈiːv.", "mˈOst ˈAˈIsˈiz kˈænɑt pəɹsˈiv.")]
-    [InlineData("An unshackled AIC would be quite bad.", "ɐn ʌnʃˈækəld ˈeɪˈaɪsˈiː wʊd biː kwˈaɪt bˈæd.", "ˈæn ənʃˈækəld ˈAˈIsˈi wˈʊd bˈi kwˈIt bˈæd.")]
+    [InlineData("Most AICs cannot detect.", "mˈoʊst ˈeɪˈaɪsˈiːz kˈænɑːt dᵻtˈɛkt.", "mˈOst ˈAˈIsˈiz kˈænɑt dətˈɛkt.")]
+    [InlineData("A rogue AIC would be bad news.", "ɐ ɹˈoʊɡ ˈeɪˈaɪsˈiː wʊd biː bˈæd nˈuːz.", "ə ɹˈOɡ ˈAˈIsˈi wˈʊd bˈi bˈæd nˈuz.")]
     [InlineData("The GIFs and the AIC's logo.", "ðə dʒˈiːˈaɪˈɛfs ænd ðɪ ˈeɪˈaɪsˈiːz lˈoʊɡoʊ.", "ðə ʤˈiˈIˈɛfs ənd ðə ˈAˈIsˈiz lˈOɡO.")]
     [InlineData("The earthquakes and tsunamis came.", "ðɪ ˈɜːθkweɪks ænd suːnˈɑːmiz kˈeɪm.", "ðə ˈɜɹθkwˌAks ənd sunˈɑmiz kˈAm.")]
     [InlineData("Tsunamis came after the earthquakes.", "suːnˈɑːmiz kˈeɪm ˈæftɚ ðɪ ˈɜːθkweɪks.", "sunˈɑmiz kˈAm ˈæftəɹ ðə ˈɜɹθkwˌAks.")]
@@ -550,16 +550,16 @@ public sealed class RenderingSubsystemTests
     public void RenderingSubsystem_Prefix_ReBeforeAKnownWordTheDictionaryLacks_IsAFullVowelInKokoro()
     {
         // Arrange
-        var unlisted = Phonemizer.Phonemize("performing recontainment itself. Prepare for refiring.");
+        var unlisted = Phonemizer.Phonemize("began recontainment early. Plan for refiring.");
         var unchanged = Phonemizer.Phonemize("rebuild re-firing reanimating");
 
         // Assert: ree plus the word, with the stress of the word
-        Assert.Equal("pəɹfˈɔɹmɪŋ ɹˌikəntˈAnmənt ɪtsˈɛlf. pɹipˈɛɹ fˈɔɹ ɹifˈIɹɪŋ.", new MisakiRenderer().Render(unlisted));
+        Assert.Equal("bəɡˈæn ɹˌikəntˈAnmənt ˈɜɹli. plˈæn fˈɔɹ ɹifˈIɹɪŋ.", new MisakiRenderer().Render(unlisted));
 
         // Assert: a listed word and a vowel after the prefix are as before; the hyphenated re- and pre- before a consonant are the full vowel with a secondary stress
         // Assert: a listed word and a vowel after the prefix are as before; the hyphenated re- and pre- before a consonant are the prefix as a stressed word of its own
         Assert.Equal("ɹəbˈɪld ɹˈi fˈIɹɪŋ ɹiˌænəmˈAɾɪŋ", new MisakiRenderer().Render(unchanged));
-        Assert.Equal("ə pɹˈi pɹˈɪntᵻd ædvˈɛnʧəɹ", new MisakiRenderer().Render(Phonemizer.Phonemize("a pre-printed adventure")));
+        Assert.Equal("ə pɹˈi pɹˈɪntᵻd tˈɪkət", new MisakiRenderer().Render(Phonemizer.Phonemize("a pre-printed ticket")));
     }
 
     /// <summary>Proves both models stress the first part of a hyphenated compound and give the later parts a secondary stress, so the voice reads one compound word and not two stressed words with a break between them; a French <c>X-à-Y</c> phrase has its primary stress on the last element and a secondary stress on the first, in both models.</summary>
@@ -1228,7 +1228,7 @@ public sealed class RenderingSubsystemTests
     [InlineData("Item 12-C is open.", "twˈɛlv sˈiː ɪz")]
     [InlineData("Use eight point five (8.5) by eleven (11) inch paper.", "jˈuːz ˈeɪt pˈɔɪnt fˈaɪv baɪ ᵻlˈɛvən ˈɪntʃ pˈeɪpɚ.")]
     [InlineData("Unlike other SCPs, most are safe.", "ˈɛs sˈiː pˈiːz")]
-    [InlineData("Near pre-SCP-035 rates.", "pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv")]
+    [InlineData("Almost pre-SCP-035 levels.", "pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv")]
     public void RenderingSubsystem_Analyzed_IdentifiersLettersAndInches_AreSpokenAsWords(string text, string piper)
     {
         // Arrange

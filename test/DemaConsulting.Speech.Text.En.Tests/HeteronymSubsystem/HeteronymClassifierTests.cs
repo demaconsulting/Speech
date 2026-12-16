@@ -1059,7 +1059,7 @@ public sealed class HeteronymClassifierTests
     /// <param name="word">The target word.</param>
     /// <param name="expected">The reading the classifier must choose for the target.</param>
     [Theory]
-    [InlineData("in order to kill everyone present .", "ADP NOUN PART VERB PRON VERB PUNCT", "present", "present.adj-noun")]
+    [InlineData("in order to warn everyone present .", "ADP NOUN PART VERB PRON VERB PUNCT", "present", "present.adj-noun")]
     [InlineData("Everyone present agreed", "PRON VERB VERB", "present", "present.adj-noun")]
     [InlineData("Anyone present could see", "PRON VERB AUX VERB", "present", "present.adj-noun")]
     [InlineData("Nobody present knew the answer", "PRON VERB VERB DET NOUN", "present", "present.adj-noun")]
@@ -1162,7 +1162,7 @@ public sealed class HeteronymClassifierTests
     [InlineData("could everyone present", "AUX PRON VERB", false)]
     [InlineData("help everyone present", "VERB PRON VERB", false)]
     [InlineData("see everyone present", "VERB PRON VERB", false)]
-    [InlineData("kill everyone present", "VERB PRON VERB", true)]
+    [InlineData("warn everyone present", "VERB PRON VERB", true)]
     [InlineData("everyone present their ideas", "PRON VERB DET NOUN", false)]
     [InlineData("everyone present three ideas", "PRON VERB NUM NOUN", false)]
     [InlineData("everyone present ideas", "PRON VERB NOUN", false)]
@@ -1358,7 +1358,7 @@ public sealed class HeteronymClassifierTests
     /// <param name="leaning">The reading the model prefers by a small margin.</param>
     /// <param name="expected">The reading the classifier must choose.</param>
     [Theory]
-    [InlineData("a member of Mobile Task Force Omega-2", "DET NOUN ADP PROPN PROPN PROPN PROPN", "Mobile", "mobile.city", "mobile.movable")]
+    [InlineData("a veteran of Mobile Task Force Delta-9", "DET NOUN ADP PROPN PROPN PROPN PROPN", "Mobile", "mobile.city", "mobile.movable")]
     [InlineData("assigned to Mobile Infantry", "VERB ADP PROPN PROPN", "Mobile", "mobile.city", "mobile.movable")]
     [InlineData("Mobile Task Forces arrived", "PROPN PROPN PROPN VERB", "Mobile", "mobile.city", "mobile.movable")]
     [InlineData("the Mobile Command ordered", "DET PROPN PROPN VERB", "Mobile", "mobile.city", "mobile.movable")]
@@ -1400,7 +1400,7 @@ public sealed class HeteronymClassifierTests
     {
         // Arrange: the city reading is preferred by twice the cue's odds
         var inventory = ReadingInventory.Default;
-        var (context, target, form) = PrepareTagged(inventory, "a member of Mobile Task Force", ["DET", "NOUN", "ADP", "PROPN", "PROPN", "PROPN"], "Mobile");
+        var (context, target, form) = PrepareTagged(inventory, "a veteran of Mobile Task Force", ["DET", "NOUN", "ADP", "PROPN", "PROPN", "PROPN"], "Mobile");
         var margin = (short)(Scale * HeteronymClassifier.UnitModifierCueLogOdds * 2);
         var (_, classifier) = Create([BiasWeight(inventory, "mobile.city", margin)]);
 
@@ -1418,7 +1418,7 @@ public sealed class HeteronymClassifierTests
     /// <param name="sentence">The space-separated tokens.</param>
     /// <param name="expected">Whether the cue holds for the token <c>Mobile</c>.</param>
     [Theory]
-    [InlineData("Mobile Task Force Omega-2", true)]
+    [InlineData("Mobile Task Force Delta-9", true)]
     [InlineData("Mobile Task Forces", true)]
     [InlineData("Mobile Infantry", true)]
     [InlineData("Mobile Command", true)]
