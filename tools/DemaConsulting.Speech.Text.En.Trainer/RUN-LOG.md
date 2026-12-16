@@ -2247,7 +2247,8 @@ the entry above are unchanged (the same 529 rows and sentences).
 ## Auxiliary cue prior: `does` after a subject (2026-12-04)
 
 **Trigger.** A listener flagged, in the Kokoro flags of the SCP-049 session (row 2 of the third flag export, category
-`wrong-heteronym`): *Scans indicate that despite the damage, the patient does have a pulse beneath the cold skin.* (a
+`wrong-heteronym`):
+*Scans indicate that despite the damage, the patient does have a pulse beneath the cold skin.* (a
 paraphrase of the flagged sentence) The analyzer read `does` as `doe.plural` (0.71): the model reads `doe.plural` after
 a name that follows a comma adverbial (*Despite this, Bob/Jones/Paris does have*, 0.61 to 0.73), and the same sentences
 without the comma adverbial as `do.verb` at only 0.63 to 0.65; a pronoun subject (*she does not*), *the device does* and
