@@ -4152,12 +4152,13 @@ the Kokoro and Piper pipeline goldens was pinned as the past (RED) and now reads
 Machine review of eight modern and technical texts (forecasts, release notes, a federal notice, a guidance page): `winds` after
 a direction abbreviation and before a number (*NW winds 10 to 15 kt*) read as the verb, an imperative *Document* or *Reject*
 read as the noun, the noun *use of*, *tariff refunds* and *the FAA estimates* by the wrong part of speech. Data change only,
-every sentence written fresh (no source wording): 149 rows `syn4-703` to `syn4-851` (31 `wind.air`, 8 `wind.coil` and the
+every sentence written fresh (no source wording): 165 rows `syn4-703` to `syn4-851` and `syn4-860` to `syn4-875` (31 `wind.air`, 8 `wind.coil` and the
 words `use`, `refund`, `document`, `reject`, `implement`, `estimate`, `increase`, `import`, `segment`, `supplement`,
 `insert`, `increment`, `alternate` and `read`), overlay rows `reg-0655` to `reg-0664` (origin `analyzer-test`, not seen in
 training), `gaps-v4.tsv` and `MANIFEST.tsv` updated. **The rows were written knowing the failing constructions, so they are
 not independent evidence.** A first version with five `content` rows broke the generalization row `gen-0230`
 (`content.noun` to `content.satisfied`) and did not fix the flagged sentence; they were replaced by five `refund.noun` rows
-(*Due to the customs refunds, the board*), which fixed the comma frame. Flip report: only the groups `document`, `estimate`,
-`insert`, `refund`, `reject` and `wind` changed; train fixed 11, dev fixed 1, regression fixed 1, broken 0 everywhere. Gate PASS
+(*Due to the customs refunds, the board*), which fixed the comma frame. A second batch of eight comma-clause *use of* rows
+(`syn4-852` to `syn4-859`) broke two development and one natural holdout `use` row and was removed before this run. Flip report: only the groups `document`, `estimate`, `implement`, `import`, `increase`,
+`insert`, `refund`, `reject` and `wind` changed; train fixed 19, dev fixed 1, regression fixed 1, broken 0 everywhere. Gate PASS
 (regression 648/657, generalization 187/242, holdout-natural 1138/1167, holdout-independent 1919/1972).
