@@ -31,7 +31,6 @@ ex-000154	typographic apostrophe in a clitic is straightened here but kept in re
 ex-000155	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
 ex-000156	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
 ex-000175	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
-ex-000188	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-000195	no rule yet: the label reads 'S colon' where the engine says 'S:slash' (I-16+I-65+I-66+I-61)
 ex-000200	numeric idea (I-54), or numeric context decides
 ex-000208	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -220,14 +219,9 @@ ex-002985	Roman numeral or letter code read both ways in the labels: the same co
 ex-002987	Roman numeral or letter code read both ways in the labels: the same construct (Class XL, Item XL, AR-II, SCP-IV, lower-case or lone numerals, Henry V./I, MIX/DID/MI/MD as words or letters) is labeled with different readings in the corpus, or the spec (T-09.3, IDEAS deviations ex-001955, ex-002877) disagrees with the row (e.g. ex-002192 keeps the hyphen of pre-COVID-19, ex-002891 same shape is silent)
 ex-002988	Roman numeral or letter code read both ways in the labels: the same construct (Class XL, Item XL, AR-II, SCP-IV, lower-case or lone numerals, Henry V./I, MIX/DID/MI/MD as words or letters) is labeled with different readings in the corpus, or the spec (T-09.3, IDEAS deviations ex-001955, ex-002877) disagrees with the row
 ex-002989	Roman numeral or letter code read both ways in the labels: the same construct (Class XL, Item XL, AR-II, SCP-IV, lower-case or lone numerals, Henry V./I, MIX/DID/MI/MD as words or letters) is labeled with different readings in the corpus, or the spec (T-09.3, IDEAS deviations ex-001955, ex-002877) disagrees with the row
-ex-002996	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-002997	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66)
-ex-002998	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66)
 ex-003001	no rule yet: the label reads 'S colon' where the engine says 'S:slash' (I-16+I-65+I-66+I-61)
-ex-003003	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-20+I-65+I-66+I-60)
 ex-003005	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003008	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-003009	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-003032	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66+I-61+I-59)
 ex-003035	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
 ex-003076	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
@@ -239,10 +233,7 @@ ex-003385	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-003391	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003436	Roman numeral or letter code read both ways in the labels: the same construct (Class XL, Item XL, AR-II, SCP-IV, lower-case or lone numerals, Henry V./I, MIX/DID/MI/MD as words or letters) is labeled with different readings in the corpus, or the spec (T-09.3, IDEAS deviations ex-001955, ex-002877) disagrees with the row
 ex-003455	comma-grouped round hundred 1,500 labeled "fifteen hundred" against ex-000311 and ex-001402 (cardinal)
-ex-003478	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
 ex-003482	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
-ex-003524	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-003583	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-66+I-65+I-57)
 ex-003584	a letter after a number is a unit, a size, a pence mark or a label depending on numeric context (: T-08); the word-side rule is only the letter case (e.g. ex-001316 10-km is silent, ex-001836 A4-sized keeps the hyphen; ex-003587 Reactor-1 is 'Reactor one')
 ex-003591	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003609	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
@@ -288,24 +279,13 @@ ex-003726	no rule yet: the label reads 'Eleven' where the engine says 'eleven' (
 ex-003732	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003736	shouted run: weekday/month/unit abbreviations in capitals, N.N and units in forecasts, numeric readings of the line ; the word side needs the shouted-run notion in the sentence-break policy (e.g. ex-007708 THE OR. is spelled O R, ex-007806 numbers stay digits-free in capitals)
 ex-003739	numeric idea (I-15), or numeric context decides
-ex-003740	no rule yet: the label reads '.SATURDAY...southwest' where the engine says '.SAT...southwest' (I-46+I-51+I-31+I-11+I-59)
-ex-003741	no rule yet: the label reads '.SATURDAY' where the engine says '.SAT' (I-46+I-15+I-51+I-31+I-11+I-59)
-ex-003742	no rule yet: the label reads '.SUNDAY...south' where the engine says '.SUN...south' (I-46+I-15+I-51+I-31+I-11+I-59)
-ex-003743	no rule yet: the label reads '.MONDAY...southeast' where the engine says '.MON...southeast' (I-46+I-51+I-31+I-59)
-ex-003744	no rule yet: the label reads '.TUESDAY...west' where the engine says '.TUE...west' (I-46+I-15+I-51+I-31+I-11+I-59)
-ex-003745	no rule yet: the label reads '.SUNDAY' where the engine says '.SUN' (I-46+I-15+I-51+I-31+I-11+I-59)
-ex-003746	no rule yet: the label reads '.MONDAY...southeast' where the engine says '.MON...southeast' (I-46+I-51+I-31+I-59)
-ex-003747	no rule yet: the label reads '.TUESDAY...west' where the engine says '.TUE...west' (I-46+I-15+I-51+I-31+I-59)
 ex-003748	(text family): NWS shouted legends and bulletins: units in capitals, compass letters after coordinates, date after a meridiem
 ex-003750	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003751	numeric : 'between 8 to 10 feet' reads the 'to' of a range after between as 'and'
 ex-003756	numeric idea (I-15), or numeric context decides
-ex-003757	no rule yet: the label reads '.SATURDAY...east' where the engine says '.SAT...east' (I-46+I-15+I-51+I-31+I-59)
 ex-003773	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003774	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-003779	harness: the ideal and the engine differ only by a leading or trailing space left by a dropped bullet, heading or emoji mark (compare after trimming; the alignment contract forbids spans that start or end on white space)
 ex-003787	(text family): NWS shouted legends and bulletins: units in capitals, compass letters after coordinates, date after a meridiem
-ex-003790	no rule yet: the label reads '.SUNDAY' where the engine says '.SUN' (I-46+I-15+I-51+I-31+I-59)
 ex-003807	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003841	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003842	no rule yet: the label reads 'twenty' where the engine says 'two thousand' (I-34+I-64+I-31+I-59+I-10+I-28+I-62)
@@ -318,7 +298,6 @@ ex-003892	no rule yet: the label reads 'U T C (N I S T)' where the engine says '
 ex-003899	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003900	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003901	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-003915	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-49+I-65+I-16+I-66)
 ex-003917	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
 ex-003939	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003952	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -367,7 +346,6 @@ ex-004164	two $ amounts joined by "to": the label names the currency after each,
 ex-004169	slash pair where the label picks fraction, over or out of and the cue lists say ratio or quantity (draw, split, ratio, exactly, percent-change table)
 ex-004179	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004186	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-004192	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-66+I-17+I-65+I-60)
 ex-004196	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004197	numeric idea (I-09), or numeric context decides
 ex-004208	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -375,21 +353,15 @@ ex-004215	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-004220	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine (e.g. ex-009675 a) and ex-009676 (a) both read 'A.' while ex-004220 (1) reads 'one')
 ex-004227	citation shapes with brackets glued to numbers (section 1871(b)(1), 7675(k)(1)(A), 3502(3), F.3d 456): code dialect T-14.3 reads the digit groups
 ex-004228	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-004230	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004235	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004237	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-004239	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-09+I-13+I-16+I-49+I-51+I-52+I-60+I-65+I-66)
 ex-004246	citation shapes with brackets glued to numbers (section 1871(b)(1), 7675(k)(1)(A), 3502(3), F.3d 456): code dialect T-14.3 reads the digit groups
 ex-004250	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004259	no rule yet: the label reads 'Forty' where the engine says 'forty' (I-39+I-59+I-49+I-65+I-67)
 ex-004260	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-004265	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-66+I-65)
 ex-004272	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,)
 ex-004273	numeric idea (I-39), or numeric context decides
-ex-004284	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-66+I-49+I-65+I-43+I-59)
 ex-004292	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-004296	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-07+I-16+I-59+I-65+I-66)
-ex-004298	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004300	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004301	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004307	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -397,7 +369,6 @@ ex-004315	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-004316	numeric idea (I-43), or numeric context decides
 ex-004333	numeric idea (I-30), or numeric context decides
 ex-004337	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-004342	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-004351	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004361	number words in a range (one–three): word-number range with an en dash; single row
 ex-004364	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
@@ -521,7 +492,6 @@ ex-005115	no rule yet: the label reads 'Eight' where the engine says 'eight' (I-
 ex-005117	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005141	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005142	numeric idea (I-14), or numeric context decides
-ex-005143	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,) (e.g. ex-005143 et al. expands in text but stays in ex-009581 same shape)
 ex-005144	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005145	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005147	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
@@ -571,10 +541,7 @@ ex-005325	code dialect details the labels decide both ways (kebab hyphens silent
 ex-005327	no rule yet: the label reads 'S colon line' where the engine says 'S:line' (I-17+I-49+I-59+I-65+I-66)
 ex-005330	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows
 ex-005331	no rule yet: the label reads 'P colon' where the engine says 'P:slash' (I-09+I-59+I-16+I-49+I-65+I-66+I-61+I-12+I-34)
-ex-005333	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-20+I-60+I-61+I-65+I-66)
 ex-005336	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
-ex-005337	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-005338	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66+I-61)
 ex-005341	numeric : the comma after the month day of a numeric date
 ex-005348	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005349	no rule yet: the label reads '[eighteen' where the engine says '[Eighteen' (I-26+I-59)
@@ -600,7 +567,6 @@ ex-005431	numeric idea (I-11), or numeric context decides
 ex-005458	numeric idea (I-43), or numeric context decides
 ex-005467	ISO 9001:2015 and RFC colon ids: a colon pair after a standard name is read as digits by the label, as a ratio or time by the engine
 ex-005473	symbols and units in scientific text: tilde-approximation before a number with a unit, equation operators, thermal and magnitude cues; numeric reading or one-off notation
-ex-005474	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66+I-57+I-23+I-59)
 ex-005479	GPU model numbers after "the" (4090, 3060): the label reads cardinals, Q5 reads pairs (forty ninety)
 ex-005482	symbols and units in scientific text: tilde-approximation before a number with a unit, equation operators, thermal and magnitude cues; numeric reading or one-off notation
 ex-005491	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
@@ -670,7 +636,6 @@ ex-006457	slash pair where the label picks fraction, over or out of and the cue 
 ex-006473	slash pair where the label picks fraction, over or out of and the cue lists say ratio or quantity (draw, split, ratio, exactly, percent-change table)
 ex-006474	slash pair where the label picks fraction, over or out of and the cue lists say ratio or quantity (draw, split, ratio, exactly, percent-change table)
 ex-006496	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
-ex-006501	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
 ex-006502	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-006513	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-006535	address unit words and street numbers: Saint/Street, floor and suite numbers read by the number rules
@@ -968,7 +933,6 @@ ex-009006	no rule yet: the label reads 'one colon D' where the engine says 'one:
 ex-009007	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009008	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows
 ex-009009	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
-ex-009010	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-20+I-66+I-65+I-60+I-59)
 ex-009011	no rule yet: the label reads 'A colon two B colon three C colon four D' where the engine says 'A:two B:three C:four D:five' (I-18+I-66+I-60+I-65+I-49)
 ex-009012	no rule yet: the label reads 'colon colon one' where the engine says '::one' (I-23+I-65+I-59+I-18+I-66)
 ex-009026	a letter after a number is a unit, a size, a pence mark or a label depending on numeric context (: T-08); the word-side rule is only the letter case (e.g. ex-001316 10-km is silent, ex-001836 A4-sized keeps the hyphen; ex-003587 Reactor-1 is 'Reactor one')
@@ -990,13 +954,8 @@ ex-009073	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-009080	currency sign glued to a number and a letter ($5X) or a dollar sign in code ($1): single shapes with no cue
 ex-009093	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009097	no rule yet: the label reads 'localhost colon three' where the engine says 'localhost:three' (I-16+I-66+I-61)
-ex-009106	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009107	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66)
-ex-009108	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66)
 ex-009111	no rule yet: the label reads 'mailto colon help' where the engine says 'mailto:help' (I-16+I-66)
 ex-009114	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
-ex-009115	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009116	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66)
 ex-009117	no rule yet: the label reads 'P colon' where the engine says 'P:slash' (I-16+I-65+I-66+I-61)
 ex-009118	no rule yet: the label reads 'P colon' where the engine says 'P:slash' (I-16+I-65+I-66+I-61)
 ex-009119	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66+I-61)
@@ -1004,44 +963,13 @@ ex-009120	no rule yet: the label reads 'S colon slash' where the engine says 'S:
 ex-009121	no rule yet: the label reads 'H colon slash' where the engine says 'H:slash' (I-16+I-65+I-66+I-59)
 ex-009122	no rule yet: the label reads 'com colon five' where the engine says 'com:five' (I-16+I-65+I-66+I-61+I-60)
 ex-009123	no rule yet: the label reads 'Room colon five' where the engine says 'Room:five' (I-09+I-66+I-61+I-60)
-ex-009124	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009125	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66+I-59)
-ex-009126	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66+I-59)
-ex-009127	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009128	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-009129	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
 ex-009130	no rule yet: the label reads 'P colon' where the engine says 'P:slash' (I-16+I-65+I-66)
-ex-009132	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-20+I-60+I-59+I-66)
-ex-009133	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-20+I-59+I-66+I-61)
 ex-009134	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66+I-61)
-ex-009136	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009137	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009138	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009139	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009140	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
-ex-009141	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009142	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009143	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009144	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
 ex-009146	markdown link and image syntax [text](url) and ![alt](url): the url and brackets are dropped and the text is read; not implemented this round (needs a multi-piece reading across the link chunks)
-ex-009147	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
 ex-009148	markdown link and image syntax [text](url) and ![alt](url): the url and brackets are dropped and the text is read; not implemented this round (needs a multi-piece reading across the link chunks)
 ex-009149	markdown link and image syntax [text](url) and ![alt](url): the url and brackets are dropped and the text is read; not implemented this round (needs a multi-piece reading across the link chunks)
 ex-009177	run-on sentence glued by a period (fine.Then) is classified as a domain name; telling it from code (obj.Name) needs the sentence-starter list, and the classifier uses no data
 ex-009178	run-on sentence glued by a period (ok.This) is classified as a domain name; telling it from code (obj.Name) needs the sentence-starter list, and the classifier uses no data
-ex-009185	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66+I-59)
-ex-009186	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009187	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66)
-ex-009188	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009189	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009190	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-49+I-65+I-16+I-66+I-23+I-59)
-ex-009191	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-009192	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-49+I-65+I-66)
-ex-009193	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-009194	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-53+I-60+I-65+I-66)
-ex-009195	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-53+I-66)
-ex-009196	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66)
-ex-009197	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-53+I-65+I-66)
 ex-009215	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009229	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009230	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -1082,7 +1010,6 @@ ex-009359	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-009360	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009361	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009362	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows
-ex-009363	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-17+I-16+I-65+I-66+I-23+I-59)
 ex-009373	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009378	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009396	Pascal/camel split: the row labels the pieces with lower case (null reference exception, camel case tag, bar tests) while R27 majority of the real rows keeps the capitals (decision of this round: keep); or the identifier sits inside quotes and backticks
@@ -1092,8 +1019,6 @@ ex-009402	code dialect details the labels decide both ways (kebab hyphens silent
 ex-009403	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009406	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009421	markdown heading, bullet or quote marker: leading space of the dropped marker or the marker of a table row; the reading of the line is right
-ex-009423	markdown heading, bullet or quote marker: leading space of the dropped marker or the marker of a table row; the reading of the line is right
-ex-009424	markdown heading, bullet or quote marker: leading space of the dropped marker or the marker of a table row; the reading of the line is right
 ex-009425	no rule yet: the label reads 'and' where the engine says '&amp;' (I-03)
 ex-009426	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-009427	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
@@ -1104,7 +1029,6 @@ ex-009439	no rule yet: the label reads 'smiley' where the engine says ':)' (I-05
 ex-009440	no rule yet: the label reads 'frowny' where the engine says ':(' (I-05)
 ex-009441	no rule yet: the label reads 'winking face' where the engine says ';)' (I-05)
 ex-009454	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
-ex-009463	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66+I-59)
 ex-009470	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-009471	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-009472	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)

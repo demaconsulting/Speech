@@ -1157,6 +1157,12 @@ Their numbers are stable and never reused.
   scheme, no `www`, no port, no path, no query and no fragment. The subdomains stay. An address with a host that has no
   dot (`http://localhost`), a bare domain (`example.com/help`) and an e-mail address are read as before. A Markdown link
   reads its link text only (the reducers of the review tool and the Proofreader remove its target) (rule `T-14.10`).
+  The corpus rows written before R69 that spell the scheme or the path were relabeled to the domain-only reading
+  when the current output follows R69. These rows keep their old ideal and stay known deviations, for these reasons:
+  a colon after a letter (a port, `localhost:8080`, a user name) cannot be covered by a span, so it stays as written
+  (ex-000195, 003001, 003032, 005331, 009117 to 009121, 009130, 009134); `https://.` has no host (ex-003005); the
+  library does not reduce Markdown links, the reducers of the tools do (ex-009146, 009148, 009149); and two rows
+  differ for another reason, the stars read "star" where the ideal has a semicolon (ex-004109, 004139).
 - **Examples**:
   - <https://www.github.com/org/repo?tab=1> → github dot com
   - <http://docs.example.org/a/b#top> → docs dot example dot org
