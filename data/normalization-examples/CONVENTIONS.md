@@ -1077,3 +1077,28 @@ Their numbers are stable and never reused.
   - in fiscal 2026 → in fiscal twenty twenty six
   - Match *.rs files. → Match star dot R S files.
   - The reading fell to -132 overnight. → The reading fell to minus one hundred thirty two overnight.
+
+### R77: A line break after a line with no closing punctuation ends the sentence
+
+- **Decision** (owner, 2026-12-16, modern-text review): chat, log, list and table lines carry no final mark, so a line
+  break ends the sentence there; a hard-wrapped paragraph must not split in the middle of a sentence. The shared
+  decision is `SentenceChunker.FindLineBreaks` (the chunker used for synthesis calls it when it has no analyzer breaks,
+  and `EnglishTextAnalyzer` adds its breaks to the sentence breaks, so the Proofreader and the review tool, which split
+  with the analyzer, agree with the voices). A line break between two non-blank lines ends the sentence when the line
+  before it does not already end in `.`, `!`, `?` or `…` (closing quotes and brackets after the mark are skipped; the
+  sentence analysis decides those) and one of these holds:
+  - a blank line separates the two lines;
+  - the next line starts a new unit: a bullet (`-`, `*`, `+`, `•`, `–` or `>` and a space), an enumerator (`1.`, `2)`,
+    `a)`), a table pipe, a Markdown heading (`#` and a space), a bracketed tag (`[INFO]`, `[09:15]`), a chat nick
+    (`<ann>`), a time of day or an ISO date, or a speaker label (`Alice:`, a one-word nick in lower case);
+  - the line before it is such an entry itself (a list, chat, log or table line);
+  - the line before it is short (40 characters or fewer), the next line does not start in lower case and the short line
+    does not end in a function or clause-starting word (`of`, `the`, `that`).
+  A line that ends in `,`, `;` or a dash (or an opening bracket) splits only before a new unit. A long line followed by
+  a lower-case line, a line that ends in a function word, a comma or a dash, is a soft wrap and is never split.
+- **Examples**:
+  - `<ann> lunch anyone` and `<raj> sure thing` on two lines → two sentences.
+  - A table row `| Tea | 4 |` and the next row → one sentence each.
+  - A heading `Weekly Summary` above a sentence → its own sentence.
+  - `The committee reviewed every proposal that arrived during the` / `spring and then published a summary.` → one
+    sentence (a soft wrap).

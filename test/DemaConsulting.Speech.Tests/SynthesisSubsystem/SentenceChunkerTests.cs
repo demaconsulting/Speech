@@ -1333,4 +1333,103 @@ public class SentenceChunkerTests
         }
     }
 
+    /// <summary>
+    ///     Cuts a text at the line breaks that <see cref="SentenceChunker.FindLineBreaks"/> reports and returns the sentences with
+    ///     their inner line breaks joined by single spaces.
+    /// </summary>
+    private static string[] SplitAtLineBreaks(string text)
+    {
+        var cuts = SentenceChunker.FindLineBreaks(text).Prepend(0).Append(text.Length).ToArray();
+        var sentences = new List<string>();
+        for (var i = 0; i + 1 < cuts.Length; i++)
+        {
+            sentences.Add(string.Join(' ', text[cuts[i]..cuts[i + 1]].Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
+        }
+
+        return [.. sentences];
+    }
+
+    /// <summary>
+    ///     Proves that chat, log and table lines with no closing punctuation each end their sentence (R77; clean-room cases of
+    ///     machine-review-modern-20261216).
+    /// </summary>
+    [Theory]
+    [InlineData("alice: see you at the park\nbob: running late\ncarol: no worries", "alice: see you at the park;bob: running late;carol: no worries")]
+    [InlineData("[09:15] build started\n[09:16] build finished", "[09:15] build started;[09:16] build finished")]
+    [InlineData("<ann> lunch anyone\n<raj> sure thing", "<ann> lunch anyone;<raj> sure thing")]
+    [InlineData("| Item | Count |\n| Tea | 4 |\n| Jam | 2 |", "| Item | Count |;| Tea | 4 |;| Jam | 2 |")]
+    [InlineData("Shopping\n- tea\n- jam\n- bread", "Shopping;- tea;- jam;- bread")]
+    [InlineData("2026-12-16 server started\n2026-12-16 server stopped", "2026-12-16 server started;2026-12-16 server stopped")]
+    public void SentenceChunker_FindLineBreaks_ChatLogListAndTableLines_EndEachLine(string text, string expected)
+    {
+        // Act
+        var sentences = SplitAtLineBreaks(text);
+
+        // Assert
+        Assert.Equal(expected.Split(';'), sentences);
+    }
+
+    /// <summary>
+    ///     Proves that a short heading with no closing punctuation ends its sentence, and a blank line always does.
+    /// </summary>
+    [Fact]
+    public void SentenceChunker_FindLineBreaks_ShortHeadingAndBlankLine_EndTheSentence()
+    {
+        // Act
+        var heading = SplitAtLineBreaks("Weekly Summary\nThe group met on Monday and agreed on a plan.");
+        var blank = SplitAtLineBreaks("The group met on Monday and agreed on the plan for the whole next\n\nquarter and then went home");
+
+        // Assert
+        Assert.Equal(["Weekly Summary", "The group met on Monday and agreed on a plan."], heading);
+        Assert.Equal(["The group met on Monday and agreed on the plan for the whole next", "quarter and then went home"], blank);
+    }
+
+    /// <summary>
+    ///     Proves that a soft-wrapped paragraph does not split at its line breaks: not after a long line, not before a lower-case
+    ///     continuation, not after a short line that ends in a function word or a comma.
+    /// </summary>
+    [Theory]
+    [InlineData("The committee reviewed every proposal that arrived during the\nspring and then published a short summary of what it learned.")]
+    [InlineData("She waited until the very last minute before she finally\nOpened the envelope and read the letter twice over.")]
+    [InlineData("The old bridge was closed because of the\nRiver flooding and nobody could cross for a week.")]
+    [InlineData("When the lights went out in the middle of the show,\nthe whole crowd sat still and waited for the band.")]
+    [InlineData("They walked to the shop\nand bought some bread.")]
+    public void SentenceChunker_FindLineBreaks_SoftWrappedProse_DoesNotSplit(string text)
+    {
+        // Act
+        var breaks = SentenceChunker.FindLineBreaks(text);
+
+        // Assert
+        Assert.Empty(breaks);
+    }
+
+    /// <summary>
+    ///     Proves that a line that already ends in a sentence mark is left to the sentence analysis, and text with no line
+    ///     break has none.
+    /// </summary>
+    [Fact]
+    public void SentenceChunker_FindLineBreaks_SentenceMarkOrSingleLine_HasNoBreak()
+    {
+        // Act and Assert
+        Assert.Empty(SentenceChunker.FindLineBreaks("Tea is ready.\nJam is ready."));
+        Assert.Empty(SentenceChunker.FindLineBreaks("alice: hi bob: hello"));
+        Assert.Empty(SentenceChunker.FindLineBreaks(string.Empty));
+        Assert.Throws<ArgumentNullException>(() => SentenceChunker.FindLineBreaks(null!));
+    }
+
+    /// <summary>
+    ///     Proves that the chunker without an analyzer splits chat lines with no closing punctuation into one chunk each, and
+    ///     keeps a soft-wrapped sentence whole.
+    /// </summary>
+    [Fact]
+    public void SentenceChunker_Chunk_ChatLinesAndSoftWrap_SplitsOnlyTheChatLines()
+    {
+        // Act
+        var chat = SentenceChunker.Chunk("<ann> lunch anyone\n<raj> sure thing\n<ann> great");
+        var wrapped = SentenceChunker.Chunk("The committee reviewed every proposal that arrived during the\nspring and then published a short summary.");
+
+        // Assert
+        Assert.Equal(["<ann> lunch anyone", "<raj> sure thing", "<ann> great"], chat);
+        Assert.Equal(["The committee reviewed every proposal that arrived during the\nspring and then published a short summary."], wrapped);
+    }
 }

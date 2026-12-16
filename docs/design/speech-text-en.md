@@ -171,7 +171,8 @@ annotates text for speech synthesis and has no clinical or safety role.
    of the spans that start inside the token (`en.spell` or `en.norm`), then the `en.pron` of a pronunciation mark. So
    annotations are in text order and, at an equal start, part of speech precedes reading, replacement and
    pronunciation. Sentence breaks are the tokenizer's breaks **reconciled** with the normalization edits (every
-   tokenizer or forced break, minus the suppressed ones)
+   tokenizer or forced break, minus the suppressed ones), plus the sentence-ending line breaks that
+   `SentenceChunker.FindLineBreaks` finds (a chat, log, list or table line with no closing punctuation, R77)
 7. **Reporting**: unless the request was canceled, `AnalysisDiagnostics` reports one counts-only event, one counts-only
    heteronym event when a reading was assigned and, once per analyzer, a warning when a model exists but is unusable
 8. **Output**: a `TextAnalysisResult` whose annotations and non-null reconciled sentence breaks index the original text;

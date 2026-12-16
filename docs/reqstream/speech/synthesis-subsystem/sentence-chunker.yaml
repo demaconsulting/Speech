@@ -301,6 +301,24 @@ sections:
                   - SentenceChunker_ChunkAligned_BreaksOutOfRangeIgnored
                   - SentenceChunker_ChunkAligned_AnalyzerBreaks_ClauseCommaStillSplits
 
+              - id: Speech-Synthesis-SentenceChunker-LineBreakSplitting
+                title: >-
+                  The SentenceChunker class shall end a sentence at a line break after a line with no
+                  closing punctuation when the next line starts a new unit, the line is a list, table,
+                  chat or log entry, or the line is short, and shall not split a soft-wrapped sentence
+                  at its line breaks.
+                justification: |
+                  Chat, log and table lines carry no final mark, so without this rule many lines fuse
+                  into one sentence and are spoken as one run-on utterance; a hard-wrapped paragraph
+                  breaks its lines in the middle of a sentence, so a line break alone must not split
+                  it. The analysis uses the same function, so the chunker and the sentence breaks of
+                  the review tool and the Proofreader agree.
+                tests:
+                  - SentenceChunker_FindLineBreaks_ChatLogListAndTableLines_EndEachLine
+                  - SentenceChunker_FindLineBreaks_ShortHeadingAndBlankLine_EndTheSentence
+                  - SentenceChunker_FindLineBreaks_SoftWrappedProse_DoesNotSplit
+                  - SentenceChunker_FindLineBreaks_SentenceMarkOrSingleLine_HasNoBreak
+                  - SentenceChunker_Chunk_ChatLinesAndSoftWrap_SplitsOnlyTheChatLines
               - id: Speech-Synthesis-SentenceChunker-ScalarAwareContentDetection
                 title: >-
                   The SentenceChunker class shall, for text that carries annotations or supplied
