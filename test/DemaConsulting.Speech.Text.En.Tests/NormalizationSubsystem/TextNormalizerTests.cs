@@ -535,6 +535,8 @@ public sealed class TextNormalizerTests
     [InlineData("https://example.com", 6, 13, true)]
     [InlineData("ab:cd", 0, 5, false)]
     [InlineData("Open C:\\Users now", 5, 8, true)]
+    [InlineData("Open C:\\ now", 5, 3, true)]
+    [InlineData("Open D:/", 5, 3, true)]
     [InlineData("abc", 1, 0, true)]
     public void ChunkSafety_IsSafe_Span_IsSafeOnlyWithoutABarrierInsideIt(string text, int start, int length, bool expected)
     {

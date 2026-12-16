@@ -935,12 +935,12 @@ public static class SentenceChunker
     /// <returns><see langword="true"/> when the colon is the colon of a scheme or a drive.</returns>
     private static bool IsAddressColon(string source, int index, SourceRange range)
     {
-        if (index <= range.Start || index + 2 >= range.End || !char.IsAsciiLetter(source[index - 1]))
+        if (index <= range.Start || index + 1 >= range.End || !char.IsAsciiLetter(source[index - 1]))
         {
             return false;
         }
 
-        if (source[index + 1] == '/' && source[index + 2] == '/')
+        if (index + 2 < range.End && source[index + 1] == '/' && source[index + 2] == '/')
         {
             return true;
         }

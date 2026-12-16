@@ -1755,7 +1755,7 @@ internal static class DecisionTable
         // T-14.2 Inside a URL, an e-mail address or a domain name: the URL dialect (I-16); brackets around an address are silent
         if (piece.Shape is PieceShape.Url or PieceShape.Email or PieceShape.Domain)
         {
-            // T-14.10 A bare web address (scheme or www) is read as its domain only (R69)
+            // T-14.10 A bare web address (scheme or www) is read as its domain and path (R69)
             if (piece.Shape == PieceShape.Url && lead + trail == 0 && inner == text && DialectReadings.UrlDomainReading(data, piece, text) is { } domain)
             {
                 // The closing bracket of an address written with an open one (a Wikipedia title) is dropped with it

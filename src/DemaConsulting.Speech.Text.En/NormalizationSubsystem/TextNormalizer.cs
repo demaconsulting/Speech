@@ -609,6 +609,14 @@ internal sealed class TextNormalizer
         private void Emit(int start, int length, string spoken, NormalizationKind kind, bool? spelled, string ideaId, string ruleId, bool allowRightPad)
         {
             FlushInvisible(start);
+
+            // An emoji glued between two words or digits is silent, but it keeps them apart: it is spoken as one space (R68)
+            if (kind == NormalizationKind.Dropped && ruleId == "T-12.3" && Rune.IsLetterOrDigit(RuneBefore(start)) && Rune.IsLetterOrDigit(RuneAt(start + length)))
+            {
+                _builder.Add(new NormalizedSpan(start, length, " ", NormalizationKind.Symbol, false) { IdeaId = ideaId, RuleId = ruleId });
+                return;
+            }
+
             var isSpelled = spelled ?? (kind != NormalizationKind.Override && SpelledGrammar.IsLetterSequence(spoken));
             if (!isSpelled && kind is not (NormalizationKind.Override or NormalizationKind.Dropped) && Verbalizers.SplitLetterRuns(_text.AsSpan(start, length), spoken) is { } parts)
             {

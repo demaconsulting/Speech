@@ -965,11 +965,13 @@ ex-009122	no rule yet: the label reads 'com colon five' where the engine says 'c
 ex-009123	no rule yet: the label reads 'Room colon five' where the engine says 'Room:five' (I-09+I-66+I-61+I-60)
 ex-009130	no rule yet: the label reads 'P colon' where the engine says 'P:slash' (I-16+I-65+I-66)
 ex-009134	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66+I-61)
+ex-009140	a closing parenthesis inside a web address path is dropped with the address end; reading a path with parentheses is not decided yet
 ex-009146	markdown link and image syntax [text](url) and ![alt](url): the url and brackets are dropped and the text is read; not implemented this round (needs a multi-piece reading across the link chunks)
 ex-009148	markdown link and image syntax [text](url) and ![alt](url): the url and brackets are dropped and the text is read; not implemented this round (needs a multi-piece reading across the link chunks)
 ex-009149	markdown link and image syntax [text](url) and ![alt](url): the url and brackets are dropped and the text is read; not implemented this round (needs a multi-piece reading across the link chunks)
 ex-009177	run-on sentence glued by a period (fine.Then) is classified as a domain name; telling it from code (obj.Name) needs the sentence-starter list, and the classifier uses no data
 ex-009178	run-on sentence glued by a period (ok.This) is classified as a domain name; telling it from code (obj.Name) needs the sentence-starter list, and the classifier uses no data
+ex-009194	a percent escape inside a web address path is read as written ("percent seven E"); decoding it is not decided yet
 ex-009215	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009229	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009230	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)

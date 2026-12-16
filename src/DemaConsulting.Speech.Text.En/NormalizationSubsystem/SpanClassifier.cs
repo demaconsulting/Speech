@@ -349,27 +349,14 @@ internal static class SpanClassifier
 
         var core = view.AsSpan(low, high - low);
 
-        // An emoji run glued to a word (great👍, 🎉Party) is a piece of its own, so it is silent and the word is read alone (R68)
-        var emojiEnd = high;
+        // An emoji run glued to a word, at an edge or inside (great👍, 🎉Party, go😀team), is a piece of its own, so it is silent and the words around it are read alone (R68)
         if (high - low > 1 && !IsEmojiRun(core))
         {
-            emojiEnd = TrailingEmojiStart(view, low, high);
-            var emojiStart = LeadingEmojiEnd(view, low, emojiEnd);
-            if (emojiStart > low)
-            {
-                pieces.Add(new Piece(low, emojiStart - low, PieceShape.Symbol));
-            }
-
-            low = emojiStart;
-            core = view.AsSpan(low, emojiEnd - low);
+            AddCoreAroundEmoji(view, low, high, pieces);
         }
-
-        var address = ClassifyAddress(core);
-        var prefix = address is null ? PrefixLength(core) : 0;
-        pieces.Add(new Piece(low, core.Length, address ?? ClassifyCore(core, prefix), prefix));
-        if (emojiEnd < high)
+        else
         {
-            pieces.Add(new Piece(emojiEnd, high - emojiEnd, PieceShape.Symbol));
+            AddCore(view, low, high, pieces);
         }
 
         for (var k = high; k < end; k++)
@@ -377,6 +364,70 @@ internal static class SpanClassifier
             pieces.Add(new Piece(k, 1, PieceShape.Punct));
         }
     }
+
+    /// <summary>
+    ///     Adds the piece of a core with no emoji in it.
+    /// </summary>
+    /// <param name="view">The text.</param>
+    /// <param name="low">The start of the core.</param>
+    /// <param name="high">The exclusive end of the core.</param>
+    /// <param name="pieces">Receives the piece.</param>
+    private static void AddCore(string view, int low, int high, List<Piece> pieces)
+    {
+        var core = view.AsSpan(low, high - low);
+        var address = ClassifyAddress(core);
+        var prefix = address is null ? PrefixLength(core) : 0;
+        pieces.Add(new Piece(low, core.Length, address ?? ClassifyCore(core, prefix), prefix));
+    }
+
+    /// <summary>
+    ///     Adds the pieces of a core that holds emoji next to other characters: each run of emoji runes is a symbol piece and each stretch between the runs is a core of its own.
+    /// </summary>
+    /// <param name="view">The text.</param>
+    /// <param name="low">The start of the core.</param>
+    /// <param name="high">The exclusive end of the core.</param>
+    /// <param name="pieces">Receives the pieces in text order.</param>
+    private static void AddCoreAroundEmoji(string view, int low, int high, List<Piece> pieces)
+    {
+        var textStart = low;
+        var at = low;
+        while (at < high)
+        {
+            var width = RuneWidth(view, at, high);
+            if (!IsEmojiRune(RuneAt(view, at, width)))
+            {
+                at += width;
+                continue;
+            }
+
+            var runStart = at;
+            while (at < high && IsEmojiRune(RuneAt(view, at, RuneWidth(view, at, high))))
+            {
+                at += RuneWidth(view, at, high);
+            }
+
+            if (runStart > textStart)
+            {
+                AddCore(view, textStart, runStart, pieces);
+            }
+
+            pieces.Add(new Piece(runStart, at - runStart, PieceShape.Symbol));
+            textStart = at;
+        }
+
+        if (textStart < high)
+        {
+            AddCore(view, textStart, high, pieces);
+        }
+    }
+
+    /// <summary>Gets the number of characters of the rune at an index: 2 for a surrogate pair inside the range, else 1.</summary>
+    private static int RuneWidth(string view, int at, int high) =>
+        at + 1 < high && char.IsHighSurrogate(view[at]) && char.IsLowSurrogate(view[at + 1]) ? 2 : 1;
+
+    /// <summary>Gets the code point of the rune at an index.</summary>
+    private static int RuneAt(string view, int at, int width) =>
+        width == 2 ? char.ConvertToUtf32(view[at], view[at + 1]) : view[at];
 
     /// <summary>
     ///     Tells whether a character sequence is made only of emoji: pictographs and the joiners, variation selectors, skin tones and tag characters of their sequences.
@@ -397,54 +448,6 @@ internal static class SpanClassifier
         }
 
         return any;
-    }
-
-    /// <summary>
-    ///     Finds where the emoji run at the end of a core starts, leaving at least one character that is not emoji.
-    /// </summary>
-    /// <param name="view">The text.</param>
-    /// <param name="low">The start of the core.</param>
-    /// <param name="high">The exclusive end of the core.</param>
-    /// <returns>The start of the trailing run; <paramref name="high"/> when the core ends in no emoji or is made of emoji and one letter or digit at most.</returns>
-    private static int TrailingEmojiStart(string view, int low, int high)
-    {
-        var at = high;
-        while (at > low)
-        {
-            var width = at - 2 >= low && char.IsLowSurrogate(view[at - 1]) && char.IsHighSurrogate(view[at - 2]) ? 2 : 1;
-            if (!IsEmojiRune(width == 2 ? char.ConvertToUtf32(view[at - 2], view[at - 1]) : view[at - 1]))
-            {
-                break;
-            }
-
-            at -= width;
-        }
-
-        return at > low ? at : high;
-    }
-
-    /// <summary>
-    ///     Finds where the emoji run at the start of a core ends, leaving at least one character that is not emoji.
-    /// </summary>
-    /// <param name="view">The text.</param>
-    /// <param name="low">The start of the core.</param>
-    /// <param name="high">The exclusive end of the core without its trailing emoji.</param>
-    /// <returns>The end of the leading run; <paramref name="low"/> when the core starts with no emoji.</returns>
-    private static int LeadingEmojiEnd(string view, int low, int high)
-    {
-        var at = low;
-        while (at < high)
-        {
-            var width = at + 1 < high && char.IsHighSurrogate(view[at]) && char.IsLowSurrogate(view[at + 1]) ? 2 : 1;
-            if (!IsEmojiRune(width == 2 ? char.ConvertToUtf32(view[at], view[at + 1]) : view[at]))
-            {
-                break;
-            }
-
-            at += width;
-        }
-
-        return at > low && at < high ? at : low;
     }
 
     /// <summary>

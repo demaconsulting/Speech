@@ -1307,6 +1307,8 @@ public class SentenceChunkerTests
         var slash = SentenceChunker.Chunk("Save D:/data now");
         var ordinary = SentenceChunker.Chunk("Note: stay put");
         var twoLetters = SentenceChunker.Chunk("Use AB:\\x now");
+        var driveRoot = SentenceChunker.Chunk("Copy to C:\\ now");
+        var slashRoot = SentenceChunker.Chunk("Copy to D:/");
 
         // Assert
         Assert.Equal(["Open https://localhost/a now"], web);
@@ -1314,6 +1316,8 @@ public class SentenceChunkerTests
         Assert.Equal(["Save D:/data now"], slash);
         Assert.Equal(["Note:", "stay put"], ordinary);
         Assert.Equal(["Use AB:", "\\x now"], twoLetters);
+        Assert.Equal(["Copy to C:\\ now"], driveRoot);
+        Assert.Equal(["Copy to D:/"], slashRoot);
     }
 
     /// <summary>

@@ -1467,18 +1467,36 @@ internal static class DialectReadings
             return false;
         }
 
-        var first = piece.Start;
+        var first = RowStart(text, piece.Start);
+        if (IsRulerRow(text, first))
+        {
+            reading = RulerReading(text, piece);
+            return true;
+        }
+
+        return TryCellPipe(text, piece, first, out reading);
+    }
+
+    /// <summary>Finds the start of the line of an offset, past its leading white space.</summary>
+    private static int RowStart(string text, int at)
+    {
+        var first = at;
         while (first > 0 && text[first - 1] != '\n')
         {
             first--;
         }
 
-        while (first < piece.Start && char.IsWhiteSpace(text[first]))
+        while (first < at && char.IsWhiteSpace(text[first]))
         {
             first++;
         }
 
-        // A ruler row: only pipes, hyphens and alignment colons, with at least one pipe and one hyphen
+        return first;
+    }
+
+    /// <summary>Tells whether a line is a ruler row: only pipes, hyphens and alignment colons, with at least one pipe and one hyphen.</summary>
+    private static bool IsRulerRow(string text, int first)
+    {
         var pipes = 0;
         var hyphens = 0;
         var end = first;
@@ -1489,18 +1507,18 @@ internal static class DialectReadings
             end++;
         }
 
-        if ((end >= text.Length || text[end] == '\n') && pipes > 0 && hyphens > 0)
-        {
-            reading = RulerReading(text, piece);
-            return true;
-        }
+        return (end >= text.Length || text[end] == '\n') && pipes > 0 && hyphens > 0;
+    }
 
+    /// <summary>Reads a pipe of a row of cells: the row starts and ends with a pipe; the pipes at its edges are silent, the others are a pause.</summary>
+    private static bool TryCellPipe(string text, Piece piece, int first, out Reading reading)
+    {
+        reading = default;
         if (piece.Length != 1 || text[piece.Start] != '|' || text[first] != '|')
         {
             return false;
         }
 
-        // A row of cells: it starts and ends with a pipe; the pipes at its edges are silent, the others are a pause
         var last = piece.End;
         while (last < text.Length && text[last] != '\n')
         {
@@ -1658,8 +1676,9 @@ internal static class DialectReadings
     }
 
     /// <summary>
-    ///     Pre-routing rule T-14.10 (R69): a bare web address (a scheme or <c>www.</c>, then a host) is read as its domain only: no scheme, no <c>www</c>, no port, no path and no query
-    ///     (<c>https://www.github.com/org/repo?tab=1</c> is "github dot com"). The rest of the address is dropped; a colon, comma or semicolon of it cannot be covered by a span
+    ///     Pre-routing rule T-14.10 (R69): a bare web address (a scheme or <c>www.</c>, then a host) is read as its domain and its path: no scheme, no <c>www</c>, no port, no query and no
+    ///     fragment, each <c>/</c> of the path is "slash", each segment is read as the code dialect reads it and a trailing slash is silent
+    ///     (<c>https://www.github.com/org/repo?tab=1</c> is "github dot com slash org slash repo"). The rest of the address is dropped; a colon, comma or semicolon of it cannot be covered by a span
     ///     (A5') and stays as written.
     /// </summary>
     /// <param name="data">The word lists.</param>
@@ -1681,6 +1700,16 @@ internal static class DialectReadings
         {
             return null;
         }
+
+        // The path runs from the end of the host to a query or fragment; slashes that end it are silent
+        var pathStart = end;
+        var queryAt = address.AsSpan(pathStart).IndexOfAny("?#");
+        var pathEnd = queryAt < 0 ? address.Length : pathStart + queryAt;
+        while (pathEnd > pathStart && address[pathEnd - 1] is '/' or '\\')
+        {
+            pathEnd--;
+        }
+
         var login = address.LastIndexOf('@', end - 1, end - from);
         if (login >= 0)
         {
@@ -1694,12 +1723,14 @@ internal static class DialectReadings
         }
 
         var spanEnd = end;
+        var hasPort = false;
         var port = address.LastIndexOf(':', end - 1, end - from);
         if (port > from && address.AsSpan(port + 1, end - port - 1).ToString().All(char.IsAsciiDigit))
         {
             // A port after a digit is covered with its host (the colon sits between digits); after a letter its colon stays as written
             spanEnd = char.IsAsciiDigit(address[port - 1]) ? end : port;
             end = port;
+            hasPort = true;
         }
 
         if (end - from > 4 && address.AsSpan(from, 4).Equals("www.", StringComparison.OrdinalIgnoreCase))
@@ -1715,8 +1746,23 @@ internal static class DialectReadings
 
         var spans = new List<ReadSpan>();
         DropRuns(address, piece.Start, 0, from, spans);
-        spans.Add(new ReadSpan(piece.Start + from, spanEnd - from, CodeWords(data, host, SeparatorDialect.Url), NormalizationKind.Symbol));
-        DropRuns(address, piece.Start, spanEnd, address.Length, spans);
+        if (!hasPort)
+        {
+            // The domain and the path in one span, read part by part: "github dot com slash org slash repo"
+            var text = address.AsSpan(from, pathEnd - from).ToString();
+            spans.Add(new ReadSpan(piece.Start + from, pathEnd - from, CodeWords(data, text, SeparatorDialect.Url), NormalizationKind.Symbol));
+        }
+        else
+        {
+            spans.Add(new ReadSpan(piece.Start + from, spanEnd - from, CodeWords(data, host, SeparatorDialect.Url), NormalizationKind.Symbol));
+            DropRuns(address, piece.Start, spanEnd, pathStart, spans);
+            if (pathEnd > pathStart)
+            {
+                spans.Add(new ReadSpan(piece.Start + pathStart, pathEnd - pathStart, CodeWords(data, address.AsSpan(pathStart, pathEnd - pathStart).ToString(), SeparatorDialect.Url), NormalizationKind.Symbol));
+            }
+        }
+
+        DropRuns(address, piece.Start, Math.Max(pathEnd, spanEnd), address.Length, spans);
         return new Reading("I-16", "T-14.10", 1, [.. spans]);
     }
 

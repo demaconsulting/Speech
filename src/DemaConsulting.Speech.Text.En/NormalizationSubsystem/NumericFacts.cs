@@ -784,7 +784,27 @@ internal static class NumericFacts
             return false;
         }
 
-        // The words before the digits, nearest first, through marks and a few filler words
+        var words = EndingCueWords(cue, index);
+        if (words.Count < 2)
+        {
+            return false;
+        }
+
+        // Only "ends in" lets an exact thousand stand as a value ("The calendar ends in 3000"); "ending in" and "last four" always name digits
+        var endsIn = words[0] == "in" && words[1] == "ends";
+        var endingIn = words[0] == "in" && words[1] == "ending";
+        var lastFour = words[0] == "four" && words[1] == "last";
+        return endingIn || lastFour || (endsIn && !IsExactThousand(digits));
+    }
+
+    /// <summary>
+    ///     Collects the words before a digit piece for <see cref="IsEndingDigits"/>, nearest first, through marks and a few filler words.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns>At most four lower-case words.</returns>
+    private static List<string> EndingCueWords(CueContext cue, int index)
+    {
         var words = new List<string>(4);
         for (var k = index - 1; k >= 0 && k >= index - 8 && words.Count < 4; k--)
         {
@@ -802,8 +822,14 @@ internal static class NumericFacts
             words.Add(word);
         }
 
-        return words.Count >= 2 && ((words[0] == "in" && words[1] is "ending" or "ends") || (words[0] == "four" && words[1] == "last")) && !(digits.Length == 4 && digits[1..].ToString() == "000");
+        return words;
     }
+
+    /// <summary>
+    ///     Tells whether four digits are an exact thousand (<c>3000</c>).
+    /// </summary>
+    private static bool IsExactThousand(ReadOnlySpan<char> digits) =>
+        digits.Length == 4 && digits[1] == '0' && digits[2] == '0' && digits[3] == '0';
 
     /// <summary>
     ///     Tells whether a bare digit group of three to six digits is an issue or pull request number: it follows <c>PR</c>, <c>issue</c> or <c>pull request</c> (R64).

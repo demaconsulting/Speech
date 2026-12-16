@@ -1121,12 +1121,14 @@ Their numbers are stable and never reused.
 ### R66: The colon of a drive
 
 - **Decision** (owner, 2026-12-16): a file path is read literally as before, and the drive is "C colon". The colon of a
-  drive (a single letter that starts a word, then `:\` or `:/`) and the colon of a web address scheme (`://`) are part
-  of their token: the chunk-safety rule A5' lets a span cover them and the sentence chunker no longer cuts a chunk
-  there. Any other colon stays a clause mark (rule `T-14.3`, `ChunkSafety.IsAddressColon`).
+  drive (a single letter that starts a word, then `:\` or `:/`, also a bare root such as `C:\` or `D:/`) and the colon
+  of a web address scheme (`://`) are part of their token: the chunk-safety rule A5' lets a span cover them and the
+  sentence chunker no longer cuts a chunk there. Any other colon stays a clause mark (rule `T-14.3`,
+  `ChunkSafety.IsAddressColon`).
 - **Examples**:
   - C:\Users\x → C colon backslash Users backslash x
   - D:/data/a.zip → D colon slash data slash a dot zip
+  - C:\ → C colon backslash
   - ~/notes/a.txt → tilde slash notes slash a dot T X T
 
 ### R67: A digit glued to a word
@@ -1143,30 +1145,36 @@ Their numbers are stable and never reused.
 ### R68: Emoji are silent
 
 - **Decision** (owner, 2026-12-16): an emoji is silent, also a zero-width-joiner sequence (`🏃‍♂️`), a skin tone, a
-  variation selector, a flag and a tag sequence, and an emoji glued to a word (`work👍`): the emoji run is a piece of
-  its own and is spoken as nothing, so the word is read alone and no "unsupported" artifact is left. A key cap digit
+  variation selector, a flag and a tag sequence, and an emoji glued to a word (`work👍`) or inside one (`go😀team`):
+  the emoji run is a piece of its own and is spoken as nothing, so the words around it are read alone, kept apart by one
+  space, and no "unsupported" artifact is left. A key cap digit
   (`1️⃣`) is the digit "one": only its selector and enclosing mark are silent (rules `T-12.3`, `P-01`).
 - **Examples**:
   - Good luck 😀 team. → Good luck team.
   - Great work👍 team. → Great work team.
+  - go😀team → go team
   - Pick 1️⃣ first. → Pick one first.
 
 ### R69: Bare web addresses
 
-- **Decision** (owner, 2026-12-16): a web address with a scheme or a leading `www.` is read as its domain only: no
-  scheme, no `www`, no port, no path, no query and no fragment. The subdomains stay. An address with a host that has no
-  dot (`http://localhost`), a bare domain (`example.com/help`) and an e-mail address are read as before. A Markdown link
-  reads its link text only (the reducers of the review tool and the Proofreader remove its target) (rule `T-14.10`).
-  The corpus rows written before R69 that spell the scheme or the path were relabeled to the domain-only reading
-  when the current output follows R69. These rows keep their old ideal and stay known deviations, for these reasons:
-  a colon after a letter (a port, `localhost:8080`, a user name) cannot be covered by a span, so it stays as written
-  (ex-000195, 003001, 003032, 005331, 009117 to 009121, 009130, 009134); `https://.` has no host (ex-003005); the
-  library does not reduce Markdown links, the reducers of the tools do (ex-009146, 009148, 009149); and two rows
-  differ for another reason, the stars read "star" where the ideal has a semicolon (ex-004109, 004139).
+- **Decision** (owner, 2026-12-16, amended by the owner in PR #146): a web address with a scheme or a leading `www.` is
+  read as its domain and its path: no scheme, no `www`, no port, no query and no fragment. The subdomains stay. Each `/`
+  of the path is "slash", each segment is read the way the normalizer reads that token (words, identifiers, numbers in
+  pairs per Q5, a file extension after "dot": `index.html` is "index dot H T M L"), and a trailing slash is silent. An
+  address with a host that has no dot (`http://localhost`), a bare domain (`example.com/help`) and an e-mail address are
+  read as before. A Markdown link reads its link text only (the reducers of the review tool and the Proofreader remove
+  its target) (rule `T-14.10`). The corpus rows that spell the scheme or leave out the path were relabeled to this
+  reading when the current output follows R69. These rows keep their old ideal and stay known deviations, for these
+  reasons: a colon after a letter (a port, `localhost:8080`, a user name) cannot be covered by a span, so it stays as
+  written (ex-000195, 003001, 003032, 005331, 009117 to 009121, 009130, 009134); `https://.` has no host (ex-003005);
+  the library does not reduce Markdown links, the reducers of the tools do (ex-009146, 009148, 009149); a path with
+  parentheses or a percent escape has no agreed reading yet (ex-009140, 009194); and two rows differ for another
+  reason, the stars read "star" where the ideal has a semicolon (ex-004109, 004139).
 - **Examples**:
-  - <https://www.github.com/org/repo?tab=1> → github dot com
-  - <http://docs.example.org/a/b#top> → docs dot example dot org
-  - www.example.com/docs/a → example dot com
+  - <https://github.com/demaconsulting/Speech/pull/146?tab=files> → github dot com slash demaconsulting slash Speech
+    slash pull slash one forty six
+  - <http://docs.example.org/a/b#top> → docs dot example dot org slash a slash b
+  - www.example.com/docs/a → example dot com slash docs slash a
 
 ### R70: Ticker tags
 
@@ -1182,12 +1190,14 @@ Their numbers are stable and never reused.
 
 - **Decision** (owner, 2026-12-16): a number of three to six digits after `ending in`, `ends in` or `last four` (also
   through a colon or the words `digits`, `is`, `are`, `the`, `of`, `card`, `account`, `number`) is read digit by digit
-  with the zero rule of Q8b. An exact thousand after `ends in` (`The calendar ends in 3000`) is a value and keeps its
-  cardinal (rule `T-01.8`).
+  with the zero rule of Q8b. Only after `ends in` is an exact thousand (`The calendar ends in 3000`) a value that keeps
+  its cardinal; after `ending in` and `last four` it is digits too (`card ending in 4000` is "four zero zero zero")
+  (rule `T-01.8`).
 - **Examples**:
   - card ending in 4242 → card ending in four two four two
   - account ends in 0042 → account ends in zero zero four two
   - last four 1234 → last four one two three four
+  - last four 4000 → last four four zero zero zero
 
 ### R72: Forecast shorthand
 

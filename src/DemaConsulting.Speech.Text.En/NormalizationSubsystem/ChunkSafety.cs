@@ -37,13 +37,13 @@ internal static class ChunkSafety
     /// <returns><see langword="true"/> for the colon after a scheme or a drive letter.</returns>
     internal static bool IsAddressColon(string text, int index, int start, int end)
     {
-        if (index <= start || index + 2 >= end || !char.IsAsciiLetter(text[index - 1]))
+        if (index <= start || index + 1 >= end || !char.IsAsciiLetter(text[index - 1]))
         {
             return false;
         }
 
-        // A scheme: letters, then :// ; a drive: one letter that starts a word, then :\ or :/
-        if (text[index + 1] == '/' && text[index + 2] == '/')
+        // A scheme: letters, then :// ; a drive: one letter that starts a word, then :\ or :/ (a bare drive root C:\ needs no more)
+        if (index + 2 < end && text[index + 1] == '/' && text[index + 2] == '/')
         {
             return true;
         }

@@ -1533,8 +1533,8 @@ clear.
    changes and digits; underscores, dots and hyphens silent, digits one at a time (I-53, R65).
 9. A dollar sign glued to two to five capitals (`$AAPL`) -> the ticker spelled, with no "dollar"; a shell variable
    (`$HOME`) is no ticker tag (I-53, R70).
-10. A bare web address (a scheme or `www.`) with a host that has a dot -> its domain only: no scheme, `www`, port, path,
-    query or fragment (I-16, R69).
+10. A bare web address (a scheme or `www.`) with a host that has a dot -> its domain and its path: no scheme, `www`,
+    port, query or fragment; each `/` is "slash", a trailing slash is silent (I-16, R69).
 11. A weekday abbreviation in capitals after a period or at the start of a line, an optional `NIGHT`, and an ellipsis
     (`.THU...`, `.SAT NIGHT...`) -> the day name, "Thursday", "Saturday night" (I-46, R72).
 12. A chain of parenthesized subparagraph markers (`(b)(5)(ii)`) -> digits and lower-case Roman numerals of i, v and x

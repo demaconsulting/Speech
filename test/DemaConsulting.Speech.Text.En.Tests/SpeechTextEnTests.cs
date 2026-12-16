@@ -681,7 +681,7 @@ public sealed class SpeechTextEnTests
         (string Text, string Spoken)[] rows =
         [
             // I-16, T-14.10 and A5': a web address with a scheme or www is read as its domain only (R69); the colon of the scheme is part of the address
-            ("Visit https://www.example.com/docs?id=7 today.", "Visit example dot com today."),
+            ("Visit https://www.example.com/docs?id=7 today.", "Visit example dot com slash docs today."),
             ("Mail john.smith@example.com, now.", "Mail john dot smith at example dot com, now."),
 
             // I-17 and Q2: a short extension is spelled (report.pdf), a pronounceable or listed one as developers say it (Node.js)
