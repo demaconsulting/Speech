@@ -4132,3 +4132,17 @@ previous model, so `gate.tsv` and `flips.tsv` show this retrain only (`holdout-n
 holdout-natural flip of the earlier `present` retrain, `harvest-00483` (`present.verb` read as `present.adj-noun`), is
 not fixed by this one and stays listed in `gate-rows.tsv` as a wrong row. Gate PASS (regression
 634/644 = 98.45%, holdout-natural 1138/1167 = 97.51%); model 351,785 bytes.
+
+## Heteronym data: `read` as the past tense and `putting` as `put` (2026-12-15)
+
+Machine review of five public-domain Gutenberg stories (`scripts/review.ps1`): *It read in this fashion*, *we had all
+three read this epistle* (past tense read as the present) and *putting to death* (`put` read as the golf `putt`). Data
+change only: 23 rows `syn4-680` to `syn4-702` (10 `read.past`, 7 `read.present`, 6 `put.verb`), overlay rows `reg-0652`
+to `reg-0654` (origin `listening`, not seen in training), `gaps-v4.tsv` and `MANIFEST.tsv` updated. **The rows were
+written knowing the failing sentences, so they are not independent evidence.** A first version with 17 rows broke
+`He said I read too much` (0.518 to past) and made `It read in this fashion` worse, because a present row repeated *read
+in this*; it was replaced and balanced with 4 more present rows before the committed run. Flip report: only the groups
+`put` and `read` changed; regression fixed 4, broken 0; dev, generalization and holdout-natural each fixed 1 and broke 1
+`read` row (a tie), holdout-independent fixed 2. The golden sentence `e05` (*Nowadays I read every night before bed*) of
+the Kokoro and Piper pipeline goldens was pinned as the past (RED) and now reads the present, which is right
+(`reg-0050`). Gate PASS; model size in `training.json`.
