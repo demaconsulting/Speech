@@ -1044,6 +1044,29 @@ public sealed class EnglishTextAnalyzerReadingTests
         new(options ?? new EnglishTextAnalyzerOptions(), adapter ?? PartOfSpeechAdapter.Shared, null, HeteronymFixtureModel.CreateProvider(source));
 
     /// <summary>
+    ///     Proves the embedded model reads the past tense <i>read</i> after a subject or an auxiliary in the machine-reviewed sentences (<i>It read in this
+    ///     fashion</i>, <i>we had all three read this epistle</i>) and <i>putting</i> as the verb <i>put</i>, not the golf <i>putt</i> (<i>putting to death</i>).
+    /// </summary>
+    [Theory]
+    [InlineData("It read in this fashion:", "read", "read.past")]
+    [InlineData("“What a woman—oh, what a woman!” cried the King of Bohemia, when we had all three read this epistle.", "read", "read.past")]
+    [InlineData("Oh! he says the king is coming in triumph; that he is dressed in state; that he has just finished putting to death, with his own hand, a thousand chained Israelitish prisoners!", "putting", "put.verb")]
+    [InlineData("She was putting the kettle on the stove.", "putting", "put.verb")]
+    public void EnglishTextAnalyzer_Analyze_MachineReviewedReadAndPutting_TakeTheRightReading(string text, string word, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+    }
+
+    /// <summary>
     ///     Pairs the reading annotations of a result with their confidence annotations.
     /// </summary>
     /// <param name="annotations">The annotations.</param>
