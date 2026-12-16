@@ -101,6 +101,41 @@ class in the listening findings archive, run the quality gate, golden
 tests, regression overlay and check commands, ship, and listen again with new
 text](technical-overview-listening-loop.svg)
 
+## Machine review
+
+Before anyone listens, an agent can read the front end's output for a whole story. The review tool
+(`tools/DemaConsulting.Speech.TextReview`) splits the text into the sentences the Proofreader plays, runs each through
+the front end as the voices do, and prints only the risky rows as TSV: seconds for a 10,000-word story.
+
+```pwsh
+pwsh ./scripts/review.ps1 -File story.md -Out artifacts/story-review.tsv   # -Threshold 0.95 or -AllHeteronyms looks harder
+```
+
+The `kind` of a row says what to check: `normalized` (a number, symbol, abbreviation, hyphenation or capitals read
+another way: `source_text`, `reading`, `rule`), `guessed-pronunciation` (a word outside the lexicon, corrections and
+additions: `phonemes`, `phoneme_source`) and `heteronym` (the chosen sense, its runner-up and `confidence`). The columns
+are in the tool's README; `sentence_index` is the Proofreader's sentence number.
+
+**Judging the rows.** The normalizer works sentence by sentence and perfection is not the goal. For each row ask what a
+careful reader of that sentence alone would say:
+
+- **Sentence-local:** the right reading is knowable from the sentence itself (`St.` after `221B Baker` is Street, a
+  `1,250` before `pounds` is a count). A wrong reading is flagged and then fixed on the fast path.
+- **Context-dependent:** the right reading is knowable only from other lines of the story (an abbreviation or code
+  defined earlier, a name spelled out in another paragraph). It is logged, with the defining line quoted, and is NOT
+  fixed: no special-case rule is added for it.
+
+**Writing the flags.** Write the sentence-local findings to `artifacts/<story>-text-review-flags-<yyyyMMdd-HHmmss>.tsv`
+in the Proofreader's export format (columns `id sentence span word category note model settings readings phonemes
+sentence_index`, see the Proofreader README, "TSV export"): copy `sentence`, `span` (`start-end`), `readings`
+(`word=reading(confidence)`), `phonemes` and `sentence_index` from the review row; `word` is the source text; `category`
+is `normalization` for a `normalized` row, `mispronounced-word` for a `guessed-pronunciation` row and
+`wrong-heteronym` for a `heteronym` row; `model` is `text-review`; `settings` is empty; `note` says what is wrong and
+what the right reading is. Number the flags from 1. The fast path above takes the file from there, with the sentences
+and categories as the Proofreader would give them. Write the context-dependent findings to
+`artifacts/<story>-text-review-context.tsv` (columns `sentence_index sentence word reading note defining_line`); they
+are for the owner to read and are not flags.
+
 ## Listen
 
 The listening tool is `tools/DemaConsulting.Speech.Proofreader`, a desktop application for developers. It is never
