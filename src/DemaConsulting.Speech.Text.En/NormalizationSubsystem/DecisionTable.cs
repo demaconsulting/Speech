@@ -297,7 +297,7 @@ internal static class DecisionTable
     }
 
     /// <summary>
-    ///     Pre-routing rule T-17.2 for an export control classification number written like scientific notation (<c>3E005</c>, <c>6E001</c>): after <c>ECCN</c> or another such code, the letter is a letter and the digits are spelled.
+    ///     Pre-routing rule T-17.2 for an export control classification number written like scientific notation (<c>3E005</c>, <c>6E001</c>): after the head word of such a list, or another such code, the letter is a letter and the digits are spelled.
     /// </summary>
     private static bool TryExportControlCode(CueContext cue, int index, out Reading reading)
     {
@@ -313,7 +313,7 @@ internal static class DecisionTable
         for (var j = index - 1; j >= 0 && j >= index - 20 && !context; j--)
         {
             var word = cue.Word(j);
-            context = word.StartsWith("ECCN", StringComparison.OrdinalIgnoreCase) || (word.Length >= 5 && char.IsAsciiDigit(word[0]) && word[1] is >= 'A' and <= 'E' && word[2..5].All(char.IsAsciiDigit));
+            context = (word.Length >= 4 && word.StartsWith("ECC", StringComparison.OrdinalIgnoreCase) && word[3] is 'N' or 'n') || (word.Length >= 5 && char.IsAsciiDigit(word[0]) && word[1] is >= 'A' and <= 'E' && word[2..5].All(char.IsAsciiDigit));
         }
 
         if (!context)

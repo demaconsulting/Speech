@@ -1070,7 +1070,8 @@ Their numbers are stable and never reused.
   - The Markdown reducer of the Proofreader tool removes the target of a link whose text wraps across lines or holds a
     bracket or a parenthesis, and of a reference link.
 - **Examples**:
-  - The kit fits the 737-700, -800 airplanes. → The kit fits the seven thirty seven dash seven hundred, dash eight hundred airplanes.
+  - The kit fits the 737-700, -800 airplanes. → The kit fits the seven thirty seven dash seven hundred, dash eight
+    hundred airplanes.
   - Give 5 mg/kg once daily. → Give five milligrams per kilogram once daily.
   - ECCN 3E005 → E C C N three E zero zero five
   - in fiscal 2026 → in fiscal twenty twenty six

@@ -1545,9 +1545,10 @@ clear.
 
 1. Every capital group is a chemical element symbol (L-23) and a digit follows at least one of them (`H2O`, `CO2`,
    `NaHCO3`) -> formula (I-24).
-2. A five-character code of a digit, `E` and three digits that scientific notation would read (`3E005`, `6E001`)
-   after `ECCN` or within twenty words of another export control code (`3A004`) -> the digit, the letter E and the
-   spelled digits (I-23: "three E zero zero five"); with no such context (`3E5 grams`) it stays scientific notation (T-07).
+2. A five-character code of a digit, `E` and three digits that scientific notation would read (`3E005`, `6E001`) after
+   the head word of an export control list (the acronym of the classification number) or within twenty words of another
+   export control code (`3A004`) -> the digit, the letter E and the spelled digits (I-23: "three E zero zero five");
+   with no such context (`3E5 grams`) it stays scientific notation (T-07).
 3. Default (`A4`, `B12`, `N95`, `COVID-19`) -> letter-digit identifier (I-23).
 
 ### T-18 Camel and Pascal case words (R27)
