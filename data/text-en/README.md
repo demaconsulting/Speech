@@ -18,12 +18,12 @@ recorded per file and per row. Nothing here is legal advice.
 | [forms.tsv](forms.tsv) | 863 | candidate readings per surface form (`form reading_id kind`): 506 forms | CC0-1.0 |
 | [whd-mapping.tsv](whd-mapping.tsv) | 326 | id-to-id mapping `whd_wordid reading_id` for the external evaluation (ids only, no text, no IPA, no gloss) | CC0-1.0 |
 | [bench-mapping.tsv](bench-mapping.tsv) | 60 | id-to-id mapping `bench_key reading_id` for the external evaluation: the benchmark's own reading key of a word to our reading id (ids only, no text, no IPA, no gloss) | CC0-1.0 |
-| [train.tsv](train.tsv) | 20,594 | training rows: 13,793 synthetic (9,242 first round, 3,172 second round, 650 third round, 521 fourth round, fifth to ninth batch), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
+| [train.tsv](train.tsv) | 20,618 | training rows: 13,817 synthetic (9,242 first round, 3,172 second round, 650 third round, 521 fourth round, fifth to ninth batch), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
 | [dev.tsv](dev.tsv) | 3,341 | development rows (model selection): 2,040 synthetic, 317 LLM-labeled natural, 984 UPOS-derived natural | per row |
 | [holdout-natural.tsv](holdout-natural.tsv) | 1,167 | natural rows reserved for the final accuracy gate, document-separated; never used for training or model selection (283 LLM-labeled, 884 UPOS-derived) | per row |
 | [holdout-independent.tsv](holdout-independent.tsv) | 1,972 | test-only rows, 5 per reading (2 for `jesus.spanish`), written blind by a different model family than the training data | CC0-1.0 |
 | [harvest-provenance.tsv](harvest-provenance.tsv) | 9,269 | per natural row: source document, PartOfSpeech corpus, sentence id, label method (`upos` or `llm`) | CC0-1.0 |
-| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,833 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
+| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,857 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
 | [exclusions.tsv](exclusions.tsv) | 70 | rows and candidates removed (evaluation-set overlap, audit and holdout-review drops, template conflicts, one skipped by the labeler) with reason | CC0-1.0 |
 | [gaps-v4.tsv](gaps-v4.tsv) | 398 | per reading: train natural/synthetic, dev, holdouts, synthetic and natural rows still needed | CC0-1.0 |
 | [extension-candidates.tsv](extension-candidates.tsv) | 61 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S); rank 61 is `id`, proposed by a listening finding and not by a corpus count | CC0-1.0 |
@@ -111,7 +111,7 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   rows for the extension forms (`claude-sonnet-5.5`, 2026-11-16, [prompt](prompts/labeling-natural-v2.md); 1 candidate skipped as garbled). The 2 `recount`
   rows that the rule had produced were checked by hand and re-marked as labeled (owner decision).
 
-### Synthetic sentences: 15,833 rows
+### Synthetic sentences: 15,857 rows
 
 - **First round**: 10,528 rows, generated on 2026-11-15 by four GitHub Copilot CLI sub-agents (`general-purpose`) running Anthropic
   `claude-sonnet-5.5`, each writing from scratch for the (homograph, reading) pairs of its share, with no access to any test set, the web or
@@ -173,11 +173,11 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   *putting on a coat*). Written by the maintainer's coding agent after the machine review of five public-domain Gutenberg stories flagged *It read in this fashion*, *we had
   all three read this epistle* and *putting to death* (regression overlay `reg-0652` to `reg-0654`). **They were written knowing the failing sentences, so they are not
   independent evidence.** The groups `read` and `put` only were refitted; `gaps-v4.tsv` was recounted.
-- **Ninth batch**: 149 rows, all `train` (2026-12-16), numbered `syn4-703` to `syn4-851` with `source` `synthetic-v4`, in the batches `syn4-<reading>-bw<n>`: 31 `wind.air`
+- **Ninth batch**: 173 rows, all `train` (2026-12-16), numbered `syn4-703` to `syn4-875` with `source` `synthetic-v4`, in the batches `syn4-<reading>-bw<n>`: 31 `wind.air`
   (the noun after a direction or a modifier and before a number or unit: *NW winds 10 to 15 kt*), 8 `wind.coil` (the verb, the contrast), and for the words `use`, `refund`,
   `document`, `reject`, `implement`, `estimate`, `increase`, `import`, `segment`, `supplement`, `insert`, `increment`, `alternate` and `read` the part of speech that the
   machine review of modern and technical English flagged (the noun *use of*, *tariff refunds*, the imperative *Document*, *Reject*, *Implement*, a plural noun subject and
-  *estimates*, *winds increase*, *Due to the customs refunds, the board*) with a few rows of the contrasting reading. Written by the maintainer's coding agent from general usage, one construction per template, after
+  *estimates*, *winds increase*, *Due to the customs refunds, the board*, *Before surgery, use of aspirin*, *The EPA estimates that*) with a few rows of the contrasting reading. Written by the maintainer's coding agent from general usage, one construction per template, after
   the review of eight modern texts (release notes, forecasts, a federal notice, a flu guidance page and others; no source wording is used). **They were written knowing the failing
   constructions, so they are not independent evidence.** Ten regression rows `reg-0655` to `reg-0664` and an analyzer test point at unseen sentences of the same
   constructions. Only the groups of these words were refitted; `gaps-v4.tsv` was recounted.

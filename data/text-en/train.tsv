@@ -20593,3 +20593,27 @@ syn4-848	alternate	alternate.verb	Colors alternate across the stripes.	7	16	synt
 syn4-849	read	read.present	Read the rules before you post.	0	4	synthetic-v4	CC0-1.0	train
 syn4-850	read	read.present	Read the notes below.	0	4	synthetic-v4	CC0-1.0	train
 syn4-851	read	read.present	Read each question carefully.	0	4	synthetic-v4	CC0-1.0	train
+syn4-852	use	use.noun	Before surgery, use of aspirin is not advised.	16	19	synthetic-v4	CC0-1.0	train
+syn4-853	use	use.noun	If a child is ill, use of the nasal spray is allowed.	19	22	synthetic-v4	CC0-1.0	train
+syn4-854	use	use.noun	For adults over 65, use of the vaccine is common.	20	23	synthetic-v4	CC0-1.0	train
+syn4-855	use	use.noun	In most cases, use of a ladder is safer than a chair.	15	18	synthetic-v4	CC0-1.0	train
+syn4-856	use	use.noun	During training, use of phones is banned.	17	20	synthetic-v4	CC0-1.0	train
+syn4-857	use	use.noun	Despite the risks, use of the old bridge continues.	19	22	synthetic-v4	CC0-1.0	train
+syn4-858	use	use.noun	When cooking fish, use of fresh herbs helps.	19	22	synthetic-v4	CC0-1.0	train
+syn4-859	use	use.noun	At the lab, use of gloves is required.	12	15	synthetic-v4	CC0-1.0	train
+syn4-860	estimate	estimate.verb	The EPA estimates that the rule costs 5 million dollars.	8	17	synthetic-v4	CC0-1.0	train
+syn4-861	estimate	estimate.verb	The IRS estimates that most returns arrive on time.	8	17	synthetic-v4	CC0-1.0	train
+syn4-862	estimate	estimate.verb	The CDC estimates that millions of people are infected.	8	17	synthetic-v4	CC0-1.0	train
+syn4-863	estimate	estimate.verb	NASA estimates that the launch will slip a week.	5	14	synthetic-v4	CC0-1.0	train
+syn4-864	increase	increase.noun	Further increases in speed were limited by heat.	8	17	synthetic-v4	CC0-1.0	train
+syn4-865	increase	increase.noun	Rapid increases in demand strained supply.	6	15	synthetic-v4	CC0-1.0	train
+syn4-866	increase	increase.noun	Modest increases in rent are likely this year.	7	16	synthetic-v4	CC0-1.0	train
+syn4-867	implement	implement.verb	Implement Missing Methods from the Quick Fix menu.	0	9	synthetic-v4	CC0-1.0	train
+syn4-868	implement	implement.verb	Implement Interface Members with a code action.	0	9	synthetic-v4	CC0-1.0	train
+syn4-869	implement	implement.verb	The older grep implements --count differently.	15	25	synthetic-v4	CC0-1.0	train
+syn4-870	implement	implement.verb	The tool implements --count the same way.	9	19	synthetic-v4	CC0-1.0	train
+syn4-871	import	import.noun	Sort imports on paste for Python files.	5	12	synthetic-v4	CC0-1.0	train
+syn4-872	import	import.noun	Organize imports on save for each project.	9	16	synthetic-v4	CC0-1.0	train
+syn4-873	import	import.noun	Run the add import quick fix in the editor.	12	18	synthetic-v4	CC0-1.0	train
+syn4-874	read	read.present	read the pinned message first.	0	4	synthetic-v4	CC0-1.0	train
+syn4-875	read	read.present	read the guide before you ask.	0	4	synthetic-v4	CC0-1.0	train

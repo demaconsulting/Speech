@@ -159,7 +159,7 @@ escort.verb	3	37	6	0	5	0	7
 essay.noun	8	32	10	0	5	0	2
 essay.verb	0	39	8	0	5	1	10
 estimate.noun	30	14	9	4	5	0	0
-estimate.verb	21	25	7	0	5	0	0
+estimate.verb	21	29	7	0	5	0	0
 excuse.noun	9	31	5	0	5	0	1
 excuse.verb	8	32	10	2	5	0	2
 expatriate.noun	0	40	5	0	5	0	10
@@ -185,8 +185,8 @@ impact.verb	11	29	5	3	5	0	0
 implant.noun	2	38	5	0	5	0	8
 implant.verb	0	40	5	0	5	0	10
 implement.noun	6	37	10	0	5	0	4
-implement.verb	10	36	6	2	5	0	0
-import.noun	8	36	5	2	5	0	2
+implement.verb	10	40	6	2	5	0	0
+import.noun	8	39	5	2	5	0	2
 import.verb	5	37	4	0	5	0	5
 incense.noun	2	38	5	2	5	0	8
 incense.verb	0	40	10	0	5	0	10
@@ -194,7 +194,7 @@ incline.noun	0	39	9	0	5	1	10
 incline.verb	0	40	5	0	5	0	10
 incorporate.adj	0	40	8	0	5	0	10
 incorporate.verb	2	38	10	1	5	0	8
-increase.noun	43	4	6	8	5	0	0
+increase.noun	43	7	6	8	5	0	0
 increase.verb	103	6	15	9	5	0	0
 increment.noun	3	40	5	0	5	0	7
 increment.verb	0	42	6	0	5	0	10
@@ -315,7 +315,7 @@ putt.verb	0	40	8	0	5	0	10
 ravel.composer	0	40	5	0	5	0	10
 ravel.tangle	0	40	5	0	5	0	10
 read.past	55	44	20	17	5	0	0
-read.present	131	45	18	20	5	0	0
+read.present	131	47	18	20	5	0	0
 reading.act	86	35	14	29	5	0	0
 reading.town	1	39	5	0	5	0	9
 rebel.noun	22	26	3	3	5	0	0
@@ -389,7 +389,7 @@ uplift.verb	1	39	7	0	5	0	9
 upset.noun	3	37	5	0	5	0	7
 upset.verb	4	36	5	2	5	0	6
 use.habitual	55	32	24	8	5	0	0
-use.noun	200	26	42	28	5	0	0
+use.noun	200	34	42	28	5	0	0
 use.verb	756	4	131	132	5	0	0
 wind.air	153	102	35	23	5	0	0
 wind.coil	8	113	17	0	5	0	2
