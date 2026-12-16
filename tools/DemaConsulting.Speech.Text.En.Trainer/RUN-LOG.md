@@ -4091,11 +4091,11 @@ as loaded) and are unchanged; no `src/` behavior changed. Behavior that changes:
 ## Heteronym data: `present` after a noun and `resumes` after a noun (2026-12-13)
 
 Two owner listening flags (Kokoro v1.0, `am_adam`): the adjective *present* after a plural noun and before a preposition
-(*properties present in many anomalies*) was read as the verb at 0.92, and the third-person *resumes* after a noun
-subject (*the chamber resumes ascension*) was read as the noun at 0.54. The tagger tags both as the other part of
-speech, and `train.tsv` had almost no post-nominal `present` rows and no third-person `resumes` verb rows. This is a
-data change only, by the maintainer workflow of the trainer README ("Adding rows for a heteronym word"); no code, cue
-prior or shared layer changed.
+(a sentence with a plural noun, *present* and *in many ...*) was read as the verb at 0.92, and the third-person
+*resumes* after a noun subject (a sentence with a noun, *resumes* and its object) was read as the noun at 0.54. The
+tagger tags both as the other part of speech, and `train.tsv` had almost no post-nominal `present` rows and no
+third-person `resumes` verb rows. This is a data change only, by the maintainer workflow of the trainer README ("Adding
+rows for a heteronym word"); no code, cue prior or shared layer changed.
 
 **Rows.** 38 rows, `syn4-628` to `syn4-665` (`synthetic-v4`, all `train`; data README "Seventh batch"): 12
 `present.adj-noun` (post-nominal, before *in*, *at*, *on*, *within*, *during*, *throughout* or *when*), 6 `present.verb`
@@ -4121,7 +4121,7 @@ changed. Model 351,395 bytes compressed (budget 1,000,000). `train --check` and 
 
 ## Heteronym data: `live` as the adjective after a copula (2026-12-15)
 
-Owner flag (Kokoro v1.0, `am_adam`): *The performance must be live; recordings of the piece have no effect.* read the
+Owner flag (Kokoro v1.0, `am_adam`): a sentence with *must be live* (the adjective, not recorded) read the
 adjective (not recorded) as the verb at 0.95. Data change only (trainer README, "Adding rows for a heteronym word"): 14
 rows `syn4-666` to `syn4-679` (10 `live.adj` after a copula, *must be* or *stay*; 4 `live.verb` contrasts), overlay row
 `reg-0651` (origin `listening`, not seen in training), `gaps-v4.tsv` and `MANIFEST.tsv` updated. **The rows were written

@@ -85,7 +85,7 @@ public sealed class TextNormalizerTests
     /// <param name="text">The text.</param>
     /// <param name="expected">The spoken text.</param>
     [Theory]
-    [InlineData("Subject's vitals and EEG are monitored for biological response.", "Subject's vitals and E E G are monitored for biological response.")]
+    [InlineData("The patient's pulse and EEG are tracked during the trial.", "The patient's pulse and E E G are tracked during the trial.")]
     [InlineData("Two EEGs were normal.", "Two E E Gs were normal.")]
     [InlineData("The EEG's trace was flat.", "The E E G's trace was flat.")]
     [InlineData("The EKG, the ECG, the MRI of the CSF were normal.", "The EKG, the ECG, the M R I of the C S F were normal.")]

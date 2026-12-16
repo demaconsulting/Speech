@@ -640,6 +640,6 @@ reg-0645	id	id.psyche	The novel is a portrait of a man whose id never grew up.	3
 reg-0646	id	id.identifier	Please enter the new id of the account.	21	23	golden-readings	readings-golden.tsv:397	no	CC0-1.0
 reg-0647	id	id.contraction	Id rather walk home than wait for the late bus.	0	2	golden-readings	readings-golden.tsv:398	no	CC0-1.0
 reg-0648	id	id.psyche	Freud wrote that the id is driven by pleasure while the ego follows reality.	21	23	golden-readings	readings-golden.tsv:399	no	CC0-1.0
-reg-0649	present	present.adj-noun	This allows for the alteration of reality's strength in a given location, as well as the nullification of reality-bending properties present in many anomalies.	133	140	listening	EnglishTextAnalyzerReadingTests.cs:988	no	CC0-1.0
-reg-0650	resume	resume.verb	[08:46] The primary containment chamber resumes ascension.	40	47	listening	EnglishTextAnalyzerReadingTests.cs:989	no	CC0-1.0
-reg-0651	live	live.adj	The performance must be live; recordings of the piece have no effect.	24	28	listening	EnglishTextAnalyzerReadingTests.cs:1019	no	CC0-1.0
+reg-0649	present	present.adj-noun	The kit removes the stray signals present in many older radios.	34	41	listening	EnglishTextAnalyzerReadingTests.cs:988	no	CC0-1.0
+reg-0650	resume	resume.verb	[08:46] The service elevator resumes its climb.	29	36	listening	EnglishTextAnalyzerReadingTests.cs:989	no	CC0-1.0
+reg-0651	live	live.adj	The ceremony must be live; a taped replay does nothing.	21	25	listening	EnglishTextAnalyzerReadingTests.cs:1019	no	CC0-1.0

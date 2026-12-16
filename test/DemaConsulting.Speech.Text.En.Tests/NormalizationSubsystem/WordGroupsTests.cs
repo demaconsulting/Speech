@@ -184,10 +184,10 @@ public sealed class WordGroupsTests
     /// <param name="spoken">The expected words.</param>
     [Theory]
     [InlineData("Her Division-P team.", 1, "P")]
-    [InlineData("The actual S-wave strengths.", 2, "S")]
+    [InlineData("The recorded S-wave timings.", 2, "S")]
     [InlineData("A Class-A regimen.", 1, "A")]
-    [InlineData("All of GRU-P's attempts failed.", 2, "G R U P's")]
-    [InlineData("All of GRU-P deemed it fit.", 2, "G R U P")]
+    [InlineData("Both of DRM-Q's trials failed.", 2, "D R M Q's")]
+    [InlineData("Both of DRM-Q agreed it was fit.", 2, "D R M Q")]
     [InlineData("Switch to Plan-B now.", 2, "B")]
     public void WordGroups_HyphensRules_LetterNextToAWord_IsSpelledApartAsAnInitialism(string text, int index, string spoken)
     {

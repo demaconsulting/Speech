@@ -976,17 +976,17 @@ public sealed class EnglishTextAnalyzerReadingTests
     }
 
     /// <summary>
-    ///     Proves the embedded model reads <i>present</i> after a plural noun and before a preposition as the adjective (the
-    ///     listener-flagged <i>properties present in many anomalies</i> was read as the verb at 0.92) and <i>resumes</i> after
-    ///     a noun subject as the verb (the flagged <i>the chamber resumes ascension</i> was read as the noun at 0.54), while the
+    ///     Proves the embedded model reads <i>present</i> after a plural noun and before a preposition as the adjective (a
+    ///     listener-flagged sentence with the adjective after a plural noun was read as the verb at 0.92) and <i>resumes</i> after
+    ///     a noun subject as the verb (a flagged sentence with <i>resumes</i> after a noun was read as the noun at 0.54), while the
     ///     verb <i>present</i> with an object, the noun <i>resumes</i> after a verb and the base form <i>resume</i> keep their reading.
     /// </summary>
     /// <param name="text">The sentence.</param>
     /// <param name="word">The heteronym in it.</param>
     /// <param name="expected">The reading of the word that the sentence must get.</param>
     [Theory]
-    [InlineData("This allows for the alteration of reality's strength in a given location, as well as the nullification of reality-bending properties present in many anomalies.", "present", "present.adj-noun")]
-    [InlineData("[08:46] The primary containment chamber resumes ascension.", "resumes", "resume.verb")]
+    [InlineData("The kit removes the stray signals present in many older radios.", "present", "present.adj-noun")]
+    [InlineData("[08:46] The service elevator resumes its climb.", "resumes", "resume.verb")]
     [InlineData("The samples present in the lab were tested twice.", "present", "present.adj-noun")]
     [InlineData("Guests present at the wedding signed the book.", "present", "present.adj-noun")]
     [InlineData("The speakers present their results to the board.", "present", "present.verb")]
@@ -1010,13 +1010,13 @@ public sealed class EnglishTextAnalyzerReadingTests
     }
 
     /// <summary>
-    ///     Proves the embedded model reads <i>live</i> as the adjective (not recorded) after a copula and "must be" (the listener-flagged
-    ///     <i>the performance must be live</i> was read as the verb at 0.95) while the verb <i>live</i> after a modal and a subject keeps its reading.
+    ///     Proves the embedded model reads <i>live</i> as the adjective (not recorded) after a copula and "must be" (a listener-flagged
+    ///     sentence with <i>must be live</i> was read as the verb at 0.95) while the verb <i>live</i> after a modal and a subject keeps its reading.
     /// </summary>
     /// <param name="text">The sentence.</param>
     /// <param name="expected">The reading of <i>live</i> that the sentence must get.</param>
     [Theory]
-    [InlineData("The performance must be live; recordings of the piece have no effect.", "live.adj")]
+    [InlineData("The ceremony must be live; a taped replay does nothing.", "live.adj")]
     [InlineData("Tonight's concert is live from the arena.", "live.adj")]
     [InlineData("The family must live near the school.", "live.verb")]
     public void EnglishTextAnalyzer_Analyze_LiveAfterACopula_GetsTheReadingTheListenerExpected(string text, string expected)

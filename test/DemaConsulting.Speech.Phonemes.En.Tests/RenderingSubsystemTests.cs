@@ -550,16 +550,16 @@ public sealed class RenderingSubsystemTests
     public void RenderingSubsystem_Prefix_ReBeforeAKnownWordTheDictionaryLacks_IsAFullVowelInKokoro()
     {
         // Arrange
-        var unlisted = Phonemizer.Phonemize("performing recontainment itself. Prepare for refiring.");
+        var unlisted = Phonemizer.Phonemize("began recontainment early. Plan for refiring.");
         var unchanged = Phonemizer.Phonemize("rebuild re-firing reanimating");
 
         // Assert: ree plus the word, with the stress of the word
-        Assert.Equal("pəɹfˈɔɹmɪŋ ɹˌikəntˈAnmənt ɪtsˈɛlf. pɹipˈɛɹ fˈɔɹ ɹifˈIɹɪŋ.", new MisakiRenderer().Render(unlisted));
+        Assert.Equal("bəɡˈæn ɹˌikəntˈAnmənt ˈɜɹli. plˈæn fˈɔɹ ɹifˈIɹɪŋ.", new MisakiRenderer().Render(unlisted));
 
         // Assert: a listed word and a vowel after the prefix are as before; the hyphenated re- and pre- before a consonant are the full vowel with a secondary stress
         // Assert: a listed word and a vowel after the prefix are as before; the hyphenated re- and pre- before a consonant are the prefix as a stressed word of its own
         Assert.Equal("ɹəbˈɪld ɹˈi fˈIɹɪŋ ɹiˌænəmˈAɾɪŋ", new MisakiRenderer().Render(unchanged));
-        Assert.Equal("ə pɹˈi pɹˈɪntᵻd ædvˈɛnʧəɹ", new MisakiRenderer().Render(Phonemizer.Phonemize("a pre-printed adventure")));
+        Assert.Equal("ə pɹˈi pɹˈɪntᵻd tˈɪkət", new MisakiRenderer().Render(Phonemizer.Phonemize("a pre-printed ticket")));
     }
 
     /// <summary>Proves both models stress the first part of a hyphenated compound and give the later parts a secondary stress, so the voice reads one compound word and not two stressed words with a break between them; a French <c>X-à-Y</c> phrase has its primary stress on the last element and a secondary stress on the first, in both models.</summary>
