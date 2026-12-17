@@ -17,9 +17,15 @@ SbomMark's built-in self-validation suite and recording the results for ReqStrea
 Second, after `dotnet pack` the CI build job collects the packages into `artifacts/packages`, loops over
 `artifacts/packages/*.nupkg` and, for each package it just built, runs `dotnet sbommark verify <package>` and
 `dotnet sbommark check <package> --profile ntia-2021`. Either command exits with an error on any finding, so a
-package whose SBOMs do not match its files, or that lacks an NTIA 2021 minimum element, fails the build. An
-informational step also runs `dotnet sbommark check <package> --profile bsi-tr-03183-2` for each package; it
-reports the BSI TR-03183-2 status and never fails the job.
+package whose SBOMs do not match its files, or that lacks an NTIA 2021 minimum element, fails the build. The
+command-line tool package is pruned of the native runtimes that it does not support by its own project, before the
+package is packed, so that `verify` sees the same files that the SBOMs describe; a prune after the pack would
+make `verify` fail. The project also clears its publish folder first, so a file that an earlier build left there
+cannot enter the package. An informational step also runs
+`dotnet sbommark check <package> --profile bsi-tr-03183-2` for each package; it reports the BSI TR-03183-2 status
+and never fails the job. The expected findings are `SBM7207` for `Microsoft.ML.OnnxRuntime` and the Chatterbox Turbo
+tokenizer (unconcluded by owner decision), `SBM7213` for the libraries that the tool bundles, and `SBM7206` for
+third-party packages.
 
 Third, the CI build job runs `dotnet fileassert --results artifacts/fileassert-sbommark-{os}.trx sbommark`,
 which asserts that each of the nine packages contains exactly one CycloneDX 1.6 and one SPDX 2.3 SBOM at their

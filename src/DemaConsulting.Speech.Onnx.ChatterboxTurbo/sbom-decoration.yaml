@@ -7,9 +7,10 @@ schema: sbommark-decoration/1
 # its SHA-256 3f04e34bea22f9144d1a19151154095bc9ce0430bf421304f5797e716288a906 pinned by a unit test), and that the
 # Chatterbox Turbo files are MIT licensed, Copyright (c) 2025 Resemble AI. That statement was not checked against the
 # upstream repository, and the package carries no copy of the license or notice, so this file records the declared
-# license only and states no concluded license (the owner decides). The package contains the embedded resource, which
-# has the kind "data". The model graphs and reference voices are not part of the package: they are downloaded on
-# demand.
+# license only and states no concluded license: the owner decision of 2026-12-17 keeps it unconcluded until the
+# license of tokenizer.json is read from the ResembleAI/chatterbox-turbo-ONNX model card. The package contains the
+# embedded resource, which has the kind "data". The model graphs and reference voices are not part of the package:
+# they are downloaded on demand.
 components:
   - id: chatterbox-turbo-tokenizer
     name: "Chatterbox Turbo tokenizer (chatterbox-turbo-tokenizer.json.gz)"

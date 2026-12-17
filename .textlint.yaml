@@ -324,7 +324,10 @@ words:
   - pglaf
   - ustar
   # SBOM terms (SbomMark, CycloneDX and the slug of a package report), and the names of the works that the SBOM
-  # decoration files describe (the Penn Treebank annotations of MASC, the Moby list and the Tatoeba project)
+  # decoration files describe (the Penn Treebank annotations of MASC, the Moby list and the Tatoeba project) and the
+  # authors that their copyright notices name (PortAudio: Ross Bencina and Phil Burk)
+  - Bencina
+  - Burk
   - cyclonedx
   - Moby
   - nemotronstt

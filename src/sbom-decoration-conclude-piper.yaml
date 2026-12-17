@@ -1,0 +1,9 @@
+---
+schema: sbommark-decoration/1
+# The distribution (concluded) license of DemaConsulting.Speech.Onnx.Piper in the SBOM of the command-line tool, which
+# bundles it; see sbom-decoration-conclude-text-en.yaml for the reasons. The conclusion is the license file as it
+# stands (first line: MIT AND CC-BY-4.0). The hash in the identifier is the start of the SHA-256 of that file; update
+# the identifier here when the file changes.
+overrides:
+  - match: {name: DemaConsulting.Speech.Onnx.Piper}
+    concluded-license: "LicenseRef-sbommark-DemaConsulting.Speech.Onnx.Piper-52b777ed81a6"

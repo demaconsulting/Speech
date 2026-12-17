@@ -46,11 +46,13 @@
     <!-- SBOM Configuration: SbomMark embeds a CycloneDX 1.6 and an SPDX 2.3 SBOM in the package on 'dotnet pack';
          the conformance profile and the review warnings are set in ..\Directory.Build.props.
          The tool bundles the assemblies of the library projects, and their embedded third-party data is not in the
-         restore graph, so the tool applies the decoration files of the libraries that embed such data, after its own
-         (which states that the pinned PartOfSpeech package ships).
+         restore graph, so the tool applies the decoration files of the libraries that embed such data, and the shared
+         files that conclude the licenses of the native PortAudio runtime packages, of DemaConsulting.PartOfSpeech
+         and of the bundled libraries that carry a license file (each once: a component id that two files declare is
+         an error).
          SbomMarkPublishedProjects lists the libraries that are also published as packages of their own, so that
          the bundled projects keep their package identity in the SBOM of the tool. -->
-    <SbomMarkDecorationFile>sbom-decoration.yaml;..\DemaConsulting.Speech.Onnx.ChatterboxTurbo\sbom-decoration.yaml;..\DemaConsulting.Speech.Onnx.Kokoro\sbom-decoration.yaml;..\DemaConsulting.Speech.Phonemes.En\sbom-decoration.yaml;..\DemaConsulting.Speech.Text.En\sbom-decoration.yaml</SbomMarkDecorationFile>
+    <SbomMarkDecorationFile>..\DemaConsulting.Speech.Onnx.ChatterboxTurbo\sbom-decoration.yaml;..\DemaConsulting.Speech.Onnx.Kokoro\sbom-decoration.yaml;..\DemaConsulting.Speech.Phonemes.En\sbom-decoration.yaml;..\DemaConsulting.Speech.Text.En\sbom-decoration.yaml;..\sbom-decoration-portaudio.yaml;..\sbom-decoration-partofspeech.yaml;..\sbom-decoration-conclude-kokoro.yaml;..\sbom-decoration-conclude-piper.yaml;..\sbom-decoration-conclude-phonemes-en.yaml;..\sbom-decoration-conclude-text-en.yaml</SbomMarkDecorationFile>
     <SbomMarkPublishedProjects>DemaConsulting.Speech;DemaConsulting.Speech.Onnx;DemaConsulting.Speech.Onnx.ChatterboxTurbo;DemaConsulting.Speech.Onnx.Kokoro;DemaConsulting.Speech.Onnx.NemotronStt;DemaConsulting.Speech.Onnx.Piper;DemaConsulting.Speech.Phonemes.En;DemaConsulting.Speech.Text.En</SbomMarkPublishedProjects>
   </PropertyGroup>
 
@@ -61,21 +63,26 @@
 
   <!-- Build Tool Dependencies -->
   <ItemGroup>
-    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.4" PrivateAssets="all" />
+    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.5" PrivateAssets="all" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.401" PrivateAssets="All" />
   </ItemGroup>
 
-  <!-- Reviewed license conclusions of the shipped third-party packages. DemaConsulting.PartOfSpeech,
-       Microsoft.ML.OnnxRuntime and the org.k2fsa.portaudio.runtime packages have no item on purpose: the license of the
-       first is a license file that names the licenses of the data that it embeds, and the native binaries of the others
-       carry bundled third-party components that the declared license does not cover, so the conclusion is left to the
-       owner. DemaConsulting.TestResults is a package of DEMA Consulting that carries its own SBOM; Polyfill is
-       source-only and compiled into the PartOfSpeech assembly. -->
-  <ItemGroup Label="Reviewed license conclusions (agent review 2026-12-16)">
+  <!-- Reviewed license conclusions of the shipped third-party packages (owner decisions of 2026-12-17: the license of
+       a package that bundles other work is the AND of the declared license and the licenses of that work). The
+       org.k2fsa.portaudio.runtime packages are concluded in ..\sbom-decoration-portaudio.yaml, because their
+       conclusion contains a LicenseRef. DemaConsulting.PartOfSpeech is concluded in
+       ..\sbom-decoration-partofspeech.yaml, because SbomMark 0.1.5 does not know the SPDX identifier WordNet and the
+       conclusion therefore names LicenseRef-WordNet. Microsoft.ML.OnnxRuntime (the native package) has no item on purpose: the compiled-in
+       components of its native builds cannot be determined reliably, so it stays reported as declared until the
+       owner settles it. DemaConsulting.TestResults is a package of DEMA Consulting that carries its own SBOM;
+       Polyfill is source-only and compiled into the PartOfSpeech assembly. -->
+  <ItemGroup Label="Reviewed license conclusions (agent review 2026-12-13 to 2026-12-16; owner decisions 2026-12-17)">
     <SbomMarkConclude Include="PortAudioSharp2" Version="[1.0.0, 2.0.0)" License="Apache-2.0"
                       Reason="no nuspec license; upstream LICENSE.txt and file headers (Apache-2.0) reviewed 2026-12-16" />
     <SbomMarkConclude Include="System.Numerics.Tensors" Version="[10.0.0, 11.0.0)" Declared="MIT"
-                      License="MIT" Reason="nuspec MIT expression; upstream LICENSE.TXT at package commit (MIT text) reviewed 2026-12-16" />
+                      License="MIT AND BSD-3-Clause" Reason="nuspec MIT; aocl-libm-ose BSD-3-Clause code; decided 2026-12-17 under owner AND policy" />
+    <SbomMarkConclude Include="Microsoft.ML.OnnxRuntime.Managed" Version="[1.32.0]" Declared="LicenseRef-sbommark-Microsoft.ML.OnnxRuntime.Managed-2f07c72751ae"
+                      License="MIT" Reason="managed binding only; generic notices not applicable; decided 2026-12-17 under owner AND policy" />
     <SbomMarkConclude Include="DemaConsulting.TestResults" Version="[1.0.0, 2.0.0)" Declared="MIT"
                       License="MIT" Reason="nuspec MIT expression and upstream LICENSE (MIT text) reviewed 2026-12-13" />
     <SbomMarkConclude Include="Polyfill" Version="[11.0.0, 12.0.0)" Declared="MIT"
@@ -122,6 +129,13 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\Icon.png" Pack="true" PackagePath="\" />
   </ItemGroup>
+
+  <!-- The publish folder that the tool package is packed from is cleared before each publish. It is under bin\ and
+       survives between builds, so a file that an earlier publish left (for example a library at a version that the
+       restore no longer resolves) would otherwise be packed with the tool and hide a mismatch with its SBOM. -->
+  <Target Name="CleanToolPublishDir" BeforeTargets="PrepareForPublish" Condition="'$(PackAsTool)' == 'true'">
+    <RemoveDir Directories="$(PublishDir)" />
+  </Target>
 
   <!-- The transitive Microsoft.ML.OnnxRuntime and PortAudioSharp2 dependencies bundle native onnxruntime and
        portaudio binaries for every runtime identifier they support (including irrelevant ones such as Android and
