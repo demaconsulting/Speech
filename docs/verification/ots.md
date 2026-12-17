@@ -48,6 +48,7 @@ The verification approach for each OTS tool (`docs/verification/ots/tools/{tool-
 - **ReqStream**: Self-validation CLI suite plus pipeline evidence via enforce traceability
 - **ReviewMark**: Self-validation CLI suite plus pipeline evidence via review plan/report
 - **SarifMark**: Self-validation CLI suite plus pipeline evidence via SARIF markdown report
+- **SbomMark**: Self-validation CLI suite plus pipeline evidence via `verify`, `check`, and FileAssert on the SBOMs
 - **SonarMark**: Self-validation CLI suite plus pipeline evidence via SonarCloud report
 - **SonarScanner**: FileAssert check of the submitted analysis task (the tool has no self-validation)
 - **SysML2Tools**: Self-validation CLI suite plus pipeline evidence via lint and rendered SVGs

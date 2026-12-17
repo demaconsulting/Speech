@@ -46,16 +46,13 @@
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
 
-    <!-- SBOM Configuration -->
-    <GenerateSBOM>true</GenerateSBOM>
-    <SBOMPackageName>$(PackageId)</SBOMPackageName>
-    <SBOMPackageVersion>$(Version)</SBOMPackageVersion>
-    <SBOMPackageSupplier>Organization: $(Company)</SBOMPackageSupplier>
+    <!-- SBOM Configuration: SbomMark embeds a CycloneDX 1.6 and an SPDX 2.3 SBOM in the package on 'dotnet pack';
+         the conformance profile and the review warnings are set in ..\Directory.Build.props. -->
   </PropertyGroup>
 
   <!-- Build Tool Dependencies -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.Sbom.Targets" Version="4.1.13" PrivateAssets="All" />
+    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.6" PrivateAssets="all" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.401" PrivateAssets="All" />
     <PackageReference Include="DemaConsulting.ApiMark.MSBuild" Version="0.5.12" PrivateAssets="All" />
     <!-- Managed ONNX Runtime API only (CPU execution provider built in). This package does NOT
@@ -70,6 +67,17 @@
          this one Microsoft.ML.OnnxRuntime package, so a consumer may reference a newer
          Microsoft.ML.OnnxRuntime, and the managed and native copies stay paired. -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+  </ItemGroup>
+
+  <!-- Reviewed license conclusions of the shipped third-party packages (owner decisions of 2026-12-17: the license of
+       a package that bundles other work is the AND of the declared license and the licenses of that work).
+       Microsoft.ML.OnnxRuntime (the native package) has no item on purpose: the compiled-in components of its native
+       builds cannot be determined reliably, so it stays reported as declared until the owner settles it. -->
+  <ItemGroup Label="Reviewed license conclusions (owner decisions 2026-12-17)">
+    <SbomMarkConclude Include="System.Numerics.Tensors" Version="[9.0.0, 10.0.0)" Declared="MIT"
+                      License="MIT AND BSD-3-Clause" Reason="nuspec MIT; aocl-libm-ose BSD-3-Clause code; decided 2026-12-17 under owner AND policy" />
+    <SbomMarkConclude Include="Microsoft.ML.OnnxRuntime.Managed" Version="[1.32.0]" Declared="LicenseRef-sbommark-Microsoft.ML.OnnxRuntime.Managed-2f07c72751ae"
+                      License="MIT" Reason="managed binding only; generic notices not applicable; decided 2026-12-17 under owner AND policy" />
   </ItemGroup>
 
   <!-- Code Analysis Dependencies -->

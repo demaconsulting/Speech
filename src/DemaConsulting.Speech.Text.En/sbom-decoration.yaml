@@ -1,0 +1,59 @@
+---
+schema: sbommark-decoration/1
+# The trained heteronym model that the assembly embeds (Resources/heteronyms.bin). The restore graph cannot show it:
+# the file is compiled into the assembly as an embedded resource, so it has no package of its own, and the data that
+# it was trained on is not part of the package either. PACKAGE-LICENSE.md and THIRD-PARTY-NOTICES.md are the
+# evidence; this file only records them in the SBOM. The weights are numbers that a training program computed from
+# labeled sentences, in part from sentences adapted from the Manually Annotated Sub-Corpus (MASC, CC BY 3.0 US), and
+# contain no sentence text, so the package provides them under the terms of the MASC license. The package contains the
+# embedded resource, which has the kind "data". A "derived-from" edge means "was adapted or compiled from", not "is
+# copied into". The pinned DemaConsulting.PartOfSpeech package (0.1.0) carries no SbomMark SBOM, so MASC is described
+# here, as the work that this package's own model was trained on; the purl is the one that the SBOM of a later
+# DemaConsulting.PartOfSpeech release gives it (after a bump to such a release the component collides with the one of
+# that SBOM, SBM4006: delete it here and name the edge target by "purl:pkg:generic/masc-penn-treebank@2026-09-25").
+# The data that only PartOfSpeech embeds (Open English WordNet, Princeton WordNet, the Moby list) belongs to that
+# package.
+variables:
+  package-version: "0.0.0"
+components:
+  - id: text-en-heteronyms
+    name: "Text.En embedded heteronym model (heteronyms.bin)"
+    version: "${package-version}"
+    kind: data
+    purl: "pkg:generic/demaconsulting.speech.text.en-heteronyms@${package-version}"
+    supplier: {organization: "DEMA Consulting", url: "https://github.com/demaconsulting/Speech"}
+    manufacturer: {organization: "DEMA Consulting", url: "https://github.com/demaconsulting/Speech"}
+    description: >-
+      Trained weights with which the English text analyzer decides the reading of a heteronym such as record from its
+      sentence, embedded in the assembly; trained by the Trainer tool of the repository (tools/DemaConsulting.Speech.Text.En.Trainer)
+      on labeled sentences of three license classes: CC BY 3.0 US sentences adapted from MASC, public-domain
+      sentences (United States federal government works and Project Gutenberg texts) and CC0 sentences (written by
+      language models for this purpose, and CC0 sentences of the Tatoeba project). The model contains no sentence
+      text. Only MASC is listed as a component, because the CC0 and public-domain sources need no attribution.
+    license: "CC-BY-3.0-US"
+    concluded-license: "CC-BY-3.0-US"
+    source: "https://github.com/demaconsulting/Speech/tree/main/data/text-en"
+    dependencies-complete: false
+  - id: masc
+    name: "Manually Annotated Sub-Corpus (MASC)"
+    version: "Penn Treebank annotations, release of 2026-09-25"
+    kind: other
+    purl: "pkg:generic/masc-penn-treebank@2026-09-25"
+    supplier: {organization: "The MASC project (American National Corpus)", url: "https://anc.org/data/masc/"}
+    manufacturer: {organization: "The MASC project (American National Corpus)", url: "https://anc.org/data/masc/"}
+    originator: {person: "Nancy Ide", url: "https://anc.org/data/masc/"}
+    homepage: "https://anc.org/data/masc/"
+    source: "https://github.com/nancyide/anc-website/releases/download/datasets-2026-09-25/penn-treebank.tgz"
+    description: "Written texts with Penn Treebank annotations, converted to Universal POS tags by DEMA Consulting and adapted further into labeled sentences; the heteronym weights were learned in part from them; attribution and a statement of changes are required (THIRD-PARTY-NOTICES.md). The license CC BY 3.0 US is the one that the notices of this package give for MASC, and rests on the MASC project's whole-corpus license statement at https://anc.org/data/masc/; the Penn Treebank archive has no separate license statement."
+    license: "CC-BY-3.0-US"
+    concluded-license: "CC-BY-3.0-US"
+    dependencies-complete: false
+relationships:
+  - {from: subject, type: contains, to: text-en-heteronyms, comment: "Compiled into the assembly as the embedded resource heteronyms.bin"}
+  - {from: text-en-heteronyms, type: derived-from, to: masc, comment: "Weights learned in part from sentences adapted from MASC"}
+# The package concludes its own license as the one of its license file (first line of PACKAGE-LICENSE.md). SbomMark
+# carries this conclusion into the SBOM of every package that references or bundles this library, so those SBOMs state
+# it too (no SBM7207).
+overrides:
+  - match: {name: DemaConsulting.Speech.Text.En}
+    concluded-license: "MIT AND CC-BY-3.0-US"

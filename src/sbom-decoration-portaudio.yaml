@@ -1,0 +1,75 @@
+---
+schema: sbommark-decoration/1
+# The license conclusion for the native PortAudio builds that the five org.k2fsa.portaudio.runtime.* packages carry
+# (win-x64, linux-x64, linux-aarch64, osx-x64 and osx-arm64), shared by every project whose restore graph contains them
+# (through PortAudioSharp2). The packages declare Apache-2.0, which is the license of the C# binding; the native
+# binaries are builds of PortAudio itself, which has its own license, so the owner decided on 2026-12-17 (policy: AND
+# of the declared license and the license of the bundled work) that each package is licensed under
+# "Apache-2.0 AND LicenseRef-PortAudio".
+#
+# This is a decoration and not an SbomMarkConclude item because SbomMark refuses a LicenseRef- in a reviewed conclusion
+# (SBM3048). The override concludes the license; the component below carries the license text that the LicenseRef
+# stands for, so that the SBOM defines it. The override matches the packages by name glob and without a version: a
+# decoration override accepts an exact version only, not a range, and a patch release of the runtime packages must not
+# stop the pack. Review the conclusion again when the package line changes (the packages are pinned by
+# PortAudioSharp2 1.0.x). Apply this file once per project: a component id that two files declare is SBM4006.
+#
+# PortAudio is not a package of its own in the restore graph, so the component records the library that the native
+# binaries are built from. The version is the one that the win-x64 binary reports ("PortAudio V19.7.0-devel, revision
+# 147dd722548358763a8"); the other builds are assumed to come from the same sources.
+components:
+  - id: portaudio
+    name: "PortAudio"
+    version: "19.7.0-devel"
+    kind: library
+    purl: "pkg:generic/portaudio@19.7.0-devel"
+    supplier: {organization: "PortAudio", url: "http://www.portaudio.com"}
+    manufacturer: {organization: "PortAudio", url: "http://www.portaudio.com"}
+    homepage: "http://www.portaudio.com"
+    source: "https://github.com/PortAudio/portaudio"
+    copyright: "Copyright (c) 1999-2006 Ross Bencina and Phil Burk"
+    description: >-
+      The Portable Real-Time Audio Library that the native binaries of the org.k2fsa.portaudio.runtime packages are
+      built from. Its license is the MIT permission text plus non-binding requests; the text below is the one of the
+      implementation files in the LICENSE.txt of the PortAudio repository.
+    license: "LicenseRef-PortAudio"
+    concluded-license: "LicenseRef-PortAudio"
+    dependencies-complete: false
+    license-text: |
+      PortAudio Portable Real-Time Audio Library
+      Latest version at: http://www.portaudio.com
+      <platform> Implementation
+      Copyright (c) 1999-2000 <author(s)>
+
+      Permission is hereby granted, free of charge, to any person obtaining
+      a copy of this software and associated documentation files
+      (the "Software"), to deal in the Software without restriction,
+      including without limitation the rights to use, copy, modify, merge,
+      publish, distribute, sublicense, and/or sell copies of the Software,
+      and to permit persons to whom the Software is furnished to do so,
+      subject to the following conditions:
+
+      The above copyright notice and this permission notice shall be
+      included in all copies or substantial portions of the Software.
+
+      THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+      EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+      MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+      IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+      ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+      CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+      WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+      The text above constitutes the entire PortAudio license; however,
+      the PortAudio community also makes the following non-binding requests:
+
+      Any person wishing to distribute modifications to the Software is
+      requested to send the modifications to the original developer so that
+      they can be incorporated into the canonical version. It is also
+      requested that these non-binding requests be included along with the
+      license above.
+relationships:
+  - {from: subject, type: contains, to: portaudio, comment: "Native binaries of the org.k2fsa.portaudio.runtime packages, which PortAudioSharp2 brings in"}
+overrides:
+  - match: {name: "org.k2fsa.portaudio.runtime.*"}
+    concluded-license: "Apache-2.0 AND LicenseRef-PortAudio"

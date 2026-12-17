@@ -147,7 +147,7 @@ jobs:
           JOB_ID="build-${OS_SHORT}"
           dotnet versionmark --capture --job-id "${JOB_ID}" \
             --output "artifacts/versionmark-${JOB_ID}.json" -- \
-            dotnet git dotnet-sonarscanner versionmark fileassert
+            dotnet git dotnet-sonarscanner versionmark fileassert sbommark
           echo "✓ Tool versions captured"
 
       # === CAPTURE OTS SELF-VALIDATION RESULTS ===
@@ -160,6 +160,12 @@ jobs:
           dotnet versionmark
           --validate
           --results artifacts/versionmark-self-validation-${{ matrix.os }}.trx
+
+      - name: Run SbomMark self-validation
+        run: >
+          dotnet sbommark
+          --validate
+          --results artifacts/sbommark-self-validation-${{ matrix.os }}.trx
 
       # === BUILD AND TEST ===
       # This section builds and tests the project.
@@ -435,31 +441,6 @@ jobs:
           --configuration Release
           --property:PackageVersion="$VERSION"
 
-      # DemaConsulting.Speech.Cli is a PackAsTool project targeting only net10.0, but its
-      # transitive Microsoft.ML.OnnxRuntime and PortAudioSharp2 dependencies bundle native
-      # onnxruntime/portaudio binaries for every RID they support (including irrelevant ones like
-      # Android and iOS). This step strips the native runtime assets for any RID other than the ones we
-      # actually support, keeping the packed tool a manageable size instead of ~300MB.
-      - name: Prune unsupported CLI native runtimes
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $supportedRids = @('win-x64', 'linux-x64', 'osx-arm64')
-          $nupkgs = Get-ChildItem -Path src/DemaConsulting.Speech.Cli -Recurse `
-            -Filter 'DemaConsulting.Speech.Cli.*.nupkg'
-          foreach ($nupkg in $nupkgs) {
-            $archive = [System.IO.Compression.ZipFile]::Open($nupkg.FullName, 'Update')
-            try {
-              $entries = @($archive.Entries | Where-Object {
-                $_.FullName -match 'runtimes/([^/]+)/native/' -and ($supportedRids -notcontains $Matches[1])
-              })
-              Write-Host "Pruning $($entries.Count) unsupported-RID entries from $($nupkg.Name)"
-              foreach ($entry in $entries) { $entry.Delete() }
-            } finally {
-              $archive.Dispose()
-            }
-          }
-
       - name: Assert NuGet Package with FileAssert
         run: >
           dotnet fileassert
@@ -475,6 +456,36 @@ jobs:
           New-Item -ItemType Directory -Force -Path artifacts/packages | Out-Null
           Get-ChildItem -Path src -Recurse -Include *.nupkg,*.snupkg |
             Copy-Item -Destination artifacts/packages
+
+      # SbomMark embedded a CycloneDX 1.6 and an SPDX 2.3 SBOM in each package during 'dotnet pack'
+      # (the CLI tool package is already pruned of the native runtimes that it does not support, by its
+      # project, so that nothing changes the package after the SBOMs are embedded). 'verify' checks that
+      # they still describe every file of the package, and 'check' evaluates them against the NTIA 2021
+      # minimum elements; either fails the build on a finding. The symbol packages (.snupkg) carry no
+      # SBOM and are not matched by the pattern.
+      - name: Verify and check package SBOMs with SbomMark
+        shell: bash
+        run: |
+          for package in artifacts/packages/*.nupkg; do
+            dotnet sbommark verify "$package"
+            dotnet sbommark check "$package" --profile ntia-2021
+          done
+
+      # Informational: BSI TR-03183-2 status of the package SBOMs; never fails the job.
+      - name: Report BSI TR-03183-2 status of package SBOMs with SbomMark
+        shell: bash
+        continue-on-error: true
+        run: |
+          for package in artifacts/packages/*.nupkg; do
+            dotnet sbommark check "$package" --profile bsi-tr-03183-2 || true
+          done
+
+      # FileAssert asserts that every package carries both SBOM formats (OTS evidence for SbomMark).
+      - name: Assert package SBOMs with FileAssert
+        run: >
+          dotnet fileassert
+          --results artifacts/fileassert-sbommark-${{ matrix.os }}.trx
+          sbommark
 
       # === UPLOAD ARTIFACTS ===
       # This section uploads all generated artifacts for use by downstream jobs.
@@ -619,7 +630,7 @@ jobs:
           dotnet versionmark --capture --job-id "build-docs" \
             --output "artifacts/versionmark-build-docs.json" -- \
             dotnet git pandoc weasyprint sarifmark sonarmark reqstream \
-            buildmark versionmark reviewmark fileassert sysml2tools canvasnet textlint lintmark
+            buildmark versionmark reviewmark fileassert sysml2tools canvasnet textlint lintmark sbommark
           echo "✓ Tool versions captured"
 
       # === PREPARE DOCUMENT OUTPUT ===
@@ -681,6 +692,36 @@ jobs:
         run: |
           echo "=== Build Notes Report ==="
           cat docs/build_notes/generated/build_notes.md
+
+      # SbomMark reports the SBOM embedded in each package of this run (windows build, matching this job's OS):
+      # one section for each of the nine packages. The package ids share a prefix, so the packages are named
+      # explicitly rather than globbed.
+      - name: Download packages for SBOM reports
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-windows-latest
+          path: sbom-packages
+
+      - name: Generate SBOM Reports with SbomMark
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          for suffix in "" .Onnx .Onnx.ChatterboxTurbo .Onnx.Kokoro .Onnx.NemotronStt .Onnx.Piper .Phonemes.En .Text.En .Cli; do
+            id="DemaConsulting.Speech${suffix}"
+            slug=$(echo "Speech${suffix}" | tr 'A-Z.' 'a-z-')
+            dotnet sbommark report "sbom-packages/${id}.${VERSION}.nupkg" \
+              --depth 1 --dependencies all --group license --title "${id} Dependency Report" \
+              --output "docs/build_notes/generated/sbom-${slug}.md"
+          done
+
+      - name: Display SBOM Reports
+        shell: bash
+        run: |
+          for report in docs/build_notes/generated/sbom-*.md; do
+            echo "=== SBOM Report: ${report} ==="
+            cat "${report}"
+          done
 
       - name: Publish Tool Versions
         shell: bash
