@@ -52,7 +52,7 @@
 
   <!-- Build Tool Dependencies -->
   <ItemGroup>
-    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.5" PrivateAssets="all" />
+    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.6" PrivateAssets="all" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.401" PrivateAssets="All" />
     <PackageReference Include="DemaConsulting.ApiMark.MSBuild" Version="0.5.12" PrivateAssets="All" />
     <!-- Managed ONNX Runtime API only (CPU execution provider built in). This package does NOT

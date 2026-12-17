@@ -43,22 +43,23 @@ package and are not components. The command-line tool applies the decoration fil
 bundles their assemblies, and lists the libraries in `SbomMarkPublishedProjects`, so that they keep their package
 identity in its SBOM. Since SbomMark 0.1.5 each of these same-build libraries carries its own license in the SBOMs
 that contain it (the license file of a library that embeds data, MIT for the others), not the license of the package
-that is built.
+that is built, and since 0.1.6 also its own concluded license.
 
 The reviewed license conclusions follow the owner decisions of 2026-12-17 (policy: the license of a package that
-bundles other work is the AND of the declared license and the licenses of that work), in two forms. Conclusions that
+bundles other work is the AND of the declared license and the licenses of that work), in three forms. Conclusions that
 SbomMark can state are `SbomMarkConclude` items in the project of each package, with a `Declared` guard that ends the
 conclusion when the declared license of the package changes: `System.Numerics.Tensors` is `MIT AND BSD-3-Clause`,
-`Microsoft.ML.OnnxRuntime.Managed` is `MIT`, and `PortAudioSharp2` is `Apache-2.0`. Conclusions that need a
-`LicenseRef-` are decoration overrides in files shared by the projects (`src/sbom-decoration-*.yaml`), because
-SbomMark refuses a `LicenseRef-` in an item: the five `org.k2fsa.portaudio.runtime.*` packages are
-`Apache-2.0 AND LicenseRef-PortAudio` (matched by name, so that a patch release does not break the pack, with a
-component that carries the PortAudio license text), `DemaConsulting.PartOfSpeech` 0.1.0 is
-`MIT AND CC-BY-4.0 AND CC-BY-3.0-US AND LicenseRef-WordNet` (with a component that carries the Princeton WordNet
-notice; the decision names the SPDX identifier `WordNet`, which SbomMark 0.1.5 does not know), and the bundled or
-referenced libraries that carry a license file are concluded as that file. `Microsoft.ML.OnnxRuntime` (the native
-package) and the Chatterbox Turbo tokenizer stay unconcluded by owner decision, so SbomMark reports them as declared
-(`SBM7207` of the BSI TR-03183-2 report).
+`Microsoft.ML.OnnxRuntime.Managed` is `MIT`, `DemaConsulting.PartOfSpeech` 0.1.0 is
+`MIT AND CC-BY-4.0 AND CC-BY-3.0-US AND WordNet`, and `PortAudioSharp2` is `Apache-2.0`. A conclusion that needs a
+`LicenseRef-` is a decoration override, because SbomMark refuses a `LicenseRef-` in an item: the five
+`org.k2fsa.portaudio.runtime.*` packages are `Apache-2.0 AND LicenseRef-PortAudio` in the file
+`src/sbom-decoration-portaudio.yaml` that the projects share (matched by name, so that a patch release does not break
+the pack, with a component that carries the PortAudio license text). Each library that carries a license file
+(Kokoro, Piper, Phonemes.En and Text.En) concludes its own license in the decoration of its own project, as the
+expression on the first line of its `PACKAGE-LICENSE.md`; SbomMark carries that conclusion into the SBOM of every
+package that references or bundles the library, so the SBOMs of those packages need no override of their own.
+`Microsoft.ML.OnnxRuntime` (the native package) and the Chatterbox Turbo tokenizer stay unconcluded by owner decision,
+so SbomMark reports them as declared (`SBM7207` of the BSI TR-03183-2 report).
 
 The command-line tool prunes the native runtimes that it does not support (about 300 MB for every runtime identifier
 that onnxruntime and portaudio bundle) in its project, as a target that runs after `Publish` and so before the package

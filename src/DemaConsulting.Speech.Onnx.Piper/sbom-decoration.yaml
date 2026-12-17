@@ -1,0 +1,10 @@
+---
+schema: sbommark-decoration/1
+# The package concludes its own license as the one of its license file (first line of PACKAGE-LICENSE.md: MIT for the
+# code, CC-BY-4.0 for the voice data that the package embeds). SbomMark carries this conclusion into the SBOM of every
+# package that references or bundles this library (the command-line tool), so that SBOM states it too (no SBM7207),
+# without an override that is keyed on the hash of the license file. The library has no third-party data components of
+# its own to describe here.
+overrides:
+  - match: {name: DemaConsulting.Speech.Onnx.Piper}
+    concluded-license: "MIT AND CC-BY-4.0"

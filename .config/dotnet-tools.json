@@ -101,7 +101,7 @@
       "rollForward": false
     },
     "demaconsulting.sbommark.tool": {
-      "version": "0.1.5",
+      "version": "0.1.6",
       "commands": [
         "sbommark"
       ],

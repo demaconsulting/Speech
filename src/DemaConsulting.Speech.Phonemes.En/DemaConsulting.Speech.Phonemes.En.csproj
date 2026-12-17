@@ -55,7 +55,7 @@
          not in the restore graph, because the data is compiled into the assembly. The second file records the license
          conclusion of the native PortAudio runtime packages (it needs a LicenseRef, which a reviewed conclusion item
          cannot carry). -->
-    <SbomMarkDecorationFile>sbom-decoration.yaml;..\sbom-decoration-portaudio.yaml;..\sbom-decoration-partofspeech.yaml;..\sbom-decoration-conclude-text-en.yaml</SbomMarkDecorationFile>
+    <SbomMarkDecorationFile>sbom-decoration.yaml;..\sbom-decoration-portaudio.yaml</SbomMarkDecorationFile>
   </PropertyGroup>
 
   <!-- Project References -->
@@ -68,7 +68,7 @@
 
   <!-- Build Tool Dependencies -->
   <ItemGroup>
-    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.5" PrivateAssets="all" />
+    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.6" PrivateAssets="all" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.401" PrivateAssets="All" />
     <PackageReference Include="DemaConsulting.ApiMark.MSBuild" Version="0.5.12" PrivateAssets="All" />
   </ItemGroup>
@@ -76,14 +76,15 @@
   <!-- Reviewed license conclusions of the shipped third-party packages (owner decisions of 2026-12-17: the license of
        a package that bundles other work is the AND of the declared license and the licenses of that work). The
        org.k2fsa.portaudio.runtime packages are concluded in ..\sbom-decoration-portaudio.yaml, because their
-       conclusion contains a LicenseRef. DemaConsulting.PartOfSpeech is concluded in
-       ..\sbom-decoration-partofspeech.yaml, because SbomMark 0.1.5 does not know the SPDX identifier WordNet and the
-       conclusion therefore names LicenseRef-WordNet. -->
+       conclusion contains a LicenseRef. DemaConsulting.PartOfSpeech is a license file that names the licenses of the
+       data that it embeds, including the WordNet license of the notice that it reproduces. -->
   <ItemGroup Label="Reviewed license conclusions (PortAudioSharp2 reviewed 2026-12-16; owner decisions 2026-12-17)">
     <SbomMarkConclude Include="PortAudioSharp2" Version="[1.0.0, 2.0.0)" License="Apache-2.0"
                       Reason="no nuspec license; upstream LICENSE.txt and file headers (Apache-2.0) reviewed 2026-12-16" />
     <SbomMarkConclude Include="System.Numerics.Tensors" Version="[10.0.0, 11.0.0)" Declared="MIT"
                       License="MIT AND BSD-3-Clause" Reason="nuspec MIT; aocl-libm-ose BSD-3-Clause code; decided 2026-12-17 under owner AND policy" />
+    <SbomMarkConclude Include="DemaConsulting.PartOfSpeech" Version="[0.1.0]" Declared="LicenseRef-sbommark-DemaConsulting.PartOfSpeech-fb60708b9bac"
+                      License="MIT AND CC-BY-4.0 AND CC-BY-3.0-US AND WordNet" Reason="package license file plus WordNet notice; decided 2026-12-17 under owner AND policy" />
   </ItemGroup>
 
   <!-- The embedded data components of sbom-decoration.yaml carry the version of the package. -->

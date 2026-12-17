@@ -51,3 +51,9 @@ components:
 relationships:
   - {from: subject, type: contains, to: text-en-heteronyms, comment: "Compiled into the assembly as the embedded resource heteronyms.bin"}
   - {from: text-en-heteronyms, type: derived-from, to: masc, comment: "Weights learned in part from sentences adapted from MASC"}
+# The package concludes its own license as the one of its license file (first line of PACKAGE-LICENSE.md). SbomMark
+# carries this conclusion into the SBOM of every package that references or bundles this library, so those SBOMs state
+# it too (no SBM7207).
+overrides:
+  - match: {name: DemaConsulting.Speech.Text.En}
+    concluded-license: "MIT AND CC-BY-3.0-US"
