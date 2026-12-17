@@ -1,0 +1,117 @@
+---
+schema: sbommark-decoration/1
+# The data that the assembly embeds from the CMU Pronouncing Dictionary. The restore graph cannot show it: the files
+# are compiled into the assembly as embedded resources, so they have no package of their own, and the dictionary that
+# they were derived from is not part of the package either. PACKAGE-LICENSE.md and THIRD-PARTY-NOTICES.md are the
+# evidence (the license text below is the one that they reproduce, as published by the CMUdict project); this file
+# only records them in the SBOM. The package contains the embedded data, which has the kind "data". A "derived-from"
+# edge means "was adapted or compiled from", not "is copied into": the lexicon is the dictionary converted to a binary
+# form, and the letter-to-sound model is trained on it.
+variables:
+  package-version: "0.0.0"
+components:
+  - id: phonemes-en-data
+    name: "Phonemes.En embedded pronunciation data (cmudict-en.bin.gz, lts-en.bin.gz and the reading tables)"
+    version: "${package-version}"
+    kind: data
+    purl: "pkg:generic/demaconsulting.speech.phonemes.en-data@${package-version}"
+    supplier: {organization: "DEMA Consulting", url: "https://github.com/demaconsulting/Speech"}
+    manufacturer: {organization: "DEMA Consulting", url: "https://github.com/demaconsulting/Speech"}
+    description: >-
+      The CMU Pronouncing Dictionary filtered to words of the letters a to z and apostrophes and converted to a compact
+      binary lexicon (cmudict-en.bin.gz), a letter-to-sound model trained only on that dictionary (lts-en.bin.gz), and
+      the reading-pronunciation tables that DEMA Consulting authored from dictionary entries; embedded in the assembly.
+      The package license file puts the data under the license of the dictionary, which requires its notice to be
+      retained with binary redistributions; the package carries it.
+    license: "LicenseRef-CMUdict"
+    concluded-license: "LicenseRef-CMUdict"
+    source: "https://github.com/demaconsulting/Speech/tree/main/data/phonemes-en"
+    dependencies-complete: false
+    license-text: |
+      Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+      Redistribution and use in source and binary forms, with or without
+      modification, are permitted provided that the following conditions
+      are met:
+
+      1. Redistributions of source code must retain the above copyright
+         notice, this list of conditions and the following disclaimer.
+         The contents of this file are deemed to be source code.
+
+      2. Redistributions in binary form must reproduce the above copyright
+         notice, this list of conditions and the following disclaimer in
+         the documentation and/or other materials provided with the
+         distribution.
+
+      This work was supported in part by funding from the Defense Advanced
+      Research Projects Agency, the Office of Naval Research and the National
+      Science Foundation of the United States of America, and by member
+      companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+      the contributions of many volunteers to the expansion and improvement of
+      this dictionary.
+
+      THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+      ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+      THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+      PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+      NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+      SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+      LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+      DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+      THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+      (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+      OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  - id: cmudict
+    name: "CMU Pronouncing Dictionary (CMUdict)"
+    version: "cmudict.dict, SHA-256 81917843c7f4"
+    kind: other
+    purl: "pkg:generic/cmu-pronouncing-dictionary@sha256-81917843c7f4"
+    supplier: {organization: "Carnegie Mellon University", url: "https://github.com/cmusphinx/cmudict"}
+    manufacturer: {organization: "Carnegie Mellon University", url: "https://github.com/cmusphinx/cmudict"}
+    homepage: "https://github.com/cmusphinx/cmudict"
+    source: "https://github.com/cmusphinx/cmudict"
+    copyright: "Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved."
+    description: >-
+      The file cmudict.dict (SHA-256 81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22) of the CMUdict
+      project, whose BSD-style license (the BSD-2-Clause conditions plus an acknowledgment of funding) is reproduced
+      in THIRD-PARTY-NOTICES.md. The dictionary itself is not part of the package.
+    license: "LicenseRef-CMUdict"
+    concluded-license: "LicenseRef-CMUdict"
+    dependencies-complete: false
+    license-text: |
+      Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+      Redistribution and use in source and binary forms, with or without
+      modification, are permitted provided that the following conditions
+      are met:
+
+      1. Redistributions of source code must retain the above copyright
+         notice, this list of conditions and the following disclaimer.
+         The contents of this file are deemed to be source code.
+
+      2. Redistributions in binary form must reproduce the above copyright
+         notice, this list of conditions and the following disclaimer in
+         the documentation and/or other materials provided with the
+         distribution.
+
+      This work was supported in part by funding from the Defense Advanced
+      Research Projects Agency, the Office of Naval Research and the National
+      Science Foundation of the United States of America, and by member
+      companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+      the contributions of many volunteers to the expansion and improvement of
+      this dictionary.
+
+      THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+      ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+      THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+      PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+      NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+      SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+      LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+      DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+      THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+      (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+      OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+relationships:
+  - {from: subject, type: contains, to: phonemes-en-data, comment: "Compiled into the assembly as the embedded resources cmudict-en.bin.gz, lts-en.bin.gz and the reading, form, correction and addition tables"}
+  - {from: phonemes-en-data, type: derived-from, to: cmudict, comment: "The lexicon is the dictionary in a binary form, and the letter-to-sound model is trained on it"}

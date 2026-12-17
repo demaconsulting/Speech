@@ -6,6 +6,16 @@
          packed under api/ can exceed it, they are documentation only (never loaded), and the extracted paths stay
          under the 260-character limit for typical NuGet cache locations. -->
     <NoWarn>$(NoWarn);NU5123</NoWarn>
+
+    <!-- SBOM Configuration: SbomMark embeds a CycloneDX 1.6 and an SPDX 2.3 SBOM in each package on 'dotnet pack';
+         the package identity comes from the nuspec and the supplier defaults to the authors.
+         Pack evaluates the NTIA 2021 profile, the same gate that CI applies with 'sbommark check'; CI reports the
+         BSI TR-03183-2 status separately, for information only. -->
+    <SbomMarkConformance>ntia-2021</SbomMarkConformance>
+
+    <!-- A stale license review (SBM3046 or SBM3049) stays a visible warning, so that a dependency bump is not a
+         failed build -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);SBM3046;SBM3049</WarningsNotAsErrors>
   </PropertyGroup>
 
 </Project>

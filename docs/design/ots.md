@@ -79,6 +79,7 @@ Pattern. Each runtime item's requirements and verification evidence are recorded
 | ReqStream | Enforces requirements-to-test traceability |
 | ReviewMark | Enforces file review coverage and currency |
 | SarifMark | Converts CodeQL SARIF results into a markdown report |
+| SbomMark | Embeds, verifies, and checks the SBOMs of the packages |
 | SonarMark | Generates a SonarCloud quality report |
 | SonarScanner | Submits the static analysis and coverage of the build to SonarCloud |
 | SysML2Tools | Validates the SysML2 architecture model and renders its views to SVG |

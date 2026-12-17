@@ -54,16 +54,16 @@
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
 
-    <!-- SBOM Configuration -->
-    <GenerateSBOM>true</GenerateSBOM>
-    <SBOMPackageName>$(PackageId)</SBOMPackageName>
-    <SBOMPackageVersion>$(Version)</SBOMPackageVersion>
-    <SBOMPackageSupplier>Organization: $(Company)</SBOMPackageSupplier>
+    <!-- SBOM Configuration: SbomMark embeds a CycloneDX 1.6 and an SPDX 2.3 SBOM in the package on 'dotnet pack';
+         the conformance profile and the review warnings are set in ..\Directory.Build.props.
+         sbom-decoration.yaml describes the heteronym model that the assembly embeds and the data that it was trained
+         on: it is not in the restore graph, because the model is compiled into the assembly. -->
+    <SbomMarkDecorationFile>sbom-decoration.yaml</SbomMarkDecorationFile>
   </PropertyGroup>
 
   <!-- Build Tool Dependencies -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.Sbom.Targets" Version="4.1.13" PrivateAssets="All" />
+    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.4" PrivateAssets="all" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.401" PrivateAssets="All" />
     <PackageReference Include="DemaConsulting.ApiMark.MSBuild" Version="0.5.12" PrivateAssets="All" />
   </ItemGroup>
@@ -82,6 +82,22 @@
   <!-- Project References -->
   <ItemGroup>
     <ProjectReference Include="..\DemaConsulting.Speech\DemaConsulting.Speech.csproj" />
+  </ItemGroup>
+
+  <!-- Reviewed license conclusions of the shipped third-party packages. DemaConsulting.PartOfSpeech and the
+       org.k2fsa.portaudio.runtime packages have no item on purpose: the license of the first is a license file that
+       names the licenses of the data that it embeds, and the native binaries of the second carry bundled third-party
+       components that the declared license does not cover, so the conclusion is left to the owner. -->
+  <ItemGroup Label="Reviewed license conclusions (agent review 2026-12-16)">
+    <SbomMarkConclude Include="PortAudioSharp2" Version="[1.0.0, 2.0.0)" License="Apache-2.0"
+                      Reason="no nuspec license; upstream LICENSE.txt and file headers (Apache-2.0) reviewed 2026-12-16" />
+    <SbomMarkConclude Include="System.Numerics.Tensors" Version="[10.0.0, 11.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression; upstream LICENSE.TXT at package commit (MIT text) reviewed 2026-12-16" />
+  </ItemGroup>
+
+  <!-- The embedded data components of sbom-decoration.yaml carry the version of the package. -->
+  <ItemGroup>
+    <SbomMarkDecorationVariable Include="package-version" Value="$([MSBuild]::ValueOrDefault('$(PackageVersion)', '$(Version)'))" />
   </ItemGroup>
 
   <!-- Code Analysis Dependencies -->

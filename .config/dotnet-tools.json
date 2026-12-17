@@ -100,6 +100,13 @@
       ],
       "rollForward": false
     },
+    "demaconsulting.sbommark.tool": {
+      "version": "0.1.4",
+      "commands": [
+        "sbommark"
+      ],
+      "rollForward": false
+    },
     "demaconsulting.sonarmark": {
       "version": "2.0.0",
       "commands": [

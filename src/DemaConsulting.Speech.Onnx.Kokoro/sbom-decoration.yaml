@@ -1,0 +1,27 @@
+---
+schema: sbommark-decoration/1
+# The data that the assembly embeds from a third party: the Kokoro v1.0 phoneme vocabulary. The restore graph cannot
+# show it: the file is compiled into the assembly as an embedded resource, so it has no package of its own.
+# THIRD-PARTY-NOTICES.md and PACKAGE-LICENSE.md are the evidence (the file is embedded verbatim from the
+# onnx-community/Kokoro-82M-v1.0-ONNX export of Kokoro-82M by hexgrad, under Apache-2.0, with no NOTICE file); this
+# file only records them in the SBOM. The package contains the embedded resource, which has the kind "data". The
+# model weights and voice files are not part of the package: they are downloaded on demand.
+components:
+  - id: kokoro-tokenizer
+    name: "Kokoro v1.0 tokenizer vocabulary (kokoro-v1.0-tokenizer.json)"
+    version: "1.0"
+    kind: data
+    purl: "pkg:generic/kokoro-v1.0-tokenizer@1.0"
+    supplier: {organization: "hexgrad", url: "https://huggingface.co/hexgrad/Kokoro-82M"}
+    manufacturer: {organization: "hexgrad", url: "https://huggingface.co/hexgrad/Kokoro-82M"}
+    homepage: "https://huggingface.co/hexgrad/Kokoro-82M"
+    source: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX"
+    description: >-
+      The phoneme vocabulary (tokenizer.json) of the onnx-community ONNX export of Kokoro-82M by hexgrad: the table
+      that maps each phoneme character to the token id that the model expects. Embedded verbatim, without changes;
+      the Apache-2.0 license text is reproduced in THIRD-PARTY-NOTICES.md.
+    license: "Apache-2.0"
+    concluded-license: "Apache-2.0"
+    dependencies-complete: true
+relationships:
+  - {from: subject, type: contains, to: kokoro-tokenizer, comment: "Compiled into the assembly as the embedded resource kokoro-v1.0-tokenizer.json"}
