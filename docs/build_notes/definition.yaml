@@ -6,6 +6,15 @@ input-files:
   - docs/build_notes/title.txt
   - docs/build_notes/introduction.md
   - docs/build_notes/generated/build_notes.md
+  - docs/build_notes/generated/sbom-speech.md
+  - docs/build_notes/generated/sbom-speech-onnx.md
+  - docs/build_notes/generated/sbom-speech-onnx-chatterboxturbo.md
+  - docs/build_notes/generated/sbom-speech-onnx-kokoro.md
+  - docs/build_notes/generated/sbom-speech-onnx-nemotronstt.md
+  - docs/build_notes/generated/sbom-speech-onnx-piper.md
+  - docs/build_notes/generated/sbom-speech-phonemes-en.md
+  - docs/build_notes/generated/sbom-speech-text-en.md
+  - docs/build_notes/generated/sbom-speech-cli.md
   - docs/build_notes/generated/versions.md
 template: template.html
 table-of-contents: true

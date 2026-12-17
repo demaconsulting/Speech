@@ -630,7 +630,7 @@ jobs:
           dotnet versionmark --capture --job-id "build-docs" \
             --output "artifacts/versionmark-build-docs.json" -- \
             dotnet git pandoc weasyprint sarifmark sonarmark reqstream \
-            buildmark versionmark reviewmark fileassert sysml2tools canvasnet textlint lintmark
+            buildmark versionmark reviewmark fileassert sysml2tools canvasnet textlint lintmark sbommark
           echo "✓ Tool versions captured"
 
       # === PREPARE DOCUMENT OUTPUT ===
@@ -692,6 +692,36 @@ jobs:
         run: |
           echo "=== Build Notes Report ==="
           cat docs/build_notes/generated/build_notes.md
+
+      # SbomMark reports the SBOM embedded in each package of this run (windows build, matching this job's OS):
+      # one section for each of the nine packages. The package ids share a prefix, so the packages are named
+      # explicitly rather than globbed.
+      - name: Download packages for SBOM reports
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-windows-latest
+          path: sbom-packages
+
+      - name: Generate SBOM Reports with SbomMark
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          for suffix in "" .Onnx .Onnx.ChatterboxTurbo .Onnx.Kokoro .Onnx.NemotronStt .Onnx.Piper .Phonemes.En .Text.En .Cli; do
+            id="DemaConsulting.Speech${suffix}"
+            slug=$(echo "Speech${suffix}" | tr 'A-Z.' 'a-z-')
+            dotnet sbommark report "sbom-packages/${id}.${VERSION}.nupkg" \
+              --depth 1 --dependencies all --group license --title "${id} Dependency Report" \
+              --output "docs/build_notes/generated/sbom-${slug}.md"
+          done
+
+      - name: Display SBOM Reports
+        shell: bash
+        run: |
+          for report in docs/build_notes/generated/sbom-*.md; do
+            echo "=== SBOM Report: ${report} ==="
+            cat "${report}"
+          done
 
       - name: Publish Tool Versions
         shell: bash
