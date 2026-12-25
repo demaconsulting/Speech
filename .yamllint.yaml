@@ -19,7 +19,7 @@ rules:
     allowed-values: ['true', 'false']
     check-keys: false
 
-  # Disable line-length rule
+  # No YAML line-length limit in DEMA repositories
   line-length: disable
 
   # Ensure proper indentation
