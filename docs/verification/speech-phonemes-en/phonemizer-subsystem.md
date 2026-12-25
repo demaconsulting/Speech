@@ -100,6 +100,6 @@ still an unsupported token that is reported.
 **Tests**: `PhonemizerSubsystem_Phonemize_UnknownWord_IsFlaggedAndReported`,
 `PhonemizerSubsystem_Phonemize_UnsupportedTokens_AreKeptAndReported`
 
-`Zorblax met Zorblax` flags `Zorblax` but not `met` as out of vocabulary and lists the word once;
-`Hi 😀 there 日本 and #` keeps six items in order and lists the three unsupported tokens, which have no phones and the
-source `None`.
+`Zorblax met Zorblax` flags `Zorblax` but not `met` as out of vocabulary and lists the word once; `Hi 😀 there`, the
+Japanese word U+65E5 U+672C (two ideographs), `and` and `#` keeps six items in order and lists the three unsupported
+tokens, which have no phones and the source `None`.

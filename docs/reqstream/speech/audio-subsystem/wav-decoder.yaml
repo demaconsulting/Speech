@@ -13,7 +13,7 @@ sections:
               - id: Speech-Audio-WavDecoder-Encodings
                 title: >-
                   The WavDecoder class shall decode 8-bit unsigned and 16-, 24- and 32-bit signed PCM
-                  WAV data, scaling integer samples to [-1, 1).
+                  WAV data, scaling integer samples to `[-1, 1)`.
                 justification: |
                   These are the integer encodings hosts commonly produce.
                 tests:

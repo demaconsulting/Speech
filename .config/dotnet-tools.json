@@ -2,17 +2,17 @@
   "version": 1,
   "isRoot": true,
   "tools": {
-    "demaconsulting.pandoctool": {
-      "version": "3.15.0",
+    "demaconsulting.printmark.tool": {
+      "version": "0.1.4",
       "commands": [
-        "pandoc"
+        "printmark"
       ],
       "rollForward": false
     },
-    "demaconsulting.weasyprinttool": {
-      "version": "70.0.0",
+    "demaconsulting.docdown.tool": {
+      "version": "0.4.1",
       "commands": [
-        "weasyprint"
+        "docdown"
       ],
       "rollForward": false
     },
@@ -87,14 +87,14 @@
       "rollForward": false
     },
     "demaconsulting.canvasnet.tool": {
-      "version": "0.2.2",
+      "version": "0.4.1",
       "commands": [
         "canvasnet"
       ],
       "rollForward": false
     },
     "demaconsulting.sarifmark": {
-      "version": "2.0.1",
+      "version": "2.0.2",
       "commands": [
         "sarifmark"
       ],
@@ -108,7 +108,7 @@
       "rollForward": false
     },
     "demaconsulting.sonarmark": {
-      "version": "2.0.1",
+      "version": "2.0.2",
       "commands": [
         "sonarmark"
       ],

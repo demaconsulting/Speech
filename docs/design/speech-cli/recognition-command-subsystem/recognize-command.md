@@ -81,7 +81,7 @@ the last time the console line was settled.
   results and `--final-only` prints only final results. Overwriting pads over the longest interim
   text printed since the last settle, so a hypothesis that shrinks never leaves stale trailing
   characters. Any pending interim line is settled before the closing "Recognition finished." (or
-  "Recognition results written to '<path>'.") message.
+  "Recognition results written to '`<path>`'.") message.
 - **--output-text**: Writes each final result as one line, flushed immediately. Interim results
   are a live-console concept and are never written. The file is opened once with overwrite
   semantics, consistent with `speak --output-audio`.

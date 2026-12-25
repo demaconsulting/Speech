@@ -281,10 +281,10 @@ The following runtime OTS items are also covered:
 The following OTS tools, which build, test and document the repository but never ship, are also covered:
 
 - **BuildMark** — build-notes documentation tool
-- **CanvasNet** — Pandoc-filter diagram rendering tool
+- **CanvasNet** — SVG drawing tool for the README hero image
 - **FileAssert** — document assertion tool
 - **LintMark** — Markdown lint and auto-fix tool
-- **Pandoc** — Markdown-to-HTML conversion tool
+- **PrintMark** — Markdown-to-PDF document compiler
 - **ReqStream** — requirements traceability tool
 - **ReviewMark** — file review enforcement tool
 - **SarifMark** — SARIF report conversion tool
@@ -294,7 +294,6 @@ The following OTS tools, which build, test and document the repository but never
 - **SysML2Tools** — architecture model lint and diagram rendering tool
 - **TextLint** — spell-checking tool
 - **VersionMark** — tool-version documentation tool
-- **WeasyPrint** — HTML-to-PDF conversion tool
 - **xUnit** — unit-testing framework
 - **YamlLint** — YAML lint and auto-fix tool
 

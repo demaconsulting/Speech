@@ -283,14 +283,13 @@ part of the compiled NuGet package:
 
 - **BuildMark** — generates build-notes documentation
 - **FileAssert** — validates generated documents against acceptance criteria
-- **Pandoc** — converts Markdown documentation to HTML
+- **PrintMark** — compiles Markdown documentation to PDF
 - **ReqStream** — enforces requirements-to-test traceability
 - **ReviewMark** — enforces file review coverage and currency
 - **SarifMark** — converts CodeQL SARIF results to markdown
 - **SonarMark** — generates SonarCloud quality reports
 - **SysML2Tools** — lints and renders the SysML2 architecture model
 - **VersionMark** — captures and publishes tool-version information
-- **WeasyPrint** — converts HTML documentation to PDF
 - **xUnit** — executes unit and integration tests
 
 ## Risk Control Measures

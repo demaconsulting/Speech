@@ -41,10 +41,10 @@ The verification approach for each runtime OTS item (`docs/verification/ots/{ots
 The verification approach for each OTS tool (`docs/verification/ots/tools/{tool-name}.md`):
 
 - **BuildMark**: Self-validation CLI suite plus pipeline evidence via build-notes document
-- **CanvasNet**: Self-validation CLI suite plus pipeline evidence via the Pandoc filter in every document
+- **CanvasNet**: Self-validation CLI suite plus pipeline evidence via the hero image check
 - **FileAssert**: Self-validation CLI suite plus transitive evidence from document assertions
 - **LintMark**: Self-validation CLI suite plus pipeline evidence via the `lint.ps1` merge gate
-- **Pandoc**: Pipeline evidence: FileAssert assertions on each generated HTML document
+- **PrintMark**: Pipeline evidence: FileAssert assertions on each generated PDF document
 - **ReqStream**: Self-validation CLI suite plus pipeline evidence via enforce traceability
 - **ReviewMark**: Self-validation CLI suite plus pipeline evidence via review plan/report
 - **SarifMark**: Self-validation CLI suite plus pipeline evidence via SARIF markdown report
@@ -54,6 +54,5 @@ The verification approach for each OTS tool (`docs/verification/ots/tools/{tool-
 - **SysML2Tools**: Self-validation CLI suite plus pipeline evidence via lint and rendered SVGs
 - **TextLint**: Self-validation CLI suite plus pipeline evidence via the `lint.ps1` merge gate
 - **VersionMark**: Self-validation CLI suite plus pipeline evidence via version data
-- **WeasyPrint**: Pipeline evidence: FileAssert assertions on each generated PDF document
 - **xUnit**: Self-validation via discovery, execution, and TRX reporting of tests
 - **YamlLint**: Self-validation CLI suite plus pipeline evidence via the `lint.ps1` merge gate
