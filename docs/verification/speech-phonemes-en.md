@@ -123,7 +123,8 @@ inside a word.
 
 **Test**: `SpeechPhonemesEn_Phonemize_UnsupportedText_IsKeptAndReportedNeverDropped`
 
-`Hi 😀 there, 日本.` keeps every word, mark and unsupported run as an item in order and lists the emoji and the Japanese
+`Hi 😀 there,` followed by the Japanese word U+65E5 U+672C (two ideographs) and a full stop keeps every word, mark and
+unsupported run as an item in order and lists the emoji and the Japanese
 word as unsupported.
 
 ### Voice symbols

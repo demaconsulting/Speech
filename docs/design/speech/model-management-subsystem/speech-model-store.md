@@ -25,7 +25,7 @@ pointer file.
 **Lifecycle**: an install moves a model through the states shown in the *Model Install Lifecycle* figure; the
 unit-level steps are described under *Install sequence* below.
 
-![Model install lifecycle: staged, committed, active, previous, pruned](speech/model-management-subsystem/model-install-lifecycle.mmd)
+![Model install lifecycle: staged, committed, active, previous, pruned](model-install-lifecycle.mmd)
 
 **Bundle folder name** (`GetBundleFolderName(files, variant)`, a pure function): a descriptor with exactly one
 bundle-shaped zip (`SpeechModelBundle.TryGetBundleName`) uses that bundle's name (`kokoro-en-v1.0-int8-b2`); two or

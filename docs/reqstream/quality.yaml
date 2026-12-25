@@ -96,34 +96,25 @@ sections:
           - Speech-OTS-ReviewMark-DirectoryOverride
 
       - id: Speech-Quality-DocumentationGeneration
-        title: The repository shall convert its documentation to HTML.
+        title: The repository shall compile its documentation to PDF.
         tags: [quality]
         justification: |
           The compliance documentation set is authored as Markdown and must be published in a
-          reviewable rendered form. Satisfied by its children: verification evidence is carried
-          by their tests.
+          reviewable, fixed-layout form that stays readable without the build tooling. PrintMark
+          compiles each document collection directly to a PDF, drawing its diagrams and pictures
+          itself. Satisfied by its children: verification evidence is carried by their tests.
         children:
-          - Speech-OTS-Pandoc
+          - Speech-OTS-PrintMark
 
       - id: Speech-Quality-DiagramRendering
-        title: The repository shall render the diagrams and pictures of its documentation.
+        title: The repository shall render the hero image of its README from its SVG source.
         tags: [quality]
         justification: |
-          The compliance documents explain the design with diagrams authored as text, so the
-          diagrams must be drawn from their sources on every documentation build. Satisfied by
-          its children: verification evidence is carried by their tests.
+          The README banner is drawn from an SVG source and must be checked against the committed
+          image on every documentation build, so that it never goes stale. Satisfied by its
+          children: verification evidence is carried by their tests.
         children:
-          - Speech-OTS-CanvasNet-PandocFilter
-
-      - id: Speech-Quality-PdfGeneration
-        title: The repository shall render its documentation as PDF.
-        tags: [quality]
-        justification: |
-          Release evidence is archived as fixed-layout documents that stay readable without
-          the build tooling. Satisfied by its children: verification evidence is carried by
-          their tests.
-        children:
-          - Speech-OTS-WeasyPrint
+          - Speech-OTS-CanvasNetTool-Render
 
       - id: Speech-Quality-SupplyChainTransparency
         title: The library and tool packages shall embed accurate, verifiable CycloneDX and SPDX SBOMs meeting NTIA

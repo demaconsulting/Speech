@@ -72,10 +72,10 @@ Pattern. Each runtime item's requirements and verification evidence are recorded
 | OTS Tool | Purpose |
 | --- | --- |
 | BuildMark | Generates build-notes documentation from GitHub Actions metadata |
-| CanvasNet | Renders the diagrams and pictures of the documents through its Pandoc filter |
+| CanvasNet | Draws the README hero image from its SVG source and checks that the committed image is current |
 | FileAssert | Validates generated documents against acceptance criteria |
 | LintMark | Lints and auto-fixes Markdown files |
-| Pandoc | Converts Markdown documentation to HTML |
+| PrintMark | Compiles the Markdown documentation collections to PDF |
 | ReqStream | Enforces requirements-to-test traceability |
 | ReviewMark | Enforces file review coverage and currency |
 | SarifMark | Converts CodeQL SARIF results into a markdown report |
@@ -85,7 +85,6 @@ Pattern. Each runtime item's requirements and verification evidence are recorded
 | SysML2Tools | Validates the SysML2 architecture model and renders its views to SVG |
 | TextLint | Spell-checks documentation, configuration, and source files |
 | VersionMark | Captures and publishes tool-version information |
-| WeasyPrint | Converts HTML documentation to PDF |
 | xUnit | Discovers and executes unit and integration tests |
 | YamlLint | Lints and auto-fixes YAML files |
 
