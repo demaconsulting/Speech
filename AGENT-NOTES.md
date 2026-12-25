@@ -8,6 +8,11 @@
 
 ## Build, Test, and Tooling
 
+- [2025-12-24] PrintMark has no bundled CJK font: literal CJK text gives PM0035 and fails --strict; write code points or
+  build with --system-fonts (3 verification docs, PR #150)
+- [2025-12-24] PrintMark resolves picture paths relative to the Markdown file; Pandoc-style root-relative .mmd paths
+  failed with PM0024 (design doc, PR #150)
+
 ## False Positives and Analyzer Exceptions
 
 ## Standards and Agent Gaps

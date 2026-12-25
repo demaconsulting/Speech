@@ -84,6 +84,16 @@ find or read.
 
 **Requirement coverage**: `Speech-OTS-PrintMark`.
 
+#### PrintMark_TechnicalOverviewPdf
+
+**Scenario**: FileAssert asserts the technical overview PDF file exists, carries the expected metadata, contains at
+least three pages, includes expected document content, and contains no placeholder for a picture that PrintMark could
+not find or read.
+
+**Expected**: FileAssert exits 0 for the technical overview PDF document.
+
+**Requirement coverage**: `Speech-OTS-PrintMark`.
+
 #### PrintMark_RequirementsPdf
 
 **Scenario**: FileAssert asserts the requirements PDF file exists, carries the expected metadata, contains at least
@@ -108,4 +118,4 @@ pass 1 and its result is available to the final ReqStream enforcement.
 
 - **`Speech-OTS-PrintMark`**: PrintMark_BuildNotesPdf, PrintMark_CodeQualityPdf, PrintMark_ReviewPlanPdf,
   PrintMark_ReviewReportPdf, PrintMark_DesignPdf, PrintMark_VerificationPdf, PrintMark_UserGuidePdf,
-  PrintMark_RequirementsPdf, PrintMark_TraceMatrixPdf
+  PrintMark_TechnicalOverviewPdf, PrintMark_RequirementsPdf, PrintMark_TraceMatrixPdf
