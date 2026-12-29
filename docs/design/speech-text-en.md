@@ -129,10 +129,11 @@ the normalization word lists and the reading inventory - which are data written 
   *PartOfSpeech Design*). Its use is confined to the internal `PartOfSpeechAdapter`, so the package can be replaced or
   upgraded without changing this library's API
 
-The tagging package is referenced with an exact-version pin to a stable version, so a restore can never move to a
-different build and silently change the analysis, and this package can be packed and released for a stable version (see
-*Release*). The pin is never moved below the first version that clears the tagger's working
-buffers (see *Retention*).
+The tagging package is referenced with a plain version of a stable release (not a bracketed exact range, so that
+Dependabot can update it; the restore still resolves the lowest applicable version, which is that version), and this
+package can be packed and released for a stable version (see *Release*). The version is never moved below the first one
+that clears the tagger's working buffers (see *Retention*), and a bump is gated by the tokenizer-convention test of
+*PartOfSpeech Verification*.
 
 The trainer tool is not a dependency of the package; the dependency runs the other way. The tool references this library
 (and, through it, the tagging package), and the library's `InternalsVisibleTo` entries name the trainer assembly
@@ -695,10 +696,10 @@ dependency policy kept by review of the upstream evidence.
 
 The package is packed for every version, stable or pre-release, like the other packages. The shared release workflow
 packs every packable project with one version, and NuGet refuses a stable package that depends on a pre-release one
-(NU5104), so the tagging package pin is kept on a stable version. The build's pack verification checks that a `.nupkg`
-is produced with no NuGet warning, and two FileAssert tests inspect the built package:
+(NU5104), so the tagging package reference is kept on a stable version. The build's pack verification checks that a
+`.nupkg` is produced with no NuGet warning, and two FileAssert tests inspect the built package:
 `TextEn_PackageLicenseFiles_Content` (the license file and notices at the package root and the `.nuspec` license
-reference) and `TextEn_PackageDependencies_Nuspec` (the exact-version pin and no inference runtime).
+reference) and `TextEn_PackageDependencies_Nuspec` (a plain stable version and no inference runtime).
 
 ### Package License Files
 

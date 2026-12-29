@@ -66,7 +66,7 @@ namespace DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 ///     <para>
 ///     Instances are immutable and thread-safe: one analyzer may serve any number of concurrent
 ///     requests, and none keeps a reference to the analyzed text or to a result after the call
-///     returns. The pinned tagger package (0.1.0-beta.5 or later) clears the working buffers in which
+///     returns. The referenced tagger package (0.1.0-beta.5 or later) clears the working buffers in which
 ///     it keeps the characters of the tokens it tags on every entry point, including when an
 ///     exception is thrown (upstream issue
 ///     <see href="https://github.com/demaconsulting/PartOfSpeech/issues/29">demaconsulting/PartOfSpeech#29</see>),

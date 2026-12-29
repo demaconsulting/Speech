@@ -25,9 +25,9 @@ which serializes the results of its built-in self-validation as TRX or JUnit XML
 referenced by the Speech library.
 
 The SpeechTextEn library (`DemaConsulting.Speech.Text.En`) adds one runtime NuGet dependency of its own,
-`DemaConsulting.PartOfSpeech`, a package that tokenizes and tags English text and embeds its
-own model. It is pinned to one exact version and used only through the internal `PartOfSpeechAdapter`
-unit. It is not referenced by the Speech library.
+`DemaConsulting.PartOfSpeech`, a package that tokenizes and tags English text and embeds its own model. It is referenced
+at one stable version (a plain `PackageReference`, which Dependabot can update) and used only through the internal
+`PartOfSpeechAdapter` unit. It is not referenced by the Speech library.
 
 The remaining OTS items are **OTS tools**: they build, test, document, and check the repository but
 never ship. Each one provides a stage of the documentation, requirements-traceability, testing,

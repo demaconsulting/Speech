@@ -93,7 +93,7 @@
        a package that bundles other work is the AND of the declared license and the licenses of that work). The
        org.k2fsa.portaudio.runtime packages are concluded in ..\sbom-decoration-portaudio.yaml, because their
        conclusion contains a LicenseRef. DemaConsulting.PartOfSpeech is a license file that names the licenses of the
-       data that it embeds, including the WordNet license of the notice that it reproduces. Microsoft.ML.OnnxRuntime (the native package) has no item on purpose: the compiled-in
+       data that it embeds, including the WordNet license of the notice that it reproduces. Since 0.1.1 the package carries its own SBOM, which SbomMark merges, but SbomMark does not carry that SBOM's conclusion for the package into the SBOM of a dependent (it would be reported as SBM7207), so the item stays: it names no version range, so that a bump of the package is not blocked, and its Declared guard (the LicenseRef of the license file text) ends it when the license file changes, so that a change is reviewed again. Microsoft.ML.OnnxRuntime (the native package) has no item on purpose: the compiled-in
        components of its native builds cannot be determined reliably, so it stays reported as declared until the
        owner settles it. -->
   <ItemGroup Label="Reviewed license conclusions (PortAudioSharp2 reviewed 2026-12-16; owner decisions 2026-12-17)">
@@ -103,7 +103,7 @@
                       License="MIT AND BSD-3-Clause" Reason="nuspec MIT; aocl-libm-ose BSD-3-Clause code; decided 2026-12-17 under owner AND policy" />
     <SbomMarkConclude Include="Microsoft.ML.OnnxRuntime.Managed" Version="[1.32.0]" Declared="LicenseRef-sbommark-Microsoft.ML.OnnxRuntime.Managed-2f07c72751ae"
                       License="MIT" Reason="managed binding only; generic notices not applicable; decided 2026-12-17 under owner AND policy" />
-    <SbomMarkConclude Include="DemaConsulting.PartOfSpeech" Version="[0.1.0]" Declared="LicenseRef-sbommark-DemaConsulting.PartOfSpeech-fb60708b9bac"
+    <SbomMarkConclude Include="DemaConsulting.PartOfSpeech" Declared="LicenseRef-sbommark-DemaConsulting.PartOfSpeech-b145fb27dbc3"
                       License="MIT AND CC-BY-4.0 AND CC-BY-3.0-US AND WordNet" Reason="package license file plus WordNet notice; decided 2026-12-17 under owner AND policy" />
   </ItemGroup>
 

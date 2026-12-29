@@ -16,7 +16,7 @@ symbols) the SpeechTextEn NormalizationSubsystem relies on.
 Verification runs the real package, through exactly the members the adapter uses, in integration tests in
 `test/DemaConsulting.Speech.Text.En.Tests/Ots/PartOfSpeechTests.cs`. The tests do not depend on the analysis
 code built on top of the package, so they are evidence about the package itself. One test locks the
-tokenizer conventions the normalization depends on, so that moving the exact version pin to a release that
+tokenizer conventions the normalization depends on, so that moving the version to a release that
 changes them fails loudly instead of silently changing which text is normalized or where sentences break.
 The NormalizationSubsystem tests also call the tokenizer directly, as a test-only dependency (see
 *SpeechTextEn NormalizationSubsystem Verification*). The tests do not claim to
