@@ -682,15 +682,15 @@ The core `ITextAnalyzer` contract requires an analyzer to not retain the text. T
   of the unit designs, not by an automated test
 - **The tagging package's working buffers**: early versions of the tagging package kept the characters of the tokens
   they tagged in thread-static buffers that were never cleared (upstream issue 29); a later version clears them in a
-  `finally` block on every public entry point (upstream pull request 30), and the project pins a version that does. The
-  buffers are private to the dependency with no public inspection hook, so this repository has no test over them: the
-  upstream fix's regression tests, cited in *PartOfSpeech Verification*, are the evidence, and the remaining gap
-  (managed strings the dependency itself creates are outside what it can clear) is stated there for the repository
+  `finally` block on every public entry point (upstream pull request 30), and the project references a version that
+  does. The buffers are private to the dependency with no public inspection hook, so this repository has no test over
+  them: the upstream fix's regression tests, cited in *PartOfSpeech Verification*, are the evidence, and the remaining
+  gap (managed strings the dependency itself creates are outside what it can clear) is stated there for the repository
   owner's approval
 
-The pin is never moved below the first version that clears its buffers. The requirement
-`SpeechTextEn-Packaging-PinnedDependency` verifies only that the built package pins one exact version; the minimum is a
-dependency policy kept by review of the upstream evidence.
+The version is never moved below the first one that clears its buffers (an update only moves it up). The requirement
+`SpeechTextEn-Packaging-Dependencies` verifies only that the built package declares the tagging package and no inference
+runtime; the minimum is a dependency policy kept by review of the upstream evidence.
 
 ### Release
 

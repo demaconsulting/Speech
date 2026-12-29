@@ -139,7 +139,7 @@ the second text's annotations, breaks, detailed tokens and two reported events e
 contain no word of the first text. It proves that a request's output never carries text of another request; it does not
 prove that the analyzer keeps no reference to the text in memory (a design obligation) nor inspect the tagging
 package's private per-thread buffers (upstream issue <https://github.com/demaconsulting/PartOfSpeech/issues/29>, cleared
-by the pinned version; see *PartOfSpeech Verification* and *SpeechTextEn System Design*, *Retention Verification*).
+by the referenced version; see *PartOfSpeech Verification* and *SpeechTextEn System Design*, *Retention Verification*).
 
 ##### Detailed analysis
 

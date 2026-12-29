@@ -7,8 +7,9 @@ tag each token with its Universal Dependencies part of speech. It was chosen bec
 maintained, fully managed package from the same organization that ships its own trained model and lexicon
 embedded in the assembly, so the analysis needs no model download, no native runtime and no inference
 engine, and its tokenizer reports offsets into the text it was given. Its results can change between
-versions, so this repository treats it as an OTS item and pins it to one exact version in
-`DemaConsulting.Speech.Text.En.csproj`, which is the single source of truth for the version.
+versions, so this repository treats it as an OTS item and references one stable version of it in
+`DemaConsulting.Speech.Text.En.csproj`, which is the single source of truth for the version; a dependency update tool
+can move it, and the verification tests gate the update.
 
 ### Features Used
 
@@ -46,7 +47,7 @@ contract this repository relies on and are locked by a test that fails when a ve
 
 ### Integration Pattern
 
-SpeechTextEn references the package from `DemaConsulting.Speech.Text.En.csproj` with an exact version range.
+SpeechTextEn references the package from `DemaConsulting.Speech.Text.En.csproj` with a plain stable version.
 The internal `PartOfSpeechAdapter` unit is the only consumer: it tokenizes with the static tokenizer, tags
 each sentence with the shared tagger obtained lazily under a lock (retried after a failed attempt), and converts the
 results into its own plain values. No other unit and no public API of this library names a type of the

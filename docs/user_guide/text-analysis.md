@@ -352,10 +352,10 @@ These numbers come with limits that you should know:
 - **One sentence at a time.** The reading model sees only its own sentence, and a heteronym that is not in the inventory
   gets no reading.
 - **Retained text.** The analyzer keeps no reference to analyzed text. The tagger it uses keeps the characters of the
-  words it tags in private per-thread buffers while it works; the package pins a tagger version that clears them when
-  each call ends, including when it throws. Managed strings that the tagger creates itself (for example the normalized
-  copy of a non-ASCII word) cannot be cleared, so a host with a strict memory-forensics requirement should account for
-  that.
+  words it tags in private per-thread buffers while it works; the package depends on a tagger version that clears them
+  when each call ends, including when it throws. Managed strings that the tagger creates itself (for example the
+  normalized copy of a non-ASCII word) cannot be cleared, so a host with a strict memory-forensics requirement should
+  account for that.
 - **No throughput claim.** The analysis is linear in the length of the text, but no speed figure is made or verified.
 
 ## Reproducing the Numbers
