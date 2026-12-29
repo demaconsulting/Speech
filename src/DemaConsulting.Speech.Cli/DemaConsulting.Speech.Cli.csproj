@@ -70,8 +70,12 @@
   <!-- Reviewed license conclusions of the shipped third-party packages (owner decisions of 2026-12-17: the license of
        a package that bundles other work is the AND of the declared license and the licenses of that work). The
        org.k2fsa.portaudio.runtime packages are concluded in ..\sbom-decoration-portaudio.yaml, because their
-       conclusion contains a LicenseRef. DemaConsulting.PartOfSpeech is a license file that names the licenses of the
-       data that it embeds, including the WordNet license of the notice that it reproduces. Microsoft.ML.OnnxRuntime (the native package) has no item on purpose: the compiled-in
+       conclusion contains a LicenseRef. DemaConsulting.PartOfSpeech has no item on purpose: since 0.1.1 it carries its own SBOM, which SbomMark merges and
+       which states the concluded licenses of the package and of its embedded data (the WordNet license is the one of its
+       Princeton WordNet component), but SbomMark keeps only the declared licenses of an upstream SBOM, so the package is
+       reported as declared only (SBM7207 of the informational BSI TR-03183-2 report, and the upstream findings SBM7308) until
+       demaconsulting/SbomMark#88 is fixed. The NTIA 2021 gate, which pack and CI apply, does not need a conclusion, so none
+       is repeated here (when #88 is fixed, the upstream conclusions flow in and nothing changes here). Microsoft.ML.OnnxRuntime (the native package) has no item on purpose: the compiled-in
        components of its native builds cannot be determined reliably, so it stays reported as declared until the
        owner settles it. DemaConsulting.TestResults is a package of DEMA Consulting that carries its own SBOM;
        Polyfill is source-only and compiled into the PartOfSpeech assembly. -->
@@ -82,8 +86,6 @@
                       License="MIT AND BSD-3-Clause" Reason="nuspec MIT; aocl-libm-ose BSD-3-Clause code; decided 2026-12-17 under owner AND policy" />
     <SbomMarkConclude Include="Microsoft.ML.OnnxRuntime.Managed" Version="[1.32.0]" Declared="LicenseRef-sbommark-Microsoft.ML.OnnxRuntime.Managed-2f07c72751ae"
                       License="MIT" Reason="managed binding only; generic notices not applicable; decided 2026-12-17 under owner AND policy" />
-    <SbomMarkConclude Include="DemaConsulting.PartOfSpeech" Version="[0.1.0]" Declared="LicenseRef-sbommark-DemaConsulting.PartOfSpeech-fb60708b9bac"
-                      License="MIT AND CC-BY-4.0 AND CC-BY-3.0-US AND WordNet" Reason="package license file plus WordNet notice; decided 2026-12-17 under owner AND policy" />
     <SbomMarkConclude Include="DemaConsulting.TestResults" Version="[1.0.0, 2.0.0)" Declared="MIT"
                       License="MIT" Reason="nuspec MIT expression and upstream LICENSE (MIT text) reviewed 2026-12-13" />
     <SbomMarkConclude Include="Polyfill" Version="[11.0.0, 12.0.0)" Declared="MIT"

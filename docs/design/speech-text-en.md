@@ -129,10 +129,11 @@ the normalization word lists and the reading inventory - which are data written 
   *PartOfSpeech Design*). Its use is confined to the internal `PartOfSpeechAdapter`, so the package can be replaced or
   upgraded without changing this library's API
 
-The tagging package is referenced with an exact-version pin to a stable version, so a restore can never move to a
-different build and silently change the analysis, and this package can be packed and released for a stable version (see
-*Release*). The pin is never moved below the first version that clears the tagger's working
-buffers (see *Retention*).
+The tagging package is referenced with a plain version of a stable release (not a bracketed exact range, so that
+Dependabot can update it; the restore still resolves the lowest applicable version, which is that version), and this
+package can be packed and released for a stable version (see *Release*). The version is never moved below the first one
+that clears the tagger's working buffers (see *Retention*), and a bump is gated by the tokenizer-convention test of
+*PartOfSpeech Verification*.
 
 The trainer tool is not a dependency of the package; the dependency runs the other way. The tool references this library
 (and, through it, the tagging package), and the library's `InternalsVisibleTo` entries name the trainer assembly
@@ -681,24 +682,24 @@ The core `ITextAnalyzer` contract requires an analyzer to not retain the text. T
   of the unit designs, not by an automated test
 - **The tagging package's working buffers**: early versions of the tagging package kept the characters of the tokens
   they tagged in thread-static buffers that were never cleared (upstream issue 29); a later version clears them in a
-  `finally` block on every public entry point (upstream pull request 30), and the project pins a version that does. The
-  buffers are private to the dependency with no public inspection hook, so this repository has no test over them: the
-  upstream fix's regression tests, cited in *PartOfSpeech Verification*, are the evidence, and the remaining gap
-  (managed strings the dependency itself creates are outside what it can clear) is stated there for the repository
+  `finally` block on every public entry point (upstream pull request 30), and the project references a version that
+  does. The buffers are private to the dependency with no public inspection hook, so this repository has no test over
+  them: the upstream fix's regression tests, cited in *PartOfSpeech Verification*, are the evidence, and the remaining
+  gap (managed strings the dependency itself creates are outside what it can clear) is stated there for the repository
   owner's approval
 
-The pin is never moved below the first version that clears its buffers. The requirement
-`SpeechTextEn-Packaging-PinnedDependency` verifies only that the built package pins one exact version; the minimum is a
-dependency policy kept by review of the upstream evidence.
+The version is never moved below the first one that clears its buffers (an update only moves it up). The requirement
+`SpeechTextEn-Packaging-Dependencies` verifies only that the built package declares the tagging package and no inference
+runtime; the minimum is a dependency policy kept by review of the upstream evidence.
 
 ### Release
 
 The package is packed for every version, stable or pre-release, like the other packages. The shared release workflow
 packs every packable project with one version, and NuGet refuses a stable package that depends on a pre-release one
-(NU5104), so the tagging package pin is kept on a stable version. The build's pack verification checks that a `.nupkg`
-is produced with no NuGet warning, and two FileAssert tests inspect the built package:
+(NU5104), so the tagging package reference is kept on a stable version. The build's pack verification checks that a
+`.nupkg` is produced with no NuGet warning, and two FileAssert tests inspect the built package:
 `TextEn_PackageLicenseFiles_Content` (the license file and notices at the package root and the `.nuspec` license
-reference) and `TextEn_PackageDependencies_Nuspec` (the exact-version pin and no inference runtime).
+reference) and `TextEn_PackageDependencies_Nuspec` (a plain stable version and no inference runtime).
 
 ### Package License Files
 

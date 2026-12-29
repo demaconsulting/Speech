@@ -270,25 +270,25 @@ its annotations nor its diagnostics event carry a word of the earlier text; conc
 each get the result their text gets alone. That no reference to analyzed text remains in memory is a design obligation,
 not a tested behavior: this library keeps no text (see the *EnglishTextAnalyzer* design), and the tagging package's
 private working buffers have no public inspection hook, so there is no sentinel-and-buffer or forced-collection test
-(both would need reflection, a memory scan or garbage-collector timing). The pinned tagging package version clears the
-buffers, the upstream regression tests are cited in *PartOfSpeech Verification*, and the remaining gap is stated there
-for the repository owner's approval.
+(both would need reflection, a memory scan or garbage-collector timing). The referenced tagging package version clears
+the buffers, the upstream regression tests are cited in *PartOfSpeech Verification*, and the remaining gap is stated
+there for the repository owner's approval.
 
 ### Package Metadata
 
 **Tests**: `TextEn_PackageLicenseFiles_Content`, `TextEn_PackageDependencies_Nuspec` (both FileAssert tests over the
 **built package**, not repository files)
 
-The built `.nupkg` contains at the package root `PACKAGE-LICENSE.md` (whose
-first line, directly followed by the license heading, is `SPDX-License-Identifier: MIT AND CC-BY-3.0-US`, and which
-names `THIRD-PARTY-NOTICES.md`, the model `heteronyms.bin`, the Manually Annotated Sub-Corpus and CC0) and
-`THIRD-PARTY-NOTICES.md` (the dependency notice, the Princeton University notice, the corpus attribution with the
-license link and the statement that its authors do not endorse the model, the model, and the CC0 1.0 dedication), and
-its `.nuspec` names the license file and declares the tagging package as a dependency whose every declaration is an
-exact-version range, and no dependency whose identifier names ONNX. Both tests require exactly one package. The tests
-check that the statements are present, not that the licensing position is correct, which is the owner's decision. That
-the package is produced without a NuGet warning (a stable package depending on a pre-release tagging package would raise
-NU5104) is checked by the build script's pack verification, not by a test that reads the project file.
+The built `.nupkg` contains at the package root `PACKAGE-LICENSE.md` (whose first line, directly followed by the license
+heading, is `SPDX-License-Identifier: MIT AND CC-BY-3.0-US`, and which names `THIRD-PARTY-NOTICES.md`, the model
+`heteronyms.bin`, the Manually Annotated Sub-Corpus and CC0) and `THIRD-PARTY-NOTICES.md` (the dependency notice, the
+Princeton University notice, the corpus attribution with the license link and the statement that its authors do not
+endorse the model, the model, and the CC0 1.0 dedication), and its `.nuspec` names the license file and declares the
+tagging package as a dependency, and no dependency whose identifier names ONNX. Both tests require exactly one package.
+The tests check that the statements are present, not that the licensing position is correct, which is the owner's
+decision. That the package is produced without a NuGet warning (a stable package depending on a pre-release tagging
+package would raise NU5104) is checked by the build script's pack verification, not by a test that reads the project
+file.
 
 ### Training Data, Training and External Evaluation
 

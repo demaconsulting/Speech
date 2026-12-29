@@ -446,18 +446,19 @@ sections:
         tests:
           - TextEn_PackageLicenseFiles_Content
 
-      - id: SpeechTextEn-Packaging-PinnedDependency
+      - id: SpeechTextEn-Packaging-Dependencies
         title: >-
-          The package shall depend on the part-of-speech tagging package pinned to one exact version and
-          on no speech-engine inference runtime.
+          The package shall depend on the part-of-speech tagging package and on no speech-engine
+          inference runtime.
         tags: [system]
         justification: |
-          The tagging package's results can change between versions, so a floating version would
-          silently change the analysis a model builds on. The analysis is plain managed text processing
-          and must stay usable by any model package, so it must not drag an inference runtime into every
+          The analysis is built on the tagging package, and is plain managed text processing that must
+          stay usable by any model package, so it must not drag an inference runtime into every
           consumer. The built package is inspected by a FileAssert test of its .nuspec, not the text of
-          the project file. The pin is a stable version of the tagging package, so the package is packed
-          for stable and pre-release versions alike (NuGet does not allow a stable package to depend on a
-          pre-release package, NU5104, which the build script's pack verification would report).
+          the project file. The version of the tagging package is an ordinary dependency version that a
+          dependency update tool moves; the tokenizer-convention test of the OTS verification gates an
+          update. It is a stable version, so the package is packed for stable and pre-release versions
+          alike (NuGet does not allow a stable package to depend on a pre-release package, NU5104, which the
+          build script's pack verification would report).
         tests:
           - TextEn_PackageDependencies_Nuspec

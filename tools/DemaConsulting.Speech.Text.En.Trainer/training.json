@@ -64,7 +64,7 @@
   "inputs": {
     "dataSha256": "e7308e4c3405a6f057a8b8f9a075285ea3e3403107565a2d13161add37332232",
     "featuresSha256": "d3ba3cd8b97d71c4a1ee4bd813579ab306098beae1efd6621b16a580bf7874b4",
-    "taggerVersion": "0.1.0",
+    "taggerVersion": "0.1.1",
     "featureSetVersion": 2,
     "modelFormatVersion": 2,
     "inventoryVersion": 3,

@@ -7,8 +7,9 @@ tag each token with its Universal Dependencies part of speech. It was chosen bec
 maintained, fully managed package from the same organization that ships its own trained model and lexicon
 embedded in the assembly, so the analysis needs no model download, no native runtime and no inference
 engine, and its tokenizer reports offsets into the text it was given. Its results can change between
-versions, so this repository treats it as an OTS item and pins it to one exact version in
-`DemaConsulting.Speech.Text.En.csproj`, which is the single source of truth for the version.
+versions, so this repository treats it as an OTS item and references one stable version of it in
+`DemaConsulting.Speech.Text.En.csproj`, which is the single source of truth for the version; a dependency update tool
+can move it, and the verification tests gate the update.
 
 ### Features Used
 
@@ -46,7 +47,7 @@ contract this repository relies on and are locked by a test that fails when a ve
 
 ### Integration Pattern
 
-SpeechTextEn references the package from `DemaConsulting.Speech.Text.En.csproj` with an exact version range.
+SpeechTextEn references the package from `DemaConsulting.Speech.Text.En.csproj` with a plain stable version.
 The internal `PartOfSpeechAdapter` unit is the only consumer: it tokenizes with the static tokenizer, tags
 each sentence with the shared tagger obtained lazily under a lock (retried after a failed attempt), and converts the
 results into its own plain values. No other unit and no public API of this library names a type of the
@@ -58,7 +59,7 @@ adapter would supply; no production code outside the adapter uses the package.
 
 The package is a separate NuGet dependency: it is not bundled in this library's package, which declares the
 MIT License only. The package embeds data under licenses other than MIT, whose attribution this library's
-own package reproduces as a dependency notice (see *SpeechTextEn System Design*). The pin is a stable
+own package reproduces as a dependency notice (see *SpeechTextEn System Design*). The reference is a stable
 version, so SpeechTextEn can be released in a stable version (NuGet refuses a stable package that depends
 on a pre-release one, NU5104).
 
@@ -67,7 +68,7 @@ on a pre-release one, NU5104).
 Releases of `DemaConsulting.PartOfSpeech` before the upstream fix kept the characters of the tokens they decoded in
 thread-static working buffers that were never cleared, so words analyzed on a thread remained recoverable
 from the process memory after the request had returned (upstream issue
-<https://github.com/demaconsulting/PartOfSpeech/issues/29>). The version pinned in
+<https://github.com/demaconsulting/PartOfSpeech/issues/29>). The version referenced in
 `src/DemaConsulting.Speech.Text.En/DemaConsulting.Speech.Text.En.csproj` contains the fix: it clears the decoder and
 glossary workspaces in a `finally` block on every
 public entry point (upstream pull request <https://github.com/demaconsulting/PartOfSpeech/pull/30>), so the

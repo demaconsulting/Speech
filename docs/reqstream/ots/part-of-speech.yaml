@@ -74,8 +74,8 @@ sections:
               rules for the period of an abbreviation, for clitics and for symbols are written
               against these token shapes. A different tokenization in a later package version
               would change which text is rewritten and where sentences end without any error, so
-              the exact conventions are tested against the pinned version, and a version bump that
+              the exact conventions are tested against the referenced version, and a version update that
               changes them fails loudly.
             tags: [ots]
             tests:
-              - PartOfSpeech_Tokenizer_NormalizationRelevantConventions_HoldForPinnedVersion
+              - PartOfSpeech_Tokenizer_NormalizationRelevantConventions_HoldForReferencedVersion

@@ -145,7 +145,7 @@ public sealed class PartOfSpeechTests
     ///     that changes any of them fails here instead of silently changing the normalization.
     /// </summary>
     [Fact]
-    public void PartOfSpeech_Tokenizer_NormalizationRelevantConventions_HoldForPinnedVersion()
+    public void PartOfSpeech_Tokenizer_NormalizationRelevantConventions_HoldForReferencedVersion()
     {
         // Act / Assert: abbreviations that keep their period inside one token
         foreach (var abbreviation in new[] { "Dr.", "St.", "Mr.", "Prof.", "Capt.", "Sgt.", "Mt.", "Ft.", "Co.", "Ltd.", "Corp.", "Sr.", "Jr.", "e.g.", "i.e.", "etc.", "vs.", "J.", "J.R.R.", "U.S.", "U.S.A.", "p.m.", "a.m." })

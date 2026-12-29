@@ -16,3 +16,6 @@
 ## False Positives and Analyzer Exceptions
 
 ## Standards and Agent Gaps
+
+- [2026-12-29] Agents exact-pinned dependencies ([x.y.z]) and wrote requirements and nupkg checks enforcing the pin, so
+  Dependabot never updated them; the standards say nothing about package versions (#153)
