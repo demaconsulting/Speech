@@ -83,9 +83,11 @@
        demaconsulting/SbomMark#88 is fixed. The NTIA 2021 gate, which pack and CI apply, does not need a conclusion, so none
        is repeated here (when #88 is fixed, the upstream conclusions flow in and nothing changes here). -->
   <ItemGroup Label="Reviewed license conclusions (PortAudioSharp2 reviewed 2026-12-16; owner decisions 2026-12-17)">
+    <!-- PortAudioSharp2 declares no license (no nuspec license expression or license URL), so the conclusion keeps a
+         version range: a new major version needs a license re-review. -->
     <SbomMarkConclude Include="PortAudioSharp2" Version="[1.0.0, 2.0.0)" License="Apache-2.0"
                       Reason="no nuspec license; upstream LICENSE.txt and file headers (Apache-2.0) reviewed 2026-12-16" />
-    <SbomMarkConclude Include="System.Numerics.Tensors" Version="[10.0.0, 11.0.0)" Declared="MIT"
+    <SbomMarkConclude Include="System.Numerics.Tensors" Declared="MIT"
                       License="MIT AND BSD-3-Clause" Reason="nuspec MIT; aocl-libm-ose BSD-3-Clause code; decided 2026-12-17 under owner AND policy" />
   </ItemGroup>
 
